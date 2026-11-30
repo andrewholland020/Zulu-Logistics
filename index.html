@@ -7384,7 +7384,6 @@ var forms={
     if(role==='sales'&&(!emp||emp.title!=='Sales agent')){toast('Choose which sales agent this is.');return;}
     if(pw.length<8){toast('Use at least 8 characters for the password.');return;}
     var btn=f.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Creating…';}
-    var tmp=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'zulu-newuser'}});
     var fail=function(m){toast(m);if(btn){btn.disabled=false;btn.textContent='Create login';}};
     /* An earlier half-finished try can leave the email registered with no portal access.
        Link that account to the chosen team member and give it the password typed now. */
@@ -7396,17 +7395,21 @@ var forms={
           toast('This email was already registered from an earlier try. It is now linked to '+(emp?emp.name:'this team member')+' and uses the password you just entered.');});
       },function(){fail('Could not reach the database.');});
     };
-    return tmp.auth.signUp({email:email,password:pw}).then(function(r){
-      if(r.error){if(/already|registered|exists/i.test(r.error.message))return relink();fail(r.error.message);return;}
-      var u=r.data&&r.data.user;
-      if(!u||(u.identities&&u.identities.length===0)){return relink();}
-      var needConfirm=!r.data.session;
+    /* the login is created by the server function zulu-create-login (admin / accountant only), so public sign-up can stay off */
+    return sb.functions.invoke('zulu-create-login',{body:{email:email,password:pw}}).then(function(r){return fnErr(r).then(function(err){
+      if(err){
+        if(err.code==='exists')return relink();
+        fail(err.error==='not_deployed'?'Creating logins is not set up yet: the "zulu-create-login" function is not in Supabase.':(err.error||'Could not create the login.'));return;
+      }
+      var u=r.data&&r.data.id?{id:r.data.id}:null;
+      if(!u){fail('Could not create the login.');return;}
+      var needConfirm=false;
       return (role==='sales'?sb.rpc('zulu_create_sales_profile',{p_user:u.id,p_emp:d.empId,p_name:String(d.name||'').trim(),p_email:email}):sb.rpc('admin_create_profile',{p_user:u.id,p_role:role,p_emp:role==='dispatcher'?d.empId:'',p_name:String(d.name||'').trim(),p_email:email})).then(function(r2){
         if(r2.error){fail(r2.error.message);return;}
         attAfterLogin(u.id,d);return fetchAll('profiles','*').then(function(x){profiles=x;closeModal();render();
           toast(needConfirm?'Login created, but Supabase is asking for email confirmation. Turn off "Confirm email" in Supabase.':'Login created for '+email);});
       });
-    },function(){fail('Could not reach the database.');});
+    });},function(){fail('Could not reach the database.');});
   },
   'fx':function(f){
     if(!can('payroll'))return;
