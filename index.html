@@ -2752,7 +2752,7 @@ function openViewer(o){
       return;
     }
     if(kind==='pdf'){
-      return loadPdfJs().then(function(lib){return lib.getDocument({url:url}).promise;}).then(function(pdf){
+      return loadPdfJs().then(function(lib){return lib.getDocument({url:url,isEvalSupported:false}).promise;/* isEvalSupported:false blocks CVE-2024-4367 (code hidden in a PDF) */}).then(function(pdf){
         if(tok!==zvTok)return;
         body.classList.remove('center');body.innerHTML='<div class="zvpages" id="zvPages"></div>';
         var wrap=$('zvPages'),n=Math.min(pdf.numPages,80),dpr=Math.min(window.devicePixelRatio||1,2);
