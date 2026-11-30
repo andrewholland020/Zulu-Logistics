@@ -6047,6 +6047,9 @@ function drGross(list){return sumBy(list.filter(drCounts),drFeeOf);}
 /* the same counted loads at the full fee (rate x driver %) and at what the driver actually paid (invoice fee + adjustment) */
 function drDisc(v){return Math.abs(v)<0.005?'<span class="muted">—</span>':'<span style="color:var(--bad,#c0392b)">'+(v<0?'−'+money(-v):'+'+money(v))+'</span>';}
 function drFull(list){return sumBy(list.filter(drCounts),loadFee);}
+/* every load in the period, paid or not: its load rate and its full fee */
+function drAllRate(list){return sumBy(list,function(l){return Number(l.rate)||0;});}
+function drAllFull(list){return sumBy(list,loadFee);}
 function drPaid(list){return sumBy(list.filter(drCounts),netFee);}
 function drLoads(dispId){
   return db.loads.filter(function(l){
@@ -6069,7 +6072,7 @@ function drPeriodLabel(){
 function scrollToLast(){setTimeout(function(){var ps=document.querySelectorAll('main section.panel');var t=ps[ps.length-1];if(t)t.scrollIntoView({behavior:'smooth',block:'start'});},60);}
 function dispDetail(id){
   var e=getEmp(id);if(!e)return;
-  var ls=drLoads(e.id),cnt=ls.filter(drCounts),g=drGross(ls),fu=drFull(ls),pa=drPaid(ls),lr=sumBy(cnt,function(l){return Number(l.rate)||0;});
+  var ls=drLoads(e.id),cnt=ls.filter(drCounts),g=drGross(ls),fu=drFull(ls),pa=drPaid(ls),lr=drAllRate(ls),fuA=drAllFull(ls);
   var all=db.loads.filter(function(l){return l.dispatcherId===e.id;}).length,tm=teamOf(e.id);
   var st={paid:[0,0],due:[0,0],open:[0,0],wait:[0,0]};
   ls.forEach(function(l){var c=drCom(l),k=c.st==='paid'||c.st==='due'||c.st==='open'?c.st:'wait';st[k][0]++;st[k][1]+=Number(drFeeOf(l))||0;});
@@ -6093,11 +6096,11 @@ function dispDetail(id){
     '<div class="ld-kpis">'+
       ldKpi('Dispatch gross',money(g),'same as payroll')+
       ldKpi('Loads',String(ls.length),cnt.length+' counted'+(ls.length-cnt.length?' · '+(ls.length-cnt.length)+' not yet':''))+
-      ldKpi('Load rate',money(r2(lr)),'of the counted loads')+
+      ldKpi('Load rate',money(r2(lr)),'all '+plural(ls.length,'load')+', paid or not')+
       ldKpi('Drivers',String(drows.length),'with a load')+
     '</div>'+
     '<div class="ld-cols">'+
-      '<div class="ld-card"><h3>Fees</h3>'+ldRow('Full fee',money(fu))+ldRow('Discount',discTxt)+ldRow('Driver paid',money(pa))+ldRow('Dispatch gross',money(g))+ldRow('Average per counted load',cnt.length?money(r2(g/cnt.length)):'')+'</div>'+
+      '<div class="ld-card"><h3>Fees</h3>'+ldRow('Full fee (all loads)',money(r2(fuA)))+ldRow('Full fee (paid loads)',money(fu))+ldRow('Discount',discTxt)+ldRow('Driver paid',money(pa))+ldRow('Dispatch gross',money(g))+ldRow('Average per counted load',cnt.length?money(r2(g/cnt.length)):'')+'</div>'+
       '<div class="ld-card"><h3>Payroll</h3>'+ldRow('Paid out',plural(st.paid[0],'load')+' · '+money(r2(st.paid[1])))+ldRow('Due in payroll',plural(st.due[0],'load')+' · '+money(r2(st.due[1])))+ldRow('Driver has not paid',plural(st.wait[0],'load')+' · '+money(r2(st.wait[1])))+ldRow('Not delivered yet',plural(st.open[0],'load'))+'</div>'+
     '</div>'+
     '<div class="ld-card"><h3>Drivers <span class="muted small" style="font-weight:400;text-transform:none;letter-spacing:0">· '+plural(drows.length,'driver')+'</span></h3>'+
@@ -6447,10 +6450,10 @@ function pDispReports(){
   var filtered=!!(ui.drFrom||ui.drTo);
   var tot={all:0,n:0,dn:0,fees:0,drv:{}};
   var rows=disp.map(function(e){
-    var all=db.loads.filter(function(l){return l.dispatcherId===e.id;}),inP=drLoads(e.id),drv={},dn=inP.filter(drCounts).length,g=drGross(inP),fu=drFull(inP),pa=drPaid(inP),lr=sumBy(inP.filter(drCounts),function(l){return Number(l.rate)||0;});
+    var all=db.loads.filter(function(l){return l.dispatcherId===e.id;}),inP=drLoads(e.id),drv={},dn=inP.filter(drCounts).length,g=drGross(inP),fu=drFull(inP),pa=drPaid(inP),lr=drAllRate(inP),fuA=drAllFull(inP);
     inP.forEach(function(l){drv[l.driverId]=1;tot.drv[l.driverId]=1;});
-    tot.all+=all.length;tot.n+=inP.length;tot.dn+=dn;tot.fees+=g;tot.full=(tot.full||0)+fu;tot.paid=(tot.paid||0)+pa;tot.rate=(tot.rate||0)+lr;
-    return '<tr class="rowlink" data-action="disp-row" data-id="'+e.id+'" title="Click for dispatcher details"><td><b>'+esc(e.name)+'</b></td><td class="num">'+all.length+'</td><td class="num"><b>'+inP.length+'</b></td><td class="num">'+dn+'</td><td class="num">'+Object.keys(drv).length+'</td><td class="num">'+money(lr)+'</td><td class="num">'+money(fu)+'</td><td class="num">'+drDisc(r2(pa-fu))+'</td><td class="num">'+money(pa)+'</td><td class="num"><b>'+money(g)+'</b></td>'+
+    tot.all+=all.length;tot.n+=inP.length;tot.dn+=dn;tot.fees+=g;tot.full=(tot.full||0)+fu;tot.fullA=(tot.fullA||0)+fuA;tot.paid=(tot.paid||0)+pa;tot.rate=(tot.rate||0)+lr;
+    return '<tr class="rowlink" data-action="disp-row" data-id="'+e.id+'" title="Click for dispatcher details"><td><b>'+esc(e.name)+'</b></td><td class="num">'+all.length+'</td><td class="num"><b>'+inP.length+'</b></td><td class="num">'+dn+'</td><td class="num">'+Object.keys(drv).length+'</td><td class="num">'+money(r2(lr))+'</td><td class="num">'+money(r2(fuA))+'</td><td class="num">'+drDisc(r2(pa-fu))+'</td><td class="num">'+money(pa)+'</td><td class="num"><b>'+money(g)+'</b></td>'+
       '<td><div class="rowact"><button class="btn sm'+(ui.drDisp===e.id?' primary':'')+'" type="button" data-action="dr-select" data-id="'+e.id+'">View report</button></div></td></tr>';}).join('');
   var sel=getEmp(ui.drDisp),detail='';
   if(sel){
@@ -6469,7 +6472,7 @@ function pDispReports(){
     detail='<section class="panel"><header><div><h2>'+esc(sel.name)+'</h2><div class="muted small">'+plural(ls.length,'load')+(filtered?(ui.drBy==='pick'?' picked up':' counted')+' in this period':' in total')+' · '+plural(Object.keys(by).length,'driver')+' · '+plural(ls.filter(drCounts).length,'load')+' counted · '+money(drGross(ls))+' dispatch gross</div></div></header><div class="pad">'+(blocks||'<div class="empty">No loads for this dispatcher in this period.</div>')+'</div></section>';
   }
   tot.fees=r2(tot.fees);tot.full=r2(tot.full||0);tot.paid=r2(tot.paid||0);
-  var totRow='<tr class="total"><td>All dispatchers</td><td class="num">'+tot.all+'</td><td class="num">'+tot.n+'</td><td class="num">'+tot.dn+'</td><td class="num">'+Object.keys(tot.drv).length+'</td><td class="num">'+money(r2(tot.rate||0))+'</td><td class="num">'+money(tot.full)+'</td><td class="num">'+drDisc(r2(tot.paid-tot.full))+'</td><td class="num">'+money(tot.paid)+'</td><td class="num">'+money(tot.fees)+'</td><td></td></tr>';
+  var totRow='<tr class="total"><td>All dispatchers</td><td class="num">'+tot.all+'</td><td class="num">'+tot.n+'</td><td class="num">'+tot.dn+'</td><td class="num">'+Object.keys(tot.drv).length+'</td><td class="num">'+money(r2(tot.rate||0))+'</td><td class="num">'+money(r2(tot.fullA||0))+'</td><td class="num">'+drDisc(r2(tot.paid-tot.full))+'</td><td class="num">'+money(tot.paid)+'</td><td class="num">'+money(tot.fees)+'</td><td></td></tr>';
   return head('Dispatcher reports','Each dispatcher\'s loads, dispatch gross and the drivers they booked them for')+
   '<div class="stats" id="drTotals">'+
     statTile('Total loads',String(tot.n),'of all '+plural(disp.length,'dispatcher')+(filtered?(ui.drBy==='pick'?', picked up':', counted')+' in this period':', all time'))+
@@ -6482,8 +6485,8 @@ function pDispReports(){
     '<label class="field" style="grid-template-columns:auto 170px;align-items:center;gap:10px"><span>From</span>'+dateInput('drFrom','',ui.drFrom,'date')+'</label>'+
     '<label class="field" style="grid-template-columns:auto 170px;align-items:center;gap:10px"><span>to</span>'+dateInput('drTo','',ui.drTo,'date')+'</label>'+
     '<button class="btn primary sm" type="button" data-action="dr-apply">Apply Filter</button><button class="btn sm" type="button" data-action="dr-reset">Reset</button><span class="muted small">Leave both dates empty to count all time.</span></div>'+
-    '<p class="muted small" style="margin:0 0 10px">Dispatch gross is counted the same way as payroll commission: a load counts once the driver has paid it, in the period payroll counts it. From November 2026 the fee is what the driver paid: the fee on the invoice with its adjustment (before that, load rate × the driver\'s dispatch fee %) (a load already paid out stays in that payment\'s period). Delivered loads the driver has not paid yet are listed but not counted. Full fee = load rate × the driver\'s %; Discount = what the driver did not pay of it (invoice adjustments and changed fees); Driver paid = what came in.</p>'+
-    (rows?'<div class="tablewrap"><table><thead><tr><th>Dispatcher</th><th class="num">Loads (all time)</th><th class="num">Loads'+(filtered?' (period)':'')+'</th><th class="num">Counted</th><th class="num">Drivers</th><th class="num">Load rate</th><th class="num">Full fee</th><th class="num">Discount</th><th class="num">Driver paid</th><th class="num">Dispatch gross</th><th></th></tr></thead><tbody>'+rows+totRow+'</tbody></table></div>':'<div class="empty">No dispatchers yet. Add them on the Team page.</div>')+'</section>'+detail;
+    '<p class="muted small" style="margin:0 0 10px">Dispatch gross is counted the same way as payroll commission: a load counts once the driver has paid it, in the period payroll counts it. From November 2026 the fee is what the driver paid: the fee on the invoice with its adjustment (before that, load rate × the driver\'s dispatch fee %) (a load already paid out stays in that payment\'s period). Delivered loads the driver has not paid yet are listed but not counted. Load rate and Full fee (all loads) count every load in the period: booked, in transit, delivered or paid. Full fee = load rate × the driver\'s % (or the flat-rate share). Driver paid and Dispatch gross count only the loads the driver has paid; Discount = what the driver did not pay of those (invoice adjustments and changed fees).</p>'+
+    (rows?'<div class="tablewrap"><table><thead><tr><th>Dispatcher</th><th class="num">Loads (all time)</th><th class="num">Loads'+(filtered?' (period)':'')+'</th><th class="num">Counted</th><th class="num">Drivers</th><th class="num">Load rate (all loads)</th><th class="num">Full fee (all loads)</th><th class="num">Discount</th><th class="num">Driver paid</th><th class="num">Dispatch gross</th><th></th></tr></thead><tbody>'+rows+totRow+'</tbody></table></div>':'<div class="empty">No dispatchers yet. Add them on the Team page.</div>')+'</section>'+detail;
 }
 
 /* ---------- my account ---------- */
