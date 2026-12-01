@@ -3351,7 +3351,9 @@ function nm(o,f){return o?o[f||'name']:'(removed)';}
 function loadFee(l){var d=getDrv(l.driverId);if(!d)return 0;if(isFlat(d))return flatShare(l,d);return r2(l.rate*(loadPct(l,d)/100));}
 function invFee(inv,l){return inv.fees&&inv.fees[l.id]!=null?inv.fees[l.id]:loadFee(l);}
 /* Commission is paid on what the driver actually pays, for loads counted from the November 2026 dispatch month on:
-   the fee written on the load's invoice plus the load's share of the invoice adjustment (split by fee).
+   the fee written on the load's invoice plus the load's share of the invoice adjustment (split by fee),
+   minus the load's share of the invoice's payment tax (Zelle / Cash App / Others), so the loads of an invoice
+   add up to the invoice's "Driver paid" (amount − tax).
    Loads counted before that keep load rate x the driver's dispatch fee % (already paid in October payroll).
    Admin and accountant work it out from the invoices; other logins (who cannot read invoices) use the copy
    saved on the load (netFee), which the admin's portal keeps up to date. */
@@ -3361,12 +3363,19 @@ function netFeeCalc(l){
   if(l.invoiceId){var x=getInv(l.invoiceId);if(x&&(x.loadIds||[]).indexOf(l.id)>-1)iv=x;}
   if(!iv)iv=db.invoices.find(function(i){return (i.loadIds||[]).indexOf(l.id)>-1;})||null;
   if(!iv)return null;
-  var f=Number(invFee(iv,l))||0,a=invAdj(iv);if(!a)return r2(f);
-  var ids=(iv.loadIds||[]).filter(function(id){return !!getLoad(id);}),tot=0,given=0;
-  ids.forEach(function(id){tot+=Number(invFee(iv,getLoad(id)))||0;});
+  var a=invAdj(iv),t=invTax(iv),f=Number(invFee(iv,l))||0;
+  if(!a&&!t)return r2(f);
+  var ids=(iv.loadIds||[]).filter(function(id){return !!getLoad(id);}),fe=[],tot=0,pre=[],given=0,ptot=0,taken=0;
+  ids.forEach(function(id){var v=Number(invFee(iv,getLoad(id)))||0;fe.push(v);tot+=v;});
+  /* 1) each load's share of the adjustment, split by fee */
   for(var i=0;i<ids.length;i++){
-    var fi=Number(invFee(iv,getLoad(ids[i])))||0,sh=i===ids.length-1?r2(a.amount-given):r2(tot>0?a.amount*fi/tot:a.amount/ids.length);
-    given=r2(given+sh);if(ids[i]===l.id)return r2(f+sh);
+    var sh=!a?0:i===ids.length-1?r2(a.amount-given):r2(tot>0?a.amount*fe[i]/tot:a.amount/ids.length);
+    given=r2(given+sh);pre.push(r2(fe[i]+sh));ptot+=pre[i];
+  }
+  /* 2) each load's share of the payment tax, split by what is left of each load */
+  for(var j=0;j<ids.length;j++){
+    var tx=!t?0:j===ids.length-1?r2(t.amount-taken):r2(ptot>0?t.amount*pre[j]/ptot:t.amount/ids.length);
+    taken=r2(taken+tx);if(ids[j]===l.id)return r2(pre[j]-tx);
   }
   return r2(f);
 }
@@ -4481,8 +4490,8 @@ function monthlyOverviewHtml(){
   var warn=c.noRate.length?'<p class="small" style="margin:0 14px;color:var(--bad)">No exchange rate saved for '+c.noRate.map(ymLabel).join(', ')+'. Save it on the Payroll page so the dispatch fee is counted in rupees.</p>':'';
   return '<section class="panel mo" id="monthlyOverview"><header><div><h2>Monthly Overview · '+esc(per.label)+'</h2><div class="muted small">'+esc(fmtD(per.from))+' to '+esc(fmtD(per.to))+'. Dispatch fee counts invoices issued in the period that are paid, even if the driver paid later. Salaries are the amounts of the payslips issued for the period. Only the admin sees this.</div></div></header>'+
     '<div style="display:grid;gap:12px;padding-bottom:14px">'+ctrl+tiles+warn+
-    '<h3 style="margin:4px 14px 0;font-size:.95rem">Driver paid invoices</h3>'+moPaidInvTable(c,false)+
     '<h3 style="margin:4px 14px 0;font-size:.95rem">Advances and bonuses</h3>'+moAbRows(c)+
+    '<h3 style="margin:4px 14px 0;font-size:.95rem">Driver paid invoices</h3>'+moPaidInvTable(c,false)+
     '</div></section>';
 }
 /* advances and bonuses given in a period: two lines (total advances, total bonuses); a click opens who got how much */
@@ -5538,7 +5547,8 @@ function pctFor(adj,e){var a=Number(adj&&adj.commissionPct);return a>0?a:(Number
 function calcPay(e,ym){
   var agent=e.title==='Sales agent';
   var cs=comSet(e.id,agent,mFrom(ym),mTo(ym),slipFor(e.id,ym)),ls=cs.loads;
-  var feesUsd=sumBy(ls,loadFee);
+  /* commission on what the driver paid (comFee: invoice amount − tax, from the November 2026 month on) */
+  var feesUsd=sumBy(ls,function(l){return comFee(l,cs.dates[l.id]);});
   var adj=adjFor(e.id,ym);
   var pct=pctFor(adj,e);
   var rate=fxFor(ym);
@@ -5547,7 +5557,7 @@ function calcPay(e,ym){
   var fines=Math.round(Number(adj.fines)||0);
   var advance=Math.round(Number(adj.advance)||0);
   var gross=commission==null?null:base+commission;
-  return {empId:e.id,ym:ym,base:base,loads:ls.length,comLoadIds:ls.map(function(l){return l.id;}),lateLoads:cs.late.length,pendingLoads:cs.pending.length,pendingFeesUsd:sumBy(cs.pending,loadFee),feesUsd:feesUsd,rate:rate,commissionPct:pct,commissionUsd:r2(feesUsd*(pct/100)),commission:commission,fines:fines,fineNote:adj.fineNote||'',advance:advance,gross:gross,net:gross==null?null:gross-fines-advance};
+  return {empId:e.id,ym:ym,base:base,loads:ls.length,comLoadIds:ls.map(function(l){return l.id;}),lateLoads:cs.late.length,pendingLoads:cs.pending.length,pendingFeesUsd:sumBy(cs.pending,function(l){return comFee(l,loadDay(l));}),feesUsd:feesUsd,rate:rate,commissionPct:pct,commissionUsd:r2(feesUsd*(pct/100)),commission:commission,fines:fines,fineNote:adj.fineNote||'',advance:advance,gross:gross,net:gross==null?null:gross-fines-advance};
 }
 function slipComUsd(p){return p.commissionUsd!=null?p.commissionUsd:r2((p.feesUsd||0)*(p.commissionPct||0)/100);}
 
