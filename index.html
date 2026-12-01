@@ -4418,7 +4418,9 @@ function moCalc(per){
   (db.payitems||[]).forEach(function(i){
     if((i.type!=='Bonus'&&i.type!=='Advance')||!inR(i.date))return;
     var a=Math.round(Number(i.amount)||0);if(!a)return;
-    var w=who(i.empId);ab.push({sort:String(i.date),when:fmtD(i.date),empId:i.empId,name:w.name,title:w.title,type:i.type,note:i.note||'',amt:a});
+    /* a dated bonus already paid inside an issued custom-period payment is in that payment's amount */
+    var inPay=i.type==='Bonus'&&(db.payruns||[]).some(function(r){return r.empId===i.empId&&String(i.date)>=String(r.from)&&String(i.date)<=String(r.to);});
+    var w=who(i.empId);ab.push({sort:String(i.date),when:fmtD(i.date),empId:i.empId,name:w.name,title:w.title,type:i.type,note:i.note||'',amt:a,inPay:inPay});
   });
   var abYms=per.mode==='month'?[per.ym]:ymsBetween(ymOfDate(per.from),ymOfDate(per.to)).filter(function(ym){return per.from<=mFrom(ym)&&per.to>=mTo(ym);});
   Object.keys(db.payAdj||{}).forEach(function(k){
@@ -4428,17 +4430,20 @@ function moCalc(per){
   });
   ab.sort(function(a,b){return a.sort.localeCompare(b.sort)||String(a.name).localeCompare(String(b.name));});
   var advRs=ab.reduce(function(t,x){return t+(x.type==='Advance'?x.amt:0);},0),bonRs=ab.reduce(function(t,x){return t+(x.type==='Bonus'?x.amt:0);},0);
+  /* what comes off the profit: every advance (cash already given; payslips show the salary after it), and every bonus
+     not already inside an issued payment (so nothing is taken off twice) */
+  var bonInPay=ab.reduce(function(t,x){return t+(x.type==='Bonus'&&x.inPay?x.amt:0);},0),abCostRs=advRs+bonRs-bonInPay;
   var salRs=sal.reduce(function(s,x){return s+x.net;},0);
   /* Final once every dispatcher and sales agent has a payslip (or custom-range payment) for the period */
   var staffIds=db.employees.filter(function(e){return e.title==='Dispatcher'||e.title==='Sales agent';}).map(function(e){return e.id;});
   var got={};sal.forEach(function(x){got[x.empId]=1;});
   var missing=staffIds.filter(function(id){return !got[id];});
   var over=per.to<TODAY;
-  return {per:per,paid:paid,incUsd:r2(incUsd),incRs:Math.round(incRs),byDisp:byDisp,noRate:Object.keys(noRate),ex:ex,exRs:Math.round(exRs),exUsd:r2(exUsd),sal:sal,salRs:Math.round(salRs),ab:ab,advRs:advRs,bonRs:bonRs,
-    profitRs:Math.round(incRs-exRs-salRs),final:over&&!missing.length&&staffIds.length>0,over:over,missing:missing};
+  return {per:per,paid:paid,incUsd:r2(incUsd),incRs:Math.round(incRs),byDisp:byDisp,noRate:Object.keys(noRate),ex:ex,exRs:Math.round(exRs),exUsd:r2(exUsd),sal:sal,salRs:Math.round(salRs),ab:ab,advRs:advRs,bonRs:bonRs,bonInPay:bonInPay,abCostRs:abCostRs,
+    profitRs:Math.round(incRs-exRs-salRs-abCostRs),final:over&&!missing.length&&staffIds.length>0,over:over,missing:missing};
 }
 function moChartSvg(year){
-  var data=[];for(var m=1;m<=12;m++){var ym=year+'-'+pad(m);data.push(Object.assign({m:m},moCalc({mode:'month',ym:ym,from:mFrom(ym),to:mTo(ym)})));}
+  var data=[];for(var m=1;m<=12;m++){var ym=year+'-'+pad(m),mc=moCalc({mode:'month',ym:ym,from:mFrom(ym),to:mTo(ym)});mc.salRs=mc.salRs+mc.abCostRs;data.push(Object.assign({m:m},mc));}
   var W=760,H=260,L=64,R=12,T=14,B=30,cw=(W-L-R)/12;
   var hi=Math.max.apply(null,data.map(function(d){return Math.max(d.incRs,d.exRs+d.salRs,d.profitRs);}).concat([1]));
   var lo=Math.min.apply(null,data.map(function(d){return d.profitRs;}).concat([0]));
@@ -4462,7 +4467,7 @@ function moChartSvg(year){
   var line=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="4 3"/>':'';
   return {svg:'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Dispatch fee, costs and profit or loss for each month of '+year+'">'+g+bars+line+dots+'</svg>',data:data};
 }
-function moLegend(){return '<div class="molegend"><span><i style="background:#2f8f57"></i>Dispatch fee (income)</span><span><i style="background:#7c8aa5"></i>Expenses</span><span><i style="background:#d9962b"></i>Salaries</span><span><i style="background:#17663a;border-radius:50%"></i>Profit</span><span><i style="background:#c0392b;border-radius:50%"></i>Loss</span></div>';}
+function moLegend(){return '<div class="molegend"><span><i style="background:#2f8f57"></i>Dispatch fee (income)</span><span><i style="background:#7c8aa5"></i>Expenses</span><span><i style="background:#d9962b"></i>Salaries, advances and bonuses</span><span><i style="background:#17663a;border-radius:50%"></i>Profit</span><span><i style="background:#c0392b;border-radius:50%"></i>Loss</span></div>';}
 function moStatus(c){
   if(!c.over)return '<span class="pill p-delivered">Not over yet · estimate</span>';
   if(c.final)return '<span class="pill p-paid">Final · all payslips issued</span>';
@@ -4486,7 +4491,8 @@ function monthlyOverviewHtml(){
     (function(){var tx=moTax(per,c);return tx?tile('Tax / discounts',tx.rs!=null?rs(tx.rs):money(tx.usd),money(tx.usd)+' · Dispatcher report '+money(tx.dr)+' − received '+money(c.incUsd)):'';})()+
     tile('Monthly expenses',rs(c.exRs),money(c.exUsd)+' · '+c.ex.length+(c.ex.length===1?' entry':' entries'))+
     tile('Total payslips issued',rs(c.salRs),plural(c.sal.length,'payslip')+' · amount issued')+
-    tile(pr<0?'Loss':'Profit',rs(Math.abs(pr)),'dispatch fee − expenses − salaries',pr<0?'bad':'good')+'</div>';
+    tile('Advances and bonuses',rs(c.advRs+c.bonRs),'advances '+rs(c.advRs)+' · bonuses '+rs(c.bonRs)+(c.bonInPay?' · '+rs(c.bonInPay)+' bonus already in payslips':''))+
+    tile(pr<0?'Loss':'Profit',rs(Math.abs(pr)),'dispatch fee − expenses − salaries − advances and bonuses',pr<0?'bad':'good')+'</div>';
   var warn=c.noRate.length?'<p class="small" style="margin:0 14px;color:var(--bad)">No exchange rate saved for '+c.noRate.map(ymLabel).join(', ')+'. Save it on the Payroll page so the dispatch fee is counted in rupees.</p>':'';
   return '<section class="panel mo" id="monthlyOverview"><header><div><h2>Monthly Overview · '+esc(per.label)+'</h2><div class="muted small">'+esc(fmtD(per.from))+' to '+esc(fmtD(per.to))+'. Dispatch fee counts invoices issued in the period that are paid, even if the driver paid later. Salaries are the amounts of the payslips issued for the period. Only the admin sees this.</div></div></header>'+
     '<div style="display:grid;gap:12px;padding-bottom:14px">'+ctrl+tiles+warn+
