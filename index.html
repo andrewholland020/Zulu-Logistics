@@ -1184,10 +1184,18 @@ function keepWrite(m){try{var k=keepKey();if(!k)return;if(Object.keys(m).length)
 function keepAdd(list){var m=keepRead();list.forEach(function(x){m[x.coll+'|'+x.id]={coll:x.coll,id:x.id,data:x.data,at:Date.now()};});keepWrite(m);}
 function keepDrop(keys){var m=keepRead(),ch=false;keys.forEach(function(k){if(m[k]){delete m[k];ch=true;}});if(ch)keepWrite(m);}
 /* after loading from the database: put back new records that never reached it (kept up to 7 days) */
-function keepRestore(have){
+function keepRestore(have,at){
   var m=keepRead(),back=0,ch=false;
+  keepRestore.edited=[];keepRestore.stale=0;
   Object.keys(m).forEach(function(k){
     var x=m[k];
+    if(x&&x.edit&&have[k]&&Date.now()-x.at<=7*864e5&&COLLS.indexOf(x.coll)>-1&&Array.isArray(db[x.coll])){
+      /* an edit saved on this computer while the sign-in had ended: put it back unless the record changed later */
+      var srv=Date.parse((at||{})[k]||'')||0;
+      if(srv<=x.at){var i=db[x.coll].findIndex(function(r){return r.id===x.id;});if(i>-1){db[x.coll][i]=x.data;keepRestore.edited.push(k);back++;}}
+      else keepRestore.stale++;
+      delete m[k];ch=true;return;
+    }
     if(!x||Date.now()-x.at>7*864e5||have[k]){delete m[k];ch=true;return;}
     if(COLLS.indexOf(x.coll)<0||!Array.isArray(db[x.coll]))return;
     if(!db[x.coll].some(function(r){return r.id===x.id;})){db[x.coll].push(x.data);back++;}
@@ -1211,11 +1219,105 @@ function isPermErr(e){var m=String((e&&e.message)||e||'');return (e&&e.code==='4
 function isRuleErr(e){var c=String((e&&e.code)||'');return /^(23|22)\d{3}$/.test(c)||c==='P0001'||/already in the portal|can only|only the admin/i.test(String((e&&e.message)||''));}
 var deniedWhy={};
 function isAuthErr(e){var m=String((e&&e.message)||e||'');return /JWT|expired|invalid token|401|not authenticated/i.test(m);}
+/* ---------- sign-in ended ----------
+   If the sign-in ends while the portal is open (expired, password changed, login removed), Supabase quietly
+   drops it and every request is refused. The portal then shows the sign-in screen, and changes that were not
+   saved yet are kept on this computer and saved after the same person signs in again (keepStash / keepRestore).
+   Only a sign-in that is really gone counts: a weak internet connection never signs anyone out. */
+var authGoneShown=false,manualOut=false;
+async function authAlive(verify){
+  try{
+    var r=await sb.auth.getSession(),s=r&&r.data&&r.data.session;
+    if(!s)return false;
+    if(verify){
+      /* after a refused save: ask Supabase whether this sign-in is still accepted */
+      var u=await sb.auth.getUser();
+      if(u&&u.error){var us=u.error.status;if(us===401||us===403)return false;}
+    }
+    if(s.expires_at&&s.expires_at*1000<Date.now()+15000){
+      var rf=await sb.auth.refreshSession();
+      if(rf&&rf.data&&rf.data.session)return true;
+      var st=rf&&rf.error&&rf.error.status;
+      return !(st===400||st===401||st===403);   /* no answer (offline): not proven gone */
+    }
+    return true;
+  }catch(e){return true;}
+}
+function authGoneErr(){var e=new Error('Your sign-in has ended.');e.authGone=true;return e;}
+/* keep every change that is not in the database yet on this computer (new records and edits) */
+function keepStash(){
+  if(!session||!db)return 0;
+  var snap=snapshot(),list=[];
+  Object.keys(snap).forEach(function(k){var x=snap[k];if(canWrite(x.coll)&&COLLS.indexOf(x.coll)>-1&&synced[k]!==x.sig)list.push(x);});
+  if(!list.length)return 0;
+  var m=keepRead(),now=Date.now();
+  list.forEach(function(x){var k=x.coll+'|'+x.id;m[k]={coll:x.coll,id:x.id,data:x.data,at:(m[k]&&m[k].at)||now,edit:synced[k]!==undefined};});
+  keepWrite(m);return list.length;
+}
+/* where the person was: the page, its filters and a form they were filling in, so after signing in
+   again they carry on from there (kept on this computer for 24 hours; passwords and attached files are not kept) */
+function draftKey(){return session&&session.uid?'zuluDraft:'+session.uid:'';}
+var DRAFT_SKIP=['menuOpen'];
+function draftStash(){
+  try{
+    var k=draftKey();if(!k)return false;
+    var m=$('modal'),sh=m&&!m.hidden?m.querySelector('.sheet'):null,form=sh?sh.querySelector('form[data-form]'):null;
+    var uiCopy={};Object.keys(ui).forEach(function(x){var v=ui[x];if(DRAFT_SKIP.indexOf(x)<0&&(v===null||['string','number','boolean'].indexOf(typeof v)>-1))uiCopy[x]=v;});
+    var d={at:Date.now(),ui:uiCopy};
+    if(form){
+      var vals=[],files=false;
+      sh.querySelectorAll('input,select,textarea').forEach(function(el,i){
+        if(el.type==='file'){if(el.files&&el.files.length)files=true;return;}
+        if(el.type==='password')return;
+        vals.push({i:i,v:el.value,c:!!el.checked});
+      });
+      d.modal={html:sh.innerHTML,wide:sh.classList.contains('wide'),side:m.classList.contains('side'),vals:vals,files:files};
+    }
+    localStorage.setItem(k,JSON.stringify(d));
+    return !!d.modal;
+  }catch(e){return false;}
+}
+function draftRestore(){
+  try{
+    var k=draftKey();if(!k)return;
+    var raw=localStorage.getItem(k);if(!raw)return;
+    localStorage.removeItem(k);
+    var d=JSON.parse(raw);if(!d||Date.now()-d.at>24*36e5)return;
+    if(d.ui)Object.keys(d.ui).forEach(function(x){if(x in ui||x.charAt(0)!=='_')ui[x]=d.ui[x];});
+    var R0=ROLES[session.role];if(!R0||R0.pages.indexOf(ui.page)<0)ui.page='overview';
+    render();
+    if(d.modal&&d.modal.html){
+      var m=$('modal');
+      m.innerHTML='<div class="scrim" data-action="close-modal"></div><div class="sheet'+(d.modal.wide?' wide':'')+'" role="dialog" aria-modal="true">'+d.modal.html+'</div>';
+      if(d.modal.side)m.classList.add('side');
+      m.hidden=false;
+      var els=m.querySelector('.sheet').querySelectorAll('input,select,textarea');
+      (d.modal.vals||[]).forEach(function(x){var el=els[x.i];if(!el||el.type==='file'||el.type==='password')return;if(el.type==='checkbox'||el.type==='radio')el.checked=x.c;else el.value=x.v;});
+    }
+    toast(d.modal?'Welcome back. The form you were filling in is open again, as you left it'+(d.modal.files?'. Attach the file again before saving':'')+'.':'Welcome back. You are on the page where you left off.');
+  }catch(e){}
+}
+function sessionLost(){
+  if(!session||authGoneShown||manualOut)return;
+  /* a save still on its way: wait for it, so its changes are kept too */
+  if(pending>0){setTimeout(sessionLost,1500);return;}
+  authGoneShown=true;
+  var n=keepStash(),form=draftStash();
+  try{closeModal();var zv=$('zv');if(zv)zv.hidden=true;}catch(e){}
+  clearInterval(pollT);clearInterval(notesT);clearTimeout(retryT);chatReset();notes=[];notesOk=false;document.title=baseTitle;
+  var bar=document.getElementById('unsavedBar');if(bar)bar.style.display='none';
+  failedKeys={};saveFails=0;
+  try{sb.auth.signOut({scope:'local'}).catch(function(){});}catch(e){}
+  session=null;db=blank();ui.page='overview';
+  /* the sign-in screen stays plain: the kept work and the form simply come back after signing in */
+  renderLogin('');
+  setTimeout(function(){authGoneShown=false;},1000);
+}
 async function sendRows(rows){
   for(var a=0;a<3;a++){
     var r=await sb.from('records').upsert(rows,{onConflict:'coll,id'});
     if(!r.error)return null;
-    if(isPermErr(r.error))return r.error;
+    if(isPermErr(r.error)){if(!isRuleErr(r.error)&&!(await authAlive(true)))throw authGoneErr();return r.error;}
     if(isAuthErr(r.error)){try{await sb.auth.refreshSession();}catch(_){}}
     if(a<2)await new Promise(function(res){setTimeout(res,700*(a+1));});
     else throw r.error;
@@ -1236,6 +1338,7 @@ async function saveBatch(up,del){
     var r2=null;
     for(var a=0;a<3;a++){
       r2=await sb.from('records').delete().eq('coll',cs[j]).in('id',del[cs[j]]);
+      if(r2.error&&isPermErr(r2.error)&&!isRuleErr(r2.error)&&!(await authAlive(true)))throw authGoneErr();
       if(!r2.error||isPermErr(r2.error))break;
       if(isAuthErr(r2.error)){try{await sb.auth.refreshSession();}catch(_){}}
       if(a<2)await new Promise(function(res){setTimeout(res,700*(a+1));});
@@ -1288,6 +1391,7 @@ function persist(){
       if(stillOurs){if(prev[k]===undefined)delete synced[k];else synced[k]=prev[k];}
       failedKeys[k]=1;
     });
+    if(err&&err.authGone){setSave();sessionLost();return;}
     saveFails++;saveErr=(err&&err.message)||'connection problem';setSave();
     if(saveFails===1)toast('Saving failed ('+saveErr+'). The portal is trying again, please do not close it.');
     else if(saveFails===4)toast('Still not saved. Check your internet connection. The portal keeps trying and your changes are kept.');
@@ -1343,17 +1447,21 @@ function buildDb(rows){
   d.invoices.forEach(function(i){d.seq.invoice=Math.max(d.seq.invoice,lastNum(i.no));});
   d.payslips.forEach(function(p){d.seq.payslip=Math.max(d.seq.payslip,lastNum(p.no));});
   d.payruns.forEach(function(p){d.seq.payrun=Math.max(d.seq.payrun,lastNum(p.no));});
-  return {db:d,have:have};
+  return {db:d,have:have,at:at};
 }
 async function loadAll(bg){
   var g0=editGen;
   var rows=await fetchAll('records','coll,id,data,dispatcher_ids,updated_at');
   if(bg&&(g0!==editGen||hasUnsaved()))return false;
   var b=buildDb(rows);db=b.db;
-  var keptBack=keepRestore(b.have);
+  var snap0=snapshot();
+  var keptBack=keepRestore(b.have,b.at);
   var snap=snapshot();synced={};
   var dbIds={};rows.forEach(function(r){if(r.coll==='drivers')dbIds[r.coll+'|'+r.id]=JSON.stringify(r.data)+'|'+(r.dispatcher_ids||[]).slice().sort().join(',');});
   Object.keys(snap).forEach(function(k){if(b.have[k])synced[k]=dbIds[k]!==undefined?dbIds[k]:snap[k].sig;});
+  /* kept edits: the database still has the old version, so they are sent again */
+  (keepRestore.edited||[]).forEach(function(k){synced[k]=dbIds[k]!==undefined?dbIds[k]:(snap0[k]?snap0[k].sig:'');});
+  if(keepRestore.stale)setTimeout(function(){toast(keepRestore.stale+(keepRestore.stale===1?' change':' changes')+' kept on this computer were not used, because someone changed the same record later.');},600);
   if(session.role==='admin'||session.role==='accountant'){
     var upd={};rows.forEach(function(r){if(r.coll==='loads')upd[r.id]=r.updated_at;});
     var fixed=0;db.loads.forEach(function(l){if(!l.bookedAt&&upd[l.id]){l.bookedAt=new Date(upd[l.id]).toISOString();fixed++;}});
@@ -1361,7 +1469,7 @@ async function loadAll(bg){
     fixed+=syncNetFees();
     if(fixed)setTimeout(persist,0);
   }
-  if(keptBack){setTimeout(function(){persist();toast(keptBack+(keptBack===1?' new entry that had not been saved was':' new entries that had not been saved were')+' found on this device and saved now.');},300);
+  if(keptBack){setTimeout(function(){persist();toast(keptBack+(keptBack===1?' entry that had not been saved was':' entries that had not been saved were')+' found on this computer and saved now.');},300);
   }
   if(!(session.role==='admin'||session.role==='accountant')){
     /* dispatchers and sales agents cannot read payroll records: get the dispatch month dates */
@@ -1425,6 +1533,7 @@ async function startSession(){
     await sb.auth.signOut();session=null;renderLogin('Could not load data: '+e.message);return;
   }
   ui.page='overview';ui.ov=null;ui.ovChip='This Week';render();persist();
+  draftRestore();
   clearInterval(pollT);pollT=setInterval(function(){refreshData(false);},15000);
   startNotes();
   startChat();
@@ -3564,7 +3673,7 @@ function renderLogin(err,ok){
     '<div class="plate"><b>'+esc(s.company)+'</b><span>Dispatch portal</span></div>'+
     field('Email','email','',{type:'email',required:true,full:true})+
     field('Password','pin','',{type:'password',required:true,full:true})+
-    '<div class="msg '+(ok?'ok':'bad')+'" role="alert">'+esc(err||'')+'</div>'+
+    '<div class="msg '+(ok?'ok':'bad')+'" role="alert"'+(err?'':' hidden')+'>'+esc(err||'')+'</div>'+
     '<button class="btn primary" type="submit" style="justify-content:center">Sign in</button>'+
     '<p class="small" style="margin:0"><button class="linkbtn" type="button" data-action="show-forgot">Forgot your password?</button></p>'+
     '<p class="muted small" style="margin:0">Sign in with the email and password the admin gave you. Admin, accountant and dispatchers see different parts of the portal.</p>'+
@@ -6916,7 +7025,7 @@ var actions={
   'm-menu':function(){openMenu();},
   'm-menu-close':function(){closeMenu('back');},
   'm-notes':function(){closeMenu('replace');openNotes();},
-  'logout':function(){clearInterval(pollT);clearInterval(notesT);chatReset();notes=[];notesOk=false;document.title=baseTitle;sb.auth.signOut().then(function(){session=null;db=blank();ui.page='overview';renderLogin('');});},
+  'logout':function(){manualOut=true;clearInterval(pollT);clearInterval(notesT);chatReset();notes=[];notesOk=false;document.title=baseTitle;sb.auth.signOut().then(function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;},function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;});},
   'close-modal':closeModal,
   'filter':function(el){ui.status=el.dataset.status;$('statusChips').innerHTML=statusChips();$('loadsBody').innerHTML=loadsTableHtml();},
   'inv-filter':function(el){ui.invFilter=el.dataset.f;render();},
@@ -8314,6 +8423,9 @@ if(!window.supabase||SB_KEY==='__SB_KEY__'){
   $('root').innerHTML='<div class="login"><div class="logincard"><div class="plate"><b>'+esc(db.settings.company)+'</b><span>Dispatch portal</span></div><div class="err">The database connection is not set up yet.</div></div></div>';
 } else {
   sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'zulu-portal-auth'}});
+  sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT'&&session&&!manualOut)setTimeout(sessionLost,0);});
+  setInterval(function(){if(session&&!manualOut)authAlive().then(function(ok){if(!ok)sessionLost();});},60000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&session&&!manualOut)authAlive().then(function(ok){if(!ok)sessionLost();});});
   var hashStr=location.hash||'',isRecovery=/(^|[#&?])type=recovery/.test(hashStr+location.search),linkBad=/error_code=|error=access_denied/.test(hashStr);
   if(isRecovery||linkBad){try{history.replaceState(null,'',location.pathname);}catch(e){}}
   sb.auth.getSession().then(function(r){
