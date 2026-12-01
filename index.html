@@ -4409,41 +4409,22 @@ function moCalc(per){
   });
   db.payruns.forEach(function(r){
     if(!inR(moMid(r.from,r.to)))return;
-    sal.push({kind:'Custom range',issued:r.issued,comUsd:moComUsd(r),no:payNo(r),empId:r.empId,name:r.empName||nm(getEmp(r.empId)),title:r.empTitle||(getEmp(r.empId)||{}).title||'',period:fmtD(r.from)+' to '+fmtD(r.to),base:Number(r.base)||0,commission:Number(r.commission)||0,bonus:Number(r.bonus)||0,gross:Number(r.gross)||0,advance:Number(r.advance)||0,fines:Number(r.fines)||0,net:Number(r.net)||0});
+    sal.push({kind:'Custom range',issued:r.issued,comUsd:moComUsd(r),no:payNo(r),empId:r.empId,name:r.empName||nm(getEmp(r.empId)),title:r.empTitle||(getEmp(r.empId)||{}).title||'',period:fmtD(r.from)+' to '+fmtD(r.to),base:Number(r.base)||0,commission:Number(r.commission)||0,bonus:Number(r.bonus)||0,gross:Number(r.gross)||0,advance:Number(r.advance)||0,fines:Number(r.fines)||0,deductions:Number(r.deductions)||0,net:Number(r.net)||0});
   });
   sal.sort(function(a,b){return String(a.title).localeCompare(String(b.title))||String(a.name).localeCompare(String(b.name));});
-  /* advances and bonuses given to employees in the period, whether or not their payslip is issued yet:
-     dated Bonus / Advance entries (Payroll → custom period) and the month's advance (Commission, advance and fines) */
-  var ab=[],who=function(id){var e=getEmp(id);return {name:e?e.name:'(removed)',title:e?(e.title||''):''};};
-  (db.payitems||[]).forEach(function(i){
-    if((i.type!=='Bonus'&&i.type!=='Advance')||!inR(i.date))return;
-    var a=Math.round(Number(i.amount)||0);if(!a)return;
-    /* a dated bonus already paid inside an issued custom-period payment is in that payment's amount */
-    var inPay=i.type==='Bonus'&&(db.payruns||[]).some(function(r){return r.empId===i.empId&&String(i.date)>=String(r.from)&&String(i.date)<=String(r.to);});
-    var w=who(i.empId);ab.push({sort:String(i.date),when:fmtD(i.date),empId:i.empId,name:w.name,title:w.title,type:i.type,note:i.note||'',amt:a,inPay:inPay});
-  });
-  var abYms=per.mode==='month'?[per.ym]:ymsBetween(ymOfDate(per.from),ymOfDate(per.to)).filter(function(ym){return per.from<=mFrom(ym)&&per.to>=mTo(ym);});
-  Object.keys(db.payAdj||{}).forEach(function(k){
-    var ym=k.split('|')[0],id=k.slice(ym.length+1);if(abYms.indexOf(ym)<0)return;
-    var a=Math.round(Number(db.payAdj[k].advance)||0);if(a<=0)return;
-    var w=who(id);ab.push({sort:mTo(ym),when:ymLabel(ym),empId:id,name:w.name,title:w.title,type:'Advance',note:'Monthly advance, taken off the '+ymLabel(ym)+' salary',amt:a});
-  });
-  ab.sort(function(a,b){return a.sort.localeCompare(b.sort)||String(a.name).localeCompare(String(b.name));});
-  var advRs=ab.reduce(function(t,x){return t+(x.type==='Advance'?x.amt:0);},0),bonRs=ab.reduce(function(t,x){return t+(x.type==='Bonus'?x.amt:0);},0);
-  /* what comes off the profit: every advance (cash already given; payslips show the salary after it), and every bonus
-     not already inside an issued payment (so nothing is taken off twice) */
-  var bonInPay=ab.reduce(function(t,x){return t+(x.type==='Bonus'&&x.inPay?x.amt:0);},0),abCostRs=advRs+bonRs-bonInPay;
-  var salRs=sal.reduce(function(s,x){return s+x.net;},0);
+  /* salaries count the gross pay of each payslip (before advances and fines are taken off) */
+  sal.forEach(function(x){x.grossPay=x.gross||(x.net+x.advance+x.fines+(x.deductions||0));});
+  var salRs=sal.reduce(function(s,x){return s+x.grossPay;},0);
   /* Final once every dispatcher and sales agent has a payslip (or custom-range payment) for the period */
   var staffIds=db.employees.filter(function(e){return e.title==='Dispatcher'||e.title==='Sales agent';}).map(function(e){return e.id;});
   var got={};sal.forEach(function(x){got[x.empId]=1;});
   var missing=staffIds.filter(function(id){return !got[id];});
   var over=per.to<TODAY;
-  return {per:per,paid:paid,incUsd:r2(incUsd),incRs:Math.round(incRs),byDisp:byDisp,noRate:Object.keys(noRate),ex:ex,exRs:Math.round(exRs),exUsd:r2(exUsd),sal:sal,salRs:Math.round(salRs),ab:ab,advRs:advRs,bonRs:bonRs,bonInPay:bonInPay,abCostRs:abCostRs,
-    profitRs:Math.round(incRs-exRs-salRs-abCostRs),final:over&&!missing.length&&staffIds.length>0,over:over,missing:missing};
+  return {per:per,paid:paid,incUsd:r2(incUsd),incRs:Math.round(incRs),byDisp:byDisp,noRate:Object.keys(noRate),ex:ex,exRs:Math.round(exRs),exUsd:r2(exUsd),sal:sal,salRs:Math.round(salRs),
+    profitRs:Math.round(incRs-exRs-salRs),final:over&&!missing.length&&staffIds.length>0,over:over,missing:missing};
 }
 function moChartSvg(year){
-  var data=[];for(var m=1;m<=12;m++){var ym=year+'-'+pad(m),mc=moCalc({mode:'month',ym:ym,from:mFrom(ym),to:mTo(ym)});mc.salRs=mc.salRs+mc.abCostRs;data.push(Object.assign({m:m},mc));}
+  var data=[];for(var m=1;m<=12;m++){var ym=year+'-'+pad(m);data.push(Object.assign({m:m},moCalc({mode:'month',ym:ym,from:mFrom(ym),to:mTo(ym)})));}
   var W=760,H=260,L=64,R=12,T=14,B=30,cw=(W-L-R)/12;
   var hi=Math.max.apply(null,data.map(function(d){return Math.max(d.incRs,d.exRs+d.salRs,d.profitRs);}).concat([1]));
   var lo=Math.min.apply(null,data.map(function(d){return d.profitRs;}).concat([0]));
@@ -4467,7 +4448,7 @@ function moChartSvg(year){
   var line=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-dasharray="4 3"/>':'';
   return {svg:'<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Dispatch fee, costs and profit or loss for each month of '+year+'">'+g+bars+line+dots+'</svg>',data:data};
 }
-function moLegend(){return '<div class="molegend"><span><i style="background:#2f8f57"></i>Dispatch fee (income)</span><span><i style="background:#7c8aa5"></i>Expenses</span><span><i style="background:#d9962b"></i>Salaries, advances and bonuses</span><span><i style="background:#17663a;border-radius:50%"></i>Profit</span><span><i style="background:#c0392b;border-radius:50%"></i>Loss</span></div>';}
+function moLegend(){return '<div class="molegend"><span><i style="background:#2f8f57"></i>Dispatch fee (income)</span><span><i style="background:#7c8aa5"></i>Expenses</span><span><i style="background:#d9962b"></i>Salaries (gross pay)</span><span><i style="background:#17663a;border-radius:50%"></i>Profit</span><span><i style="background:#c0392b;border-radius:50%"></i>Loss</span></div>';}
 function moStatus(c){
   if(!c.over)return '<span class="pill p-delivered">Not over yet · estimate</span>';
   if(c.final)return '<span class="pill p-paid">Final · all payslips issued</span>';
@@ -4490,36 +4471,13 @@ function monthlyOverviewHtml(){
     tile('Total dispatch fee',rs(c.incRs),money(c.incUsd)+' · '+plural(c.paid.length,'paid invoice'))+
     (function(){var tx=moTax(per,c);return tx?tile('Tax / discounts',tx.rs!=null?rs(tx.rs):money(tx.usd),money(tx.usd)+' · Dispatcher report '+money(tx.dr)+' − received '+money(c.incUsd)):'';})()+
     tile('Monthly expenses',rs(c.exRs),money(c.exUsd)+' · '+c.ex.length+(c.ex.length===1?' entry':' entries'))+
-    tile('Total payslips issued',rs(c.salRs),plural(c.sal.length,'payslip')+' · amount issued')+
-    tile('Advances and bonuses',rs(c.advRs+c.bonRs),'advances '+rs(c.advRs)+' · bonuses '+rs(c.bonRs)+(c.bonInPay?' · '+rs(c.bonInPay)+' bonus already in payslips':''))+
-    tile(pr<0?'Loss':'Profit',rs(Math.abs(pr)),'dispatch fee − expenses − salaries − advances and bonuses',pr<0?'bad':'good')+'</div>';
+    tile('Total gross pay',rs(c.salRs),plural(c.sal.length,'payslip')+' · gross pay, before advances')+
+    tile(pr<0?'Loss':'Profit',rs(Math.abs(pr)),'dispatch fee − expenses − gross pay',pr<0?'bad':'good')+'</div>';
   var warn=c.noRate.length?'<p class="small" style="margin:0 14px;color:var(--bad)">No exchange rate saved for '+c.noRate.map(ymLabel).join(', ')+'. Save it on the Payroll page so the dispatch fee is counted in rupees.</p>':'';
-  return '<section class="panel mo" id="monthlyOverview"><header><div><h2>Monthly Overview · '+esc(per.label)+'</h2><div class="muted small">'+esc(fmtD(per.from))+' to '+esc(fmtD(per.to))+'. Dispatch fee counts invoices issued in the period that are paid, even if the driver paid later. Salaries are the amounts of the payslips issued for the period. Only the admin sees this.</div></div></header>'+
+  return '<section class="panel mo" id="monthlyOverview"><header><div><h2>Monthly Overview · '+esc(per.label)+'</h2><div class="muted small">'+esc(fmtD(per.from))+' to '+esc(fmtD(per.to))+'. Dispatch fee counts invoices issued in the period that are paid, even if the driver paid later. Salaries are the gross pay of the payslips issued for the period. Only the admin sees this.</div></div></header>'+
     '<div style="display:grid;gap:12px;padding-bottom:14px">'+ctrl+tiles+warn+
-    '<h3 style="margin:4px 14px 0;font-size:.95rem">Advances and bonuses</h3>'+moAbRows(c)+
     '<h3 style="margin:4px 14px 0;font-size:.95rem">Driver paid invoices</h3>'+moPaidInvTable(c,false)+
     '</div></section>';
-}
-/* advances and bonuses given in a period: two lines (total advances, total bonuses); a click opens who got how much */
-function moAbRows(c){
-  var row=function(type,label,amt){var n=c.ab.filter(function(x){return x.type===type;}).length;
-    return '<tr class="mo-ab" data-action="mo-ab" data-type="'+type+'" tabindex="0" role="button" title="Click to see each employee" style="cursor:pointer"><td><b>'+label+'</b> <span class="muted small">· '+plural(n,'entry').replace(/entrys$/,'entries')+(n?' · click to see each employee':'')+'</span></td><td class="num"><b>'+rs(amt)+'</b></td></tr>';};
-  return '<div class="tablewrap" style="margin:0 14px"><table style="min-width:420px"><tbody>'+row('Advance','Advances given',c.advRs)+row('Bonus','Bonuses given',c.bonRs)+'</tbody></table></div>';
-}
-function moAbDetail(type){
-  if(!session||session.role!=='admin')return;
-  var per=moPeriod(),c=moCalc(per),by={},order=[];
-  c.ab.filter(function(x){return x.type===type;}).forEach(function(x){
-    if(!by[x.empId]){by[x.empId]={name:x.name,title:x.title,amt:0,items:[]};order.push(x.empId);}
-    by[x.empId].amt+=x.amt;by[x.empId].items.push(esc(x.when)+(x.note?' · '+esc(x.note):'')+' · '+rs(x.amt));});
-  order.sort(function(a,b){return by[b].amt-by[a].amt||String(by[a].name).localeCompare(String(by[b].name));});
-  var tot=type==='Advance'?c.advRs:c.bonRs,word=type==='Advance'?'Advances':'Bonuses';
-  openModal(sheetHead(word+' given · '+per.label)+
-    (order.length?'<div class="tablewrap"><table><thead><tr><th>Employee name</th><th>Designation</th><th>Details</th><th class="num">'+(type==='Advance'?'Advance':'Bonus')+' (Rs)</th></tr></thead><tbody>'+
-      order.map(function(id){var o=by[id];return '<tr><td>'+esc(o.name)+'</td><td>'+esc(o.title||'—')+'</td><td class="small">'+o.items.join('<br>')+'</td><td class="num"><b>'+rs(o.amt)+'</b></td></tr>';}).join('')+
-      '<tr class="total"><td colspan="3">Total</td><td class="num">'+rs(tot)+'</td></tr></tbody></table></div>'
-      :'<p class="muted">No '+word.toLowerCase()+' in this period.</p>')+
-    '<div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-action="close-modal">Close</button></div>');
 }
 /* invoices paid by drivers in a period: one row per invoice */
 function moPaidInvRows(c){
@@ -4546,7 +4504,7 @@ function moReport(){
   var per=moPeriod(),c=moCalc(per),co=(db.settings&&db.settings.company)||'ZULU Logistics';
   var salRows=c.sal.map(function(x){
     return '<tr><td>'+esc(x.name)+'</td><td>'+esc(x.title||'—')+'</td><td class="nw">'+esc(fmtD(x.issued))+'</td>'+
-      '<td class="num">'+(x.comUsd==null?'—':money(x.comUsd))+'</td><td class="num">'+(x.base?rs(x.base):'—')+'</td><td class="num">'+(x.bonus?rs(x.bonus):'—')+'</td><td class="num">'+(x.advance?'− '+rs(x.advance):'—')+'</td><td class="num"><b>'+rs(x.net)+'</b></td></tr>';}).join('');
+      '<td class="num">'+(x.comUsd==null?'—':money(x.comUsd))+'</td><td class="num">'+(x.base?rs(x.base):'—')+'</td><td class="num">'+(x.bonus?rs(x.bonus):'—')+'</td><td class="num"><b>'+rs(x.grossPay)+'</b></td></tr>';}).join('');
   var sum=function(k){return c.sal.reduce(function(s,x){return s+(Number(x[k])||0);},0);};
   var exRows=c.ex.map(function(e){return '<tr><td class="nw">'+esc(fmtD(e.date))+'</td><td>'+esc(e.note)+'</td><td class="num">'+rs(e.rs)+'</td></tr>';}).join('');
   var doc='<div class="doc nowm morpt">'+
@@ -4557,14 +4515,12 @@ function moReport(){
     '<table class="sumtbl"><tbody>'+
       '<tr><td>Total dispatch fees</td><td class="num"><b>'+rs(c.incRs)+'</b></td><td class="num muted">'+money(c.incUsd)+'</td></tr>'+
       (function(){var tx=moTax(per,c);return tx?'<tr><td>Tax / discounts <span class="muted small">(Dispatcher report '+money(tx.dr)+')</span></td><td class="num"><b>'+(tx.rs!=null?rs(tx.rs):'—')+'</b></td><td class="num muted">'+money(tx.usd)+'</td></tr>':'';})()+
-      '<tr><td>Total payslips issued</td><td class="num"><b>'+rs(c.salRs)+'</b></td><td class="num muted">'+plural(c.sal.length,'payslip')+'</td></tr>'+
-      '<tr><td>Advances given</td><td class="num"><b>'+rs(c.advRs)+'</b></td><td class="num muted">taken off salaries</td></tr>'+
-      '<tr><td>Bonuses given</td><td class="num"><b>'+rs(c.bonRs)+'</b></td><td class="num muted">added to salaries</td></tr>'+
+      '<tr><td>Total gross pay</td><td class="num"><b>'+rs(c.salRs)+'</b></td><td class="num muted">'+plural(c.sal.length,'payslip')+'</td></tr>'+
       '<tr><td>Monthly expenses</td><td class="num"><b>'+rs(c.exRs)+'</b></td><td class="num muted">'+c.ex.length+(c.ex.length===1?' entry':' entries')+'</td></tr></tbody></table>'+
     (c.noRate.length?'<p class="small" style="margin:0">Exchange rate missing for '+esc(c.noRate.map(ymLabel).join(', '))+': those dispatch fees are not in the rupee total.</p>':'')+
     '<div class="keep" style="display:grid;gap:8px"><h3>Salaries</h3>'+
-    (c.sal.length?'<div class="tablewrap"><table><thead><tr><th>Employee name</th><th>Designation</th><th>Payslip issued</th><th class="num">Commission ($)</th><th class="num">Base pay (Rs)</th><th class="num">Bonus (Rs)</th><th class="num">Advance (Rs)</th><th class="num">Payslip amount (Rs)</th></tr></thead><tbody>'+salRows+
-      '<tr class="total"><td colspan="3">Total</td><td class="num">'+money(sum('comUsd'))+'</td><td class="num">'+rs(sum('base'))+'</td><td class="num">'+rs(sum('bonus'))+'</td><td class="num">'+rs(sum('advance'))+'</td><td class="num">'+rs(sum('net'))+'</td></tr></tbody></table></div>'
+    (c.sal.length?'<div class="tablewrap"><table><thead><tr><th>Employee name</th><th>Designation</th><th>Payslip issued</th><th class="num">Commission ($)</th><th class="num">Base pay (Rs)</th><th class="num">Bonus (Rs)</th><th class="num">Gross pay (Rs)</th></tr></thead><tbody>'+salRows+
+      '<tr class="total"><td colspan="3">Total</td><td class="num">'+money(sum('comUsd'))+'</td><td class="num">'+rs(sum('base'))+'</td><td class="num">'+rs(sum('bonus'))+'</td><td class="num">'+rs(sum('grossPay'))+'</td></tr></tbody></table></div>'
       :'<p class="muted small" style="margin:0">No payslips issued for this period yet.</p>')+'</div>'+
     '<div style="display:grid;gap:8px">'+moPaidInvTable(c,true)+'</div>'+
     '<div class="keep" style="display:grid;gap:8px"><h3>Monthly expenses</h3>'+
@@ -7107,7 +7063,6 @@ var actions={
     if(t<f){toast('The end date is before the start date.');return;}
     if(daysBetween(f,t)>62){toast('Choose a period of two months or less.');return;}
     ui.moFrom=f;ui.moTo=t;render();},
-  'mo-ab':function(el){moAbDetail(el.dataset.type);},
   'mo-print':function(){if(session.role!=='admin')return;
     var per=moPeriod();
     if(per.mode==='month'&&!moPrintedOn(per.ym)){db.settings.moPrinted=Object.assign({},db.settings.moPrinted||{});db.settings.moPrinted[per.ym]=coToday();persist();render();}
@@ -8109,8 +8064,6 @@ document.addEventListener('mousedown',function(e){
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){if(CAL){closeCal();return;}if(!$('modal').hidden)closeModal();}
 });
-/* Monthly Report: the Advances / Bonuses lines open with Enter or Space too */
-document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Enter'||e.key===' ')&&t&&t.classList&&t.classList.contains('mo-ab')){e.preventDefault();moAbDetail(t.dataset.type);}});
 
 document.addEventListener('input',function(e){if(e.target&&e.target.id==='chatBody'&&chat.sel)chat.draft[chat.sel]=e.target.value;});
 document.addEventListener('keydown',function(e){
