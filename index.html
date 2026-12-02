@@ -8486,7 +8486,19 @@ if(!window.supabase||SB_KEY==='__SB_KEY__'){
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('App helper not registered',e);});});
   navigator.serviceWorker.addEventListener('message',function(e){
-    var d=e.data||{};if(d.type!=='zulu-notification-click')return;
+    var d=e.data||{};
+    /* the portal opened from the saved copy because GitHub was slow; a newer copy has now been downloaded */
+    if(d.type==='zulu-new-version'){
+      if($('newVer'))return;
+      var b=document.createElement('div');b.id='newVer';b.setAttribute('role','status');
+      b.style.cssText='position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:9999;background:var(--ink);color:var(--surface);padding:8px 10px 8px 14px;border-radius:8px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.25);font-size:.9rem;max-width:calc(100vw - 24px)';
+      b.innerHTML='<span>A newer version of the portal is ready.</span><button class="btn sm primary" type="button" id="newVerGo">Refresh</button><button class="btn sm" type="button" id="newVerNo" aria-label="Later">Later</button>';
+      document.body.appendChild(b);
+      $('newVerGo').addEventListener('click',function(){location.reload();});
+      $('newVerNo').addEventListener('click',function(){b.remove();});
+      return;
+    }
+    if(d.type!=='zulu-notification-click')return;
     var fn=swClicks[d.tag];delete swClicks[d.tag];if(fn&&session)fn();
   });
 }
