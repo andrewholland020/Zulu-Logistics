@@ -5617,10 +5617,21 @@ function payRecords(filterFn){
   db.payruns.forEach(function(p){if(filterFn(p))out.push({kind:'run',p:p,period:fmtD(p.from)+' to '+fmtD(p.to),sort:p.from});});
   return out.sort(function(a,b){return String(b.sort).localeCompare(String(a.sort))||String(a.p.no).localeCompare(String(b.p.no));});
 }
+/* what the company actually paid the employee for a payment: gross pay minus fines and deductions.
+   The advance is NOT taken off (the company paid it too, earlier); Net pay = this − advance. */
+function payPaid(p){
+  var n=function(v){var x=Number(v);return isFinite(x)?x:0;};
+  var g=p.gross!=null&&p.gross!==''?n(p.gross):n(p.net)+n(p.advance)+n(p.fines)+n(p.deductions);
+  return Math.round(g-n(p.fines)-n(p.deductions));
+}
+function paidCell(p){
+  var adv=Math.round(Number(p.advance)||0);
+  return '<td class="num"><b>'+rs(payPaid(p))+'</b>'+(adv?'<div class="muted small">net '+rs(p.net||0)+' + advance '+rs(adv)+'</div>':'')+'</td>';
+}
 function payRecRow(x,mine){
   var p=x.p,e=empOf(p),slip=x.kind==='slip';
   return '<tr class="rowlink" data-action="pay-row" data-kind="'+x.kind+'" data-id="'+p.id+'"><td><span class="mono">'+esc(slip?p.no:(payNo(p)||'—'))+'</span>'+(p.manual?' <span class="pill p-issued">Edited</span>':'')+'</td>'+(mine?'':'<td>'+esc(nm(e))+'</td>')+
-    '<td>'+(slip?'Monthly payslip':'Custom period')+'</td><td>'+esc(x.period)+'</td><td>'+fmtD(p.issued)+'</td><td class="num"><b>'+rs(p.net)+'</b></td>'+
+    '<td>'+(slip?'Monthly payslip':'Custom period')+'</td><td>'+esc(x.period)+'</td><td>'+fmtD(p.issued)+'</td>'+(mine?'<td class="num"><b>'+rs(p.net)+'</b></td>':paidCell(p))+
     '<td><div class="rowact"><button class="btn sm" type="button" data-action="'+(slip?'view-slip':'view-run')+'" data-id="'+p.id+'">View</button>'+
     (!mine&&can('payroll')?'<button class="btn sm danger" type="button" data-action="'+(slip?'delete-slip':'delete-run')+'" data-id="'+p.id+'">Delete</button>':'')+'</div></td></tr>';
 }
@@ -5641,8 +5652,8 @@ function slipListHtml(){
     if(!q)return true;var e=empOf(p);
     return [p.no,e.name,e.title,p.ym||'',p.ym?ymLabel(p.ym):'',p.from||'',p.to||'',p.manual?'edited':'',p.ym?'monthly':'custom period'].join(' ').toLowerCase().indexOf(q)>-1;});
   if(!list.length)return '<div class="empty">'+(q?'No payslips match your search'+(sy?' in '+esc(dmLabel(sy)):'')+'.':sy?'No payslips issued for '+esc(dmLabel(sy))+'.':'No payslips issued yet.')+'</div>';
-  var tot=list.reduce(function(a,x){return a+(Number(x.p.net)||0);},0);
-  return (sy?'<div class="pad small" style="padding-bottom:0">'+plural(list.length,'payslip')+' for '+esc(dmLabel(sy))+' · total net pay <b>'+rs(tot)+'</b></div>':'')+'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Number</th><th>Employee</th><th>Type</th><th>Period</th><th>Issued</th><th class="num">Net pay</th><th></th></tr></thead><tbody>'+list.map(function(x){return payRecRow(x,false);}).join('')+'</tbody></table></div>';
+  var tot=list.reduce(function(a,x){return a+payPaid(x.p);},0);
+  return (sy?'<div class="pad small" style="padding-bottom:0">'+plural(list.length,'payslip')+' for '+esc(dmLabel(sy))+' · total paid by the company <b>'+rs(tot)+'</b> (gross pay minus fines and deductions; advances included)</div>':'')+'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Number</th><th>Employee</th><th>Type</th><th>Period</th><th>Issued</th><th class="num">Paid by company</th><th></th></tr></thead><tbody>'+list.map(function(x){return payRecRow(x,false);}).join('')+'</tbody></table></div>';
 }
 function invMatch(i,q){
   if(!q)return true;
@@ -5989,9 +6000,9 @@ function rgDetail(empId){
   var items=c.items.map(function(i){var locked=!!runOverlap(empId,i.date,i.date);
     return '<tr><td>'+fmtD(i.date)+'</td><td>'+esc(i.type)+'</td><td class="num">'+(i.type==='Hours worked'?NUM.format(i.amount)+' h':rs(i.amount))+'</td><td>'+esc(i.note||'')+'</td><td>'+(locked?'<span class="muted small">Paid</span>':'<div class="rowact"><button class="btn sm danger" type="button" data-action="del-item" data-id="'+i.id+'">Delete</button></div>')+'</td></tr>';}).join('');
   var hist=db.payruns.filter(function(p){return p.empId===empId;}).sort(function(a,b){return String(b.from).localeCompare(String(a.from));}).map(function(p){
-    return '<tr><td><span class="mono">'+esc(payNo(p)||'—')+'</span></td><td>'+fmtD(p.from)+' to '+fmtD(p.to)+'</td><td>Custom range</td><td class="num"><b>'+rs(p.net)+'</b></td><td><div class="rowact"><button class="btn sm" type="button" data-action="view-run" data-id="'+p.id+'">View</button></div></td></tr>';}).join('')+
+    return '<tr><td><span class="mono">'+esc(payNo(p)||'—')+'</span></td><td>'+fmtD(p.from)+' to '+fmtD(p.to)+'</td><td>Custom range</td>'+paidCell(p)+'<td><div class="rowact"><button class="btn sm" type="button" data-action="view-run" data-id="'+p.id+'">View</button></div></td></tr>';}).join('')+
     db.payslips.filter(function(p){return p.empId===empId;}).sort(function(a,b){return String(b.ym).localeCompare(String(a.ym));}).map(function(p){
-    return '<tr><td><span class="mono">'+esc(p.no)+'</span></td><td>'+esc(ymLabel(p.ym))+'</td><td>Monthly payslip</td><td class="num"><b>'+rs(p.net)+'</b></td><td><div class="rowact"><button class="btn sm" type="button" data-action="view-slip" data-id="'+p.id+'">View</button></div></td></tr>';}).join('');
+    return '<tr><td><span class="mono">'+esc(p.no)+'</span></td><td>'+esc(ymLabel(p.ym))+'</td><td>Monthly payslip</td>'+paidCell(p)+'<td><div class="rowact"><button class="btn sm" type="button" data-action="view-slip" data-id="'+p.id+'">View</button></div></td></tr>';}).join('');
   openModal(sheetHead('Salary details: '+e.name)+
   '<p class="muted" style="margin:0">'+esc(e.title)+' · '+esc(c.basis)+' · '+fmtD(r.from)+' to '+fmtD(r.to)+' ('+plural(c.days,'day')+')</p>'+
   '<div class="tablewrap"><table style="min-width:520px"><thead><tr><th>Item</th><th>How it was worked out</th><th class="num">Amount</th></tr></thead><tbody>'+rgLinesHtml(c)+'</tbody></table></div>'+
@@ -6006,7 +6017,7 @@ function rgDetail(empId){
     field('Note','note','',{})+
     '<div class="formfoot"><button class="btn primary" type="submit">Add</button></div></form>'+
   (items?'<h3 style="margin:8px 0 0">Entries in this period</h3><div class="tablewrap"><table style="min-width:480px"><thead><tr><th>Date</th><th>Type</th><th class="num">Amount</th><th>Note</th><th></th></tr></thead><tbody>'+items+'</tbody></table></div>':'')+
-  '<h3 style="margin:8px 0 0">Payroll history</h3>'+(hist?'<div class="tablewrap"><table style="min-width:480px"><thead><tr><th>Number</th><th>Period</th><th>Type</th><th class="num">Net pay</th><th></th></tr></thead><tbody>'+hist+'</tbody></table></div>':'<div class="empty">No payments issued to this person yet.</div>')+
+  '<h3 style="margin:8px 0 0">Payroll history</h3>'+(hist?'<div class="tablewrap"><table style="min-width:480px"><thead><tr><th>Number</th><th>Period</th><th>Type</th><th class="num">Paid by company</th><th></th></tr></thead><tbody>'+hist+'</tbody></table></div>':'<div class="empty">No payments issued to this person yet.</div>')+
   '<div class="actions" style="justify-content:flex-end"><button class="btn" type="button" data-action="close-modal">Close</button><button class="btn primary" type="button" data-action="rg-issue" data-emp="'+esc(empId)+'"'+((c.net!=null&&c.net>=0&&(c.gross||0)>0&&!blk)?'':' disabled')+'>Issue payment</button></div>',true);
 }
 function issueRun(empId,from,to){
@@ -6703,8 +6714,8 @@ function empDetail(id){
       '</tbody></table></div>':'<p class="muted small" style="margin:0">No drivers yet.</p>')+
     '</div>'+
     '<div class="ld-card"><h3>Payments <span class="muted small" style="font-weight:400;text-transform:none;letter-spacing:0">· '+plural(pays.length,'payment')+'</span></h3>'+
-      (pays.length?'<div class="tablewrap"><table style="min-width:520px"><thead><tr><th>Number</th><th>Period</th><th>Issued</th><th class="num">Net pay</th></tr></thead><tbody>'+
-        pays.map(function(x){var q=x.p;return '<tr class="rowlink" data-action="pay-row" data-kind="'+x.kind+'" data-id="'+q.id+'"><td><span class="mono">'+esc(x.kind==='slip'?q.no:(payNo(q)||'—'))+'</span></td><td>'+esc(x.period)+'</td><td>'+fmtD(q.issued)+'</td><td class="num"><b>'+rs(q.net||0)+'</b></td></tr>';}).join('')+
+      (pays.length?'<div class="tablewrap"><table style="min-width:520px"><thead><tr><th>Number</th><th>Period</th><th>Issued</th><th class="num">Paid by company</th></tr></thead><tbody>'+
+        pays.map(function(x){var q=x.p;return '<tr class="rowlink" data-action="pay-row" data-kind="'+x.kind+'" data-id="'+q.id+'"><td><span class="mono">'+esc(x.kind==='slip'?q.no:(payNo(q)||'—'))+'</span></td><td>'+esc(x.period)+'</td><td>'+fmtD(q.issued)+'</td>'+paidCell(q)+'</tr>';}).join('')+
       '</tbody></table></div>':'<p class="muted small" style="margin:0">No payments issued yet.</p>')+
     '</div>'+
     '<div class="ld-foot">'+(disp?'<button class="btn" type="button" data-action="disp-row" data-id="'+e.id+'">Dispatcher report</button>':'<button class="btn" type="button" data-action="sales-row" data-id="'+e.id+'">Sales report</button>')+
