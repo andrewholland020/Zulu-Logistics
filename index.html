@@ -4026,7 +4026,11 @@ function mySalaryHtml(){
   var gross=comRs==null?null:base+comRs,net=gross==null?null:gross-fines-adv;
   var baseNote=basis==='Monthly salary'?(base?'monthly salary':'no monthly base set'):basis==='Commission only'?'commission only, no base pay':'your '+basis.toLowerCase()+' base is paid through pay runs, not included here';
   var feeWord=agent?'dispatch fees on your drivers\' loads':'dispatch fees on your loads';
-  return wrap(ym===curYm()?'so far this month':'estimate',
+  var paid=myPaidDocs(mFrom(ym),mTo(ym)),paidHtml=myPaidPanel(paid);
+  if(paid.length&&!ms.count&&!base)return wrap('paid',paidHtml+
+    '<section class="panel"><div class="empty" style="padding:14px">Nothing more to be paid for '+esc(ymLabel(ym))+' yet.'+(ms.pending?' '+plural(ms.pending,'delivered load')+' ('+money(ms.pendingFees)+' dispatch fees) will be added once the driver pays the invoice.':'')+'</div></section>'+
+    myDedPanel(mFrom(ym),mTo(ym),dmLabel(ym),ym)+myPendingPanel(mFrom(ym),mTo(ym),pct,rate,ymLabel(ym)));
+  return wrap(ym===curYm()?'so far this month':'estimate',paidHtml+(paid.length?'<h3 style="margin:6px 2px 0">Not paid yet (estimate)</h3>':'')+
     dedNotice([{label:'Advance',amt:adv},{label:'Fine',amt:fines,note:d.fineNote||''}],net)+
     '<div class="stats">'+statTile('Salary after advance & fines',net==null?'—':rs(net),net==null?'exchange rate not set yet':'after fines and advance')+statTile('Base pay',rs(base),baseNote)+statTile('Commission',comRs==null?money(comUsd):rs(comRs),pct+'% of '+money(ms.fees)+' '+feeWord)+statTile('Fines and advance',rs(fines+adv),'taken off')+'</div>'+
     tbl(line('Base pay',esc(baseNote),rs(base))+
@@ -4035,6 +4039,31 @@ function mySalaryHtml(){
       line('Gross pay','',gross==null?'—':rs(gross),'total')+
       line('Fines',esc(d.fineNote||''),fines?'− '+rs(fines):'—')+line('Advance','',adv?'− '+rs(adv):'—')+
       line('<b>Salary after advance &amp; fines</b>',rate==null?'The exchange rate for this month has not been set yet, so commission is shown in dollars.':'An estimate from loads paid so far. The final amount is on your payslip once it is issued.','<b>'+(net==null?'—':rs(net))+'</b>','total'))+myDedPanel(mFrom(ym),mTo(ym),dmLabel(ym),ym)+myPendingPanel(mFrom(ym),mTo(ym),pct,rate,ymLabel(ym)));
+}
+/* My salary: the payments already issued to this person that cover any day of the period
+   (custom-period payments and monthly payslips), with their gross pay, what was taken off and the amount paid */
+function myPaidDocs(from,to){
+  var me=session.empId,out=[],seen={};
+  var runs=(db.payruns||[]).filter(function(p){return p.empId===me;});
+  if(!runs.length)runs=(db.myRuns||[]).filter(function(p){return !p.empId||p.empId===me;});
+  runs.forEach(function(p){if(p.from&&p.to&&p.from<=to&&p.to>=from&&!seen[p.id||p.no]){seen[p.id||p.no]=1;out.push({kind:'run',doc:p,from:p.from,to:p.to});}});
+  db.payslips.forEach(function(p){if(p.empId===me&&p.ym&&mFrom(p.ym)<=to&&mTo(p.ym)>=from)out.push({kind:'slip',doc:p,from:mFrom(p.ym),to:mTo(p.ym)});});
+  return out.sort(function(a,b){return String(a.from).localeCompare(String(b.from));});
+}
+function myPaidPanel(list){
+  if(!list.length)return '';
+  var n=function(v){var x=Number(v);return isFinite(x)?Math.round(x):0;},T={g:0,o:0,net:0},netKnown=true;
+  var rows=list.map(function(x){
+    var p=x.doc,g=p.gross!=null&&p.gross!==''?n(p.gross):n(p.base)+n(p.commission)+n(p.bonus);
+    var off=n(p.advance)+n(p.fines)+n(p.deductions),net=p.net!=null&&p.net!==''?n(p.net):null;
+    T.g+=g;T.o+=off;if(net==null)netKnown=false;else T.net+=net;
+    var name=x.kind==='run'?'Payment '+(payNo(p)||p.no||''):'Payslip '+(p.no||ymLabel(p.ym));
+    return '<tr><td><b>'+esc(name)+'</b><div class="muted small">'+esc(fmtD(x.from)+' to '+fmtD(x.to))+(p.issued?' · issued '+esc(fmtD(p.issued)):'')+'</div></td>'+
+      '<td class="num">'+rs(g)+'</td><td class="num">'+(n(p.advance)?'− '+rs(n(p.advance)):'—')+'</td><td class="num">'+((n(p.fines)+n(p.deductions))?'− '+rs(n(p.fines)+n(p.deductions)):'—')+'</td><td class="num"><b>'+(net==null?'—':rs(net))+'</b></td></tr>';}).join('');
+  return '<section class="panel"><header style="padding:12px 16px 0"><h3 style="margin:0">Payments issued for this period</h3><div class="muted small">Already paid to you. Gross pay is before the advance, fines and deductions.</div></header>'+
+    '<div class="tablewrap"><table style="min-width:620px"><thead><tr><th>Payment</th><th class="num">Gross pay</th><th class="num">Advance</th><th class="num">Fines and deductions</th><th class="num">Net paid</th></tr></thead><tbody>'+rows+
+    (list.length>1?'<tr class="total"><td>Total</td><td class="num">'+rs(T.g)+'</td><td colspan="2" class="num">'+(T.o?'− '+rs(T.o):'—')+'</td><td class="num">'+(netKnown?rs(T.net):'—')+'</td></tr>':'')+
+    '</tbody></table></div></section>';
 }
 function dedNotice(list,net){
   list=list.filter(function(x){return x.amt>0;});
@@ -4078,6 +4107,10 @@ function mySalaryRangeHtml(e,from,to,wrap,line,tbl){
       (o.deductions?line('Deductions',esc(itemNote('Deduction')),'− '+rs(o.deductions)):'')+
       line('<b>Salary after advance &amp; fines</b>',o.net==null?'An exchange rate is missing for a month in this range, so the total cannot be worked out yet.':'Worked out the same way as Payroll for a custom date range. The final amount is on your payslip once it is issued.','<b>'+(o.net==null?'—':rs(o.net))+'</b>','total'));
   var lastInfo=infos[yms[yms.length-1]]||{};
+  var paid=myPaidDocs(from,to),paidHtml=myPaidPanel(paid);
+  if(paid.length&&!o.loads&&!o.base&&!o.bonus)body='<section class="panel"><div class="empty" style="padding:14px">Nothing more to be paid for these dates yet.</div></section>';
+  else if(paid.length)body='<h3 style="margin:6px 2px 0">Not paid yet (estimate)</h3>'+body;
+  body=paidHtml+body;
   return wrap(plural(daysBetween(from,to)+1,'day'),body+myDedPanel(from,to,fmtD(from)+' to '+fmtD(to))+myPendingPanel(from,to,Number(lastInfo.commissionPct)||Number(first.commissionPct)||0,lastInfo.rate==null?null:Number(lastInfo.rate),fmtD(from)+' to '+fmtD(to)));
 }
 function mySums(test,o){
