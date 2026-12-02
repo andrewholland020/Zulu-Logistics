@@ -4412,8 +4412,9 @@ function moCalc(per){
     sal.push({kind:'Custom range',issued:r.issued,comUsd:moComUsd(r),no:payNo(r),empId:r.empId,name:r.empName||nm(getEmp(r.empId)),title:r.empTitle||(getEmp(r.empId)||{}).title||'',period:fmtD(r.from)+' to '+fmtD(r.to),base:Number(r.base)||0,commission:Number(r.commission)||0,bonus:Number(r.bonus)||0,gross:Number(r.gross)||0,advance:Number(r.advance)||0,fines:Number(r.fines)||0,deductions:Number(r.deductions)||0,net:Number(r.net)||0});
   });
   sal.sort(function(a,b){return String(a.title).localeCompare(String(b.title))||String(a.name).localeCompare(String(b.name));});
-  /* salaries count the gross pay of each payslip (before advances and fines are taken off) */
-  sal.forEach(function(x){x.grossPay=x.gross||(x.net+x.advance+x.fines+(x.deductions||0));});
+  /* salaries count each payslip's gross pay minus its fines and deductions (the advance is not taken off:
+     that money was already paid to the employee) */
+  sal.forEach(function(x){var g=x.gross||(x.net+x.advance+x.fines+(x.deductions||0));x.grossPay=g-x.fines-(x.deductions||0);});
   var salRs=sal.reduce(function(s,x){return s+x.grossPay;},0);
   /* Final once every dispatcher and sales agent has a payslip (or custom-range payment) for the period */
   var staffIds=db.employees.filter(function(e){return e.title==='Dispatcher'||e.title==='Sales agent';}).map(function(e){return e.id;});
@@ -4471,10 +4472,10 @@ function monthlyOverviewHtml(){
     tile('Total dispatch fee',rs(c.incRs),money(c.incUsd)+' · '+plural(c.paid.length,'paid invoice'))+
     (function(){var tx=moTax(per,c);return tx?tile('Tax / discounts',tx.rs!=null?rs(tx.rs):money(tx.usd),money(tx.usd)+' · Dispatcher report '+money(tx.dr)+' − received '+money(c.incUsd)):'';})()+
     tile('Monthly expenses',rs(c.exRs),money(c.exUsd)+' · '+c.ex.length+(c.ex.length===1?' entry':' entries'))+
-    tile('Total gross pay',rs(c.salRs),plural(c.sal.length,'payslip')+' · gross pay, before advances')+
+    tile('Total gross pay',rs(c.salRs),plural(c.sal.length,'payslip')+' · gross pay − deductions')+
     tile(pr<0?'Loss':'Profit',rs(Math.abs(pr)),'dispatch fee − expenses − gross pay',pr<0?'bad':'good')+'</div>';
   var warn=c.noRate.length?'<p class="small" style="margin:0 14px;color:var(--bad)">No exchange rate saved for '+c.noRate.map(ymLabel).join(', ')+'. Save it on the Payroll page so the dispatch fee is counted in rupees.</p>':'';
-  return '<section class="panel mo" id="monthlyOverview"><header><div><h2>Monthly Overview · '+esc(per.label)+'</h2><div class="muted small">'+esc(fmtD(per.from))+' to '+esc(fmtD(per.to))+'. Dispatch fee counts invoices issued in the period that are paid, even if the driver paid later. Salaries are the gross pay of the payslips issued for the period. Only the admin sees this.</div></div></header>'+
+  return '<section class="panel mo" id="monthlyOverview"><header><div><h2>Monthly Overview · '+esc(per.label)+'</h2><div class="muted small">'+esc(fmtD(per.from))+' to '+esc(fmtD(per.to))+'. Dispatch fee counts invoices issued in the period that are paid, even if the driver paid later. Salaries are the gross pay of the payslips issued for the period, minus fines and deductions. Only the admin sees this.</div></div></header>'+
     '<div style="display:grid;gap:12px;padding-bottom:14px">'+ctrl+tiles+warn+
     '<h3 style="margin:4px 14px 0;font-size:.95rem">Driver paid invoices</h3>'+moPaidInvTable(c,false)+
     '</div></section>';
@@ -4519,7 +4520,7 @@ function moReport(){
       '<tr><td>Monthly expenses</td><td class="num"><b>'+rs(c.exRs)+'</b></td><td class="num muted">'+c.ex.length+(c.ex.length===1?' entry':' entries')+'</td></tr></tbody></table>'+
     (c.noRate.length?'<p class="small" style="margin:0">Exchange rate missing for '+esc(c.noRate.map(ymLabel).join(', '))+': those dispatch fees are not in the rupee total.</p>':'')+
     '<div class="keep" style="display:grid;gap:8px"><h3>Salaries</h3>'+
-    (c.sal.length?'<div class="tablewrap"><table><thead><tr><th>Employee name</th><th>Designation</th><th>Payslip issued</th><th class="num">Commission ($)</th><th class="num">Base pay (Rs)</th><th class="num">Bonus (Rs)</th><th class="num">Gross pay (Rs)</th></tr></thead><tbody>'+salRows+
+    (c.sal.length?'<div class="tablewrap"><table><thead><tr><th>Employee name</th><th>Designation</th><th>Payslip issued</th><th class="num">Commission ($)</th><th class="num">Base pay (Rs)</th><th class="num">Bonus (Rs)</th><th class="num">Gross − deductions (Rs)</th></tr></thead><tbody>'+salRows+
       '<tr class="total"><td colspan="3">Total</td><td class="num">'+money(sum('comUsd'))+'</td><td class="num">'+rs(sum('base'))+'</td><td class="num">'+rs(sum('bonus'))+'</td><td class="num">'+rs(sum('grossPay'))+'</td></tr></tbody></table></div>'
       :'<p class="muted small" style="margin:0">No payslips issued for this period yet.</p>')+'</div>'+
     '<div style="display:grid;gap:8px">'+moPaidInvTable(c,true)+'</div>'+
