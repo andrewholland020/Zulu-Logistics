@@ -1869,19 +1869,30 @@ async function saveFollowup(f){
 /* ---------- daily sales reports (sales agents submit; admin and accountant review) ---------- */
 function drId(empId,date){return 'sr_'+empId+'_'+date;}
 function myReports(){return db.salesreports.filter(function(r){return r.empId===session.empId;}).sort(function(a,b){return String(b.date).localeCompare(String(a.date));});}
-function sheetsOf(r){var a=Number(r.startSheet),b=Number(r.endSheet);return isFinite(a)&&isFinite(b)&&b>=a?b-a+1:0;}
+function sheetsOf(r){if(!hasSheets(r))return 0;var a=Number(r.startSheet),b=Number(r.endSheet);return isFinite(a)&&isFinite(b)&&b>=a?b-a+1:0;}
+/* a daily report has sheet numbers, an MC authority age (months), or both (at least one is required) */
+function hasSheets(r){return r.startSheet!=null&&r.startSheet!==''&&r.endSheet!=null&&r.endSheet!=='';}
+function hasMcAge(r){return r.mcAge!=null&&String(r.mcAge).trim()!=='';}
+/* MC age is free text ("6", "3 to 4", "3-4 months"); a plain number or range gets "months" added */
+function mcAgeTxt(r){if(!hasMcAge(r))return '';var t=String(r.mcAge).trim();return /^\d+$/.test(t)?plural(Number(t),'month'):/[a-z]/i.test(t.replace(/\bto\b/gi,''))?t:t+' months';}
+function srcCell(r){
+  var a=hasSheets(r)?esc(r.startSheet)+'–'+esc(r.endSheet)+' <span class="muted small">('+sheetsOf(r)+')</span>':'';
+  var b=hasMcAge(r)?'MC age '+esc(mcAgeTxt(r)):'';
+  return a||b?(a?a:'')+(b?(a?'<div class="muted small">':'<span class="small">')+b+(a?'</div>':'</span>'):''):'<span class="muted">—</span>';
+}
 function pickRate(r){var c=Number(r.calls)||0,p=Number(r.pickups)||0;return c?Math.round(p/c*100)+'%':'—';}
 function drFormHtml(r,date){
   r=r||{};
   return '<form class="form tidy" data-form="daily-report" autocomplete="off">'+
     '<label class="field"><span>Date</span>'+dateInput('drDate','date',date,'date','required')+'</label>'+
     '<div class="field"><span>&nbsp;</span><small>'+(r.submittedAt?'Submitted '+esc(fmtStamp(r.submittedAt))+(r.editedAt?' · edited '+esc(fmtStamp(r.editedAt)):'')+'. Saving again updates it.':'One report per day. You can edit it later the same way.')+'</small></div>'+
-    field('Starting sheet no.','startSheet',r.startSheet!=null?r.startSheet:'',{type:'number',min:0,step:'1',required:true,inputmode:'numeric'})+
-    field('Ending sheet no.','endSheet',r.endSheet!=null?r.endSheet:'',{type:'number',min:0,step:'1',required:true,inputmode:'numeric'})+
+    '<p class="small muted full" style="margin:0">Fill in the sheet numbers, the MC authority age, or both. At least one is needed.</p>'+
+    field('Starting sheet no.','startSheet',r.startSheet!=null?r.startSheet:'',{type:'number',min:0,step:'1',inputmode:'numeric',hint:'Optional if you fill in the MC age.'})+
+    field('Ending sheet no.','endSheet',r.endSheet!=null?r.endSheet:'',{type:'number',min:0,step:'1',inputmode:'numeric'})+
+    field('MC authority age (months)','mcAge',hasMcAge(r)?r.mcAge:'',{hint:'How many months old the MCs you called today were. Numbers or words, e.g. "3 to 4". Optional if you fill in the sheets.'})+
     field('Total calls','calls',r.calls!=null?r.calls:'',{type:'number',min:0,step:'1',required:true,inputmode:'numeric'})+
     field('Pickups','pickups',r.pickups!=null?r.pickups:'',{type:'number',min:0,step:'1',required:true,inputmode:'numeric',hint:'Calls that were answered.'})+
     field('Sales','sales',r.sales!=null?r.sales:'',{type:'number',min:0,step:'1',required:true,inputmode:'numeric',hint:'Carriers who agreed to sign up today.'})+
-    '<div></div>'+
     field('Difficulty faced','difficulty',r.difficulty||'',{type:'textarea',full:true})+
     field("Today's learning",'learning',r.learning||'',{type:'textarea',full:true})+
     '<div class="formfoot"><button class="btn primary" type="submit" id="drSave">'+(r.submittedAt?'Update report':'Submit report')+'</button></div></form>';
@@ -1906,8 +1917,8 @@ function pDailyReport(){
   '<section class="panel"><header><div><h2>'+(cur?'Report for '+esc(fmtD(date)):'New report')+'</h2></div></header><div class="pad">'+drFormHtml(cur,date)+'</div></section>'+
   '<section class="panel" id="myReportsPanel"><header><div><h2>My reports</h2><div class="muted small">'+plural(list.length,'report')+' · '+esc(rg.label)+'</div></div><div class="ovbar" style="margin:0"><div class="chips">'+chips+'</div>'+monthPick('md',rg.p==='Month'?ui.mdYm:'')+custom+'</div></header>'+
   '<div class="stats" id="myDrTotals" style="border:0;border-radius:0;border-bottom:1px solid var(--line)">'+statTile('Total calls',NUM.format(T.calls),plural(T.sheets,'sheet')+' worked')+statTile('Total pickups',NUM.format(T.pickups),T.calls?Math.round(T.pickups/T.calls*100)+'% of calls answered':'—')+statTile('Total sales',NUM.format(T.sales),T.pickups?Math.round(T.sales/T.pickups*100)+'% of pickups':'—')+statTile('Reports',String(list.length),esc(rg.label))+'</div>'+
-  (list.length?'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Date</th><th class="num">Sheets</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Pickup rate</th><th class="num">Sales</th><th>Submitted</th><th></th></tr></thead><tbody>'+
-    list.map(function(r){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(r.id)+'"><td><b>'+fmtD(r.date)+'</b></td><td class="num">'+esc(r.startSheet)+'–'+esc(r.endSheet)+' <span class="muted small">('+sheetsOf(r)+')</span></td><td class="num">'+NUM.format(r.calls||0)+'</td><td class="num">'+NUM.format(r.pickups||0)+'</td><td class="num">'+pickRate(r)+'</td><td class="num"><b>'+NUM.format(r.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(r.submittedAt))+(r.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
+  (list.length?'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Date</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Pickup rate</th><th class="num">Sales</th><th>Submitted</th><th></th></tr></thead><tbody>'+
+    list.map(function(r){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(r.id)+'"><td><b>'+fmtD(r.date)+'</b></td><td class="num">'+srcCell(r)+'</td><td class="num">'+NUM.format(r.calls||0)+'</td><td class="num">'+NUM.format(r.pickups||0)+'</td><td class="num">'+pickRate(r)+'</td><td class="num"><b>'+NUM.format(r.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(r.submittedAt))+(r.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
       '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(r.id)+'">View</button><button class="btn sm" type="button" data-action="dr-edit" data-date="'+esc(r.date)+'">Edit</button><button class="btn sm danger" type="button" data-action="dr-delete" data-id="'+esc(r.id)+'">Delete</button></div></td></tr>';}).join('')+
     (list.length>1?'<tr class="total"><td>Total</td><td class="num">'+T.sheets+'</td><td class="num">'+NUM.format(T.calls)+'</td><td class="num">'+NUM.format(T.pickups)+'</td><td class="num">'+(T.calls?Math.round(T.pickups/T.calls*100)+'%':'—')+'</td><td class="num">'+NUM.format(T.sales)+'</td><td colspan="2"></td></tr>':'')+
     '</tbody></table></div>':'<div class="empty">'+(myReports().length?'No reports in this period.':'No reports yet.')+'</div>')+'</section>';
@@ -1916,12 +1927,19 @@ async function saveDailyReport(f){
   var d=formData(f),date=String(d.date||'').trim();
   if(!okDate(date)){toast('Enter the date as YYYY-MM-DD, or pick it from the calendar.');return;}
   if(date>coToday()){toast('The report date cannot be in the future.');return;}
-  var n={};['startSheet','endSheet','calls','pickups','sales'].forEach(function(k){n[k]=d[k]===''||d[k]==null?NaN:Math.round(Number(d[k]));});
-  if(Object.keys(n).some(function(k){return !isFinite(n[k])||n[k]<0;})){toast('Fill in every number (0 or more).');return;}
-  if(n.endSheet<n.startSheet){toast('The ending sheet number is lower than the starting one.');return;}
+  var n={},blank=function(k){return d[k]===''||d[k]==null||String(d[k]).trim()==='';};
+  ['startSheet','endSheet','calls','pickups','sales'].forEach(function(k){n[k]=blank(k)?null:Math.round(Number(d[k]));});
+  n.mcAge=blank('mcAge')?null:String(d.mcAge).trim().replace(/\s+/g,' ');
+  if(['calls','pickups','sales'].some(function(k){return n[k]==null||!isFinite(n[k])||n[k]<0;})){toast('Fill in total calls, pickups and sales (0 or more).');return;}
+  var sh=n.startSheet!=null||n.endSheet!=null;
+  if(sh&&(n.startSheet==null||n.endSheet==null)){toast('Fill in both the starting and the ending sheet number, or leave both empty.');return;}
+  if(sh&&(!isFinite(n.startSheet)||!isFinite(n.endSheet)||n.startSheet<0||n.endSheet<0)){toast('Sheet numbers must be 0 or more.');return;}
+  if(n.mcAge!=null&&n.mcAge.length>40){toast('MC authority age is too long (40 letters at most).');return;}
+  if(!sh&&n.mcAge==null){toast('Fill in the sheet numbers or the MC authority age (at least one).');return;}
+  if(sh&&n.endSheet<n.startSheet){toast('The ending sheet number is lower than the starting one.');return;}
   if(n.pickups>n.calls){toast('Pickups cannot be more than total calls.');return;}
   var id=drId(session.empId,date),old=db.salesreports.find(function(r){return r.id===id;});
-  var rec={id:id,empId:session.empId,date:date,startSheet:n.startSheet,endSheet:n.endSheet,calls:n.calls,pickups:n.pickups,sales:n.sales,difficulty:String(d.difficulty||'').trim(),learning:String(d.learning||'').trim()};
+  var rec={id:id,empId:session.empId,date:date,startSheet:n.startSheet,endSheet:n.endSheet,mcAge:n.mcAge,calls:n.calls,pickups:n.pickups,sales:n.sales,difficulty:String(d.difficulty||'').trim(),learning:String(d.learning||'').trim()};
   var btn=$('drSave');if(btn){btn.disabled=true;btn.textContent='Saving…';}
   if(old)Object.assign(old,rec);else{rec.submittedAt=new Date().toISOString();db.salesreports.push(rec);}
   persist();
@@ -1931,7 +1949,7 @@ async function saveDailyReport(f){
 function reportDoc(r){
   var e=getEmp(r.empId),blk=function(k,v){return '<div><b>'+esc(k)+'</b><span>'+v+'</span></div>';};
   return '<div class="doc nowm" style="padding:14px"><div class="meta">'+
-    blk('Sales agent',esc(nm(e)))+blk('Date',fmtD(r.date))+blk('Starting sheet no.',esc(r.startSheet))+blk('Ending sheet no.',esc(r.endSheet)+' <span class="muted small">('+plural(sheetsOf(r),'sheet')+')</span>')+
+    blk('Sales agent',esc(nm(e)))+blk('Date',fmtD(r.date))+(hasSheets(r)?blk('Starting sheet no.',esc(r.startSheet))+blk('Ending sheet no.',esc(r.endSheet)+' <span class="muted small">('+plural(sheetsOf(r),'sheet')+')</span>'):blk('Sheets','<span class="muted">—</span>'))+blk('MC authority age',hasMcAge(r)?esc(mcAgeTxt(r)):'<span class="muted">—</span>')+
     blk('Total calls',NUM.format(r.calls||0))+blk('Pickups',NUM.format(r.pickups||0)+' <span class="muted small">('+pickRate(r)+')</span>')+blk('Sales','<b>'+NUM.format(r.sales||0)+'</b>')+blk('Submitted',esc(fmtStamp(r.submittedAt))+(r.editedAt?'<span class="muted small">edited '+esc(fmtStamp(r.editedAt))+'</span>':''))+
   '</div>'+
   '<div class="foot" style="white-space:pre-wrap"><b>Difficulty faced</b>\n'+(r.difficulty?esc(r.difficulty):'<span class="muted">—</span>')+'</div>'+
@@ -1952,7 +1970,8 @@ function viewDailyReport(id){
       '<div class="ld-contact"><span>Submitted '+esc(fmtStamp(r.submittedAt)||'—')+'</span>'+(r.editedAt?'<span>Edited '+esc(fmtStamp(r.editedAt))+'</span>':'')+'</div>'+
     '</div>'+
     '<div class="ld-kpis">'+
-      ldKpi('Sheets',String(sheetsOf(r)),'no. '+esc(r.startSheet)+' to '+esc(r.endSheet))+
+      ldKpi('Sheets',hasSheets(r)?String(sheetsOf(r)):'—',hasSheets(r)?'no. '+esc(r.startSheet)+' to '+esc(r.endSheet):'not filled in')+
+      ldKpi('MC authority age',hasMcAge(r)?esc(mcAgeTxt(r)):'—',hasMcAge(r)?'MCs called today':'not filled in')+
       ldKpi('Total calls',NUM.format(r.calls||0),vs('calls'))+
       ldKpi('Pickups',NUM.format(r.pickups||0),pickRate(r)+' of calls')+
       ldKpi('Sales',NUM.format(r.sales||0),vs('sales'))+
@@ -1984,9 +2003,9 @@ function pSalesDaily(){
   '<div class="ovbar"><div class="chips">'+chips+'</div>'+monthPick('sd',r.p==='Month'?ui.sdYm:'')+custom+'<label class="field" style="grid-template-columns:auto 220px;align-items:center;gap:10px;margin-left:auto"><span>Sales agent</span><select id="sdAgentSel" aria-label="Filter by sales agent"><option value="">All sales agents</option>'+agents.map(function(a){return '<option value="'+esc(a.id)+'"'+(sel===a.id?' selected':'')+'>'+esc(a.name)+'</option>';}).join('')+'</select></label></div>'+
   (missing.length?'<div class="panel small" style="border-left:4px solid #b26b00;padding:10px 14px"><b>No report yet today from:</b> '+missing.map(function(a){return esc(a.name);}).join(', ')+'</div>':'')+
   '<div class="stats" id="sdTotals">'+statTile('Reports',String(list.length),r.label)+statTile('Total calls',NUM.format(T.calls),plural(T.sheets,'sheet')+' worked')+statTile('Pickups',NUM.format(T.pickups),T.calls?Math.round(T.pickups/T.calls*100)+'% of calls answered':'—')+statTile('Sales',NUM.format(T.sales),T.pickups?Math.round(T.sales/T.pickups*100)+'% of pickups':'—')+'</div>'+
-  '<section class="panel">'+(list.length?'<div class="tablewrap"><table style="min-width:980px"><thead><tr><th>Date</th><th>Sales agent</th><th class="num">Sheets</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th>Difficulty faced</th><th>Today\'s learning</th><th></th></tr></thead><tbody>'+
+  '<section class="panel">'+(list.length?'<div class="tablewrap"><table style="min-width:980px"><thead><tr><th>Date</th><th>Sales agent</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th>Difficulty faced</th><th>Today\'s learning</th><th></th></tr></thead><tbody>'+
     list.map(function(x){var cut=function(v){v=String(v||'');return v.length>70?esc(v.slice(0,70))+'…':esc(v)||'<span class="muted">—</span>';};
-      return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+fmtD(x.date)+'</b>'+(x.editedAt?'<div class="muted small">edited</div>':'')+'</td><td>'+esc(nm(getEmp(x.empId)))+'</td><td class="num">'+esc(x.startSheet)+'–'+esc(x.endSheet)+'<div class="muted small">'+plural(sheetsOf(x),'sheet')+'</div></td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+'<div class="muted small">'+pickRate(x)+'</div></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small">'+cut(x.difficulty)+'</td><td class="small">'+cut(x.learning)+'</td>'+
+      return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+fmtD(x.date)+'</b>'+(x.editedAt?'<div class="muted small">edited</div>':'')+'</td><td>'+esc(nm(getEmp(x.empId)))+'</td><td class="num">'+srcCell(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+'<div class="muted small">'+pickRate(x)+'</div></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small">'+cut(x.difficulty)+'</td><td class="small">'+cut(x.learning)+'</td>'+
         '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button></div></td></tr>';}).join('')+
     (list.length>1?'<tr class="total"><td colspan="2">Total</td><td class="num">'+T.sheets+'</td><td class="num">'+NUM.format(T.calls)+'</td><td class="num">'+NUM.format(T.pickups)+'</td><td class="num">'+NUM.format(T.sales)+'</td><td colspan="3"></td></tr>':'')+
     '</tbody></table></div>':'<div class="empty">No daily reports in this period.</div>')+'</section>';
@@ -4022,7 +4041,9 @@ function mySalaryHtml(){
   var base=(basis==='Monthly salary'&&(agent||baseAmt))?baseAmt:0;
   var pct=Number(d.commissionPct)||0,rate=d.rate==null?null:Number(d.rate);
   var comUsd=r2(ms.fees*pct/100),comRs=rate==null?null:Math.round(ms.fees*pct/100*rate);
-  var fines=Math.round(Number(d.fines)||0),adv=Math.round(Number(d.advance)||0);
+  var myAf=attFinesFor(session.empId,mFrom(ym),mTo(ym));
+  var fines=Math.round(Number(d.fines)||0)+myAf.amt,adv=Math.round(Number(d.advance)||0);
+  d=Object.assign({},d,{fineNote:[d.fineNote||'',attFineNote(myAf)].filter(Boolean).join(' · ')});
   var gross=comRs==null?null:base+comRs,net=gross==null?null:gross-fines-adv;
   var baseNote=basis==='Monthly salary'?(base?'monthly salary':'no monthly base set'):basis==='Commission only'?'commission only, no base pay':'your '+basis.toLowerCase()+' base is paid through pay runs, not included here';
   var feeWord=agent?'dispatch fees on your drivers\' loads':'dispatch fees on your loads';
@@ -4092,7 +4113,7 @@ function mySalaryRangeHtml(e,from,to,wrap,line,tbl){
   var agent=session.role==='sales',feeWord=agent?'dispatch fees on your drivers\' loads':'dispatch fees on your loads';
   var comRows=o.comRows.map(function(c){return line('Commission · '+esc(ymLabel(c.ym)),c.pct+'% of '+money(c.fees)+' '+feeWord+(c.rate==null?' (exchange rate not set yet)':' × Rs '+c.rate+' per $'),c.rs==null?money(r2(c.fees*c.pct/100)):rs(c.rs));}).join('');
   var fullMonths=yms.filter(function(ym){return from<=mFrom(ym)&&to>=mTo(ym);});
-  var fineNotes=fullMonths.map(function(ym){return infos[ym].fineNote;}).filter(Boolean).join(' · ');
+  var fineNotes=fullMonths.map(function(ym){return infos[ym].fineNote;}).concat([attFineNote({amt:o.attFines,n:o.attLate})]).filter(Boolean).join(' · ');
   var itemNote=function(t){return o.items.filter(function(i){return i.type===t;}).map(function(i){return rs(i.amount)+' on '+fmtD(i.date)+(i.note?' ('+i.note+')':'');}).join(' · ');};
   var advNote=[itemNote('Advance')].concat(fullMonths.filter(function(ym){return Number(infos[ym].advance)>0;}).map(function(ym){return rs(infos[ym].advance)+' '+ymLabel(ym)+' advance';})).filter(Boolean).join(' · ');
   var body=dedNotice([{label:'Advance',amt:o.advance,note:advNote},{label:'Fine',amt:o.fines,note:fineNotes},{label:'Deduction',amt:o.deductions,note:itemNote('Deduction')}],o.net)+
@@ -4103,7 +4124,7 @@ function mySalaryRangeHtml(e,from,to,wrap,line,tbl){
       (o.bonus?line('Bonus',esc(itemNote('Bonus')),rs(o.bonus)):'')+
       line('Gross pay','',o.gross==null?'—':rs(o.gross),'total')+
       line('Advance',esc(advNote),o.advance?'− '+rs(o.advance):'—')+
-      line('Fines',fullMonths.length?esc(fineNotes):'Monthly fines count only for whole months inside the range',o.fines?'− '+rs(o.fines):'—')+
+      line('Fines',fineNotes?esc(fineNotes):fullMonths.length?'':'Attendance late fines in these dates; monthly fines count only for whole months inside the range',o.fines?'− '+rs(o.fines):'—')+
       (o.deductions?line('Deductions',esc(itemNote('Deduction')),'− '+rs(o.deductions)):'')+
       line('<b>Salary after advance &amp; fines</b>',o.net==null?'An exchange rate is missing for a month in this range, so the total cannot be worked out yet.':'Worked out the same way as Payroll for a custom date range. The final amount is on your payslip once it is issued.','<b>'+(o.net==null?'—':rs(o.net))+'</b>','total'));
   var lastInfo=infos[yms[yms.length-1]]||{};
@@ -5550,10 +5571,12 @@ function calcPay(e,ym){
   var rate=fxFor(ym);
   var base=(payBasisOf(e)==='Monthly salary'&&(agent||Number(e.base)))?Math.round(Number(e.base)||0):0;
   var commission=rate==null?null:Math.round(feesUsd*(pct/100)*rate);
-  var fines=Math.round(Number(adj.fines)||0);
+  var af=attFinesFor(e.id,mFrom(ym),mTo(ym));
+  var fines=Math.round(Number(adj.fines)||0)+af.amt;
+  var fineNote=[adj.fineNote||'',attFineNote(af)].filter(Boolean).join(' · ');
   var advance=Math.round(Number(adj.advance)||0);
   var gross=commission==null?null:base+commission;
-  return {empId:e.id,ym:ym,base:base,loads:ls.length,comLoadIds:ls.map(function(l){return l.id;}),lateLoads:cs.late.length,pendingLoads:cs.pending.length,pendingFeesUsd:sumBy(cs.pending,function(l){return comFee(l,loadDay(l));}),feesUsd:feesUsd,rate:rate,commissionPct:pct,commissionUsd:r2(feesUsd*(pct/100)),commission:commission,fines:fines,fineNote:adj.fineNote||'',advance:advance,gross:gross,net:gross==null?null:gross-fines-advance};
+  return {empId:e.id,ym:ym,base:base,loads:ls.length,comLoadIds:ls.map(function(l){return l.id;}),lateLoads:cs.late.length,pendingLoads:cs.pending.length,pendingFeesUsd:sumBy(cs.pending,function(l){return comFee(l,loadDay(l));}),feesUsd:feesUsd,rate:rate,commissionPct:pct,commissionUsd:r2(feesUsd*(pct/100)),commission:commission,fines:fines,fineNote:fineNote,attFines:af.amt,attLate:af.n,advance:advance,gross:gross,net:gross==null?null:gross-fines-advance};
 }
 function slipComUsd(p){return p.commissionUsd!=null?p.commissionUsd:r2((p.feesUsd||0)*(p.commissionPct||0)/100);}
 
@@ -5783,8 +5806,8 @@ function adjForm(empId){
   '<form class="form" data-form="adj"><input type="hidden" name="emp" value="'+esc(empId)+'">'+
     field('Commission (%)','commissionPct',c.commissionPct,{type:'number',step:'0.1',min:0,max:100,required:true,hint:'Applied to this month\'s dispatch fees.'})+
     field('Advance taken (Rs)','advance',c.advance,{type:'number',step:'1',min:0,hint:'Money the employee took from the company in advance. Taken off this month\'s pay.'})+
-    field('Fines (Rs)','fines',c.fines,{type:'number',step:'1',min:0,hint:'Taken off this month\'s pay. Use 0 for none.'})+
-    field('Reason for the fine','fineNote',c.fineNote,{full:true})+
+    field('Fines (Rs)','fines',c.fines-(c.attFines||0),{type:'number',step:'1',min:0,hint:'Other fines, taken off this month\'s pay. Use 0 for none.'+(c.attFines?' Attendance fines ('+plural(c.attLate,'late day')+', '+rs(c.attFines)+') are added on their own.':'')})+
+    field('Reason for the fine','fineNote',(adjFor(empId,ui.ym).fineNote)||'',{full:true})+
     '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');
 }
 function slipDoc(p){
@@ -5900,6 +5923,7 @@ function rangeCalc(e,from,to){
   var fines=0;
   ymsBetween(ymOfDate(from),ymOfDate(to)).forEach(function(ym){
     if(from<=mFrom(ym)&&to>=mTo(ym)){var a=adjFor(e.id,ym);adv+=Math.round(Number(a.advance)||0);fines+=Math.round(Number(a.fines)||0);}});
+  var af=attFinesFor(e.id,from,to);o.monthFines=fines;o.attFines=af.amt;o.attLate=af.n;fines+=af.amt;
   o.bonus=bonus;o.advance=adv;o.fines=fines;o.deductions=ded;
   o.gross=missing?null:o.base+com+bonus;
   o.net=o.gross==null?null:o.gross-adv-fines-ded;
@@ -5991,7 +6015,9 @@ function rgLinesHtml(c,doc){
   if(!doc||c.bonus)rows+='<tr><td>Bonus</td><td class="muted">Bonuses dated in this period</td><td class="num">'+(c.bonus?rs(c.bonus):'—')+'</td></tr>';
   rows+='<tr><td><b>Gross pay</b></td><td></td><td class="num"><b>'+rs(c.gross)+'</b></td></tr>';
   if(!doc||c.advance)rows+='<tr><td>Advances</td><td class="muted">Taken from the company</td><td class="num">'+(c.advance?'−Rs '+NUM.format(c.advance):'—')+'</td></tr>';
-  if(!doc||c.fines)rows+='<tr><td>Fines</td><td class="muted">From monthly entries for months fully inside the period</td><td class="num">'+(c.fines?'−Rs '+NUM.format(c.fines):'—')+'</td></tr>';
+  if(!doc||c.fines){
+    var fn=[c.attFines?attFineNote({amt:c.attFines,n:c.attLate}):'',(c.fines-(c.attFines||0))?'monthly entries '+rs(c.fines-(c.attFines||0)):''].filter(Boolean).join(' · ');
+    rows+='<tr><td>Fines</td><td class="muted">'+esc(fn||'Attendance late fines in this period, and monthly entries for months fully inside it')+'</td><td class="num">'+(c.fines?'−Rs '+NUM.format(c.fines):'—')+'</td></tr>';}
   if(!doc||c.deductions)rows+='<tr><td>Deductions</td><td class="muted">Deductions dated in this period</td><td class="num">'+(c.deductions?'−Rs '+NUM.format(c.deductions):'—')+'</td></tr>';
   return rows;
 }
@@ -6027,7 +6053,7 @@ function issueRun(empId,from,to){
   if(c.net==null)return {err:e.name+': save the exchange rate for the month first.'};
   if(c.net<0)return {err:e.name+': deductions are larger than pay.'};
   db.seq.payrun+=1;
-  var pr={id:uid('pr'),no:'PR-'+String(db.seq.payrun).padStart(4,'0'),empId:empId,empName:e.name,empTitle:e.title,baseMonths:c.baseMonths,from:from,to:to,issued:TODAY,basis:c.basis,days:c.days,base:c.base,baseNote:c.baseNote,hours:c.hours,loads:c.loads,comLoadIds:c.comLoadIds,feesUsd:c.feesUsd,comRows:c.comRows,commission:c.commission,bonus:c.bonus,gross:c.gross,advance:c.advance,fines:c.fines,deductions:c.deductions,net:c.net,items:c.items.map(function(i){return {date:i.date,type:i.type,amount:i.amount,note:i.note||''};})};
+  var pr={id:uid('pr'),no:'PR-'+String(db.seq.payrun).padStart(4,'0'),empId:empId,empName:e.name,empTitle:e.title,baseMonths:c.baseMonths,from:from,to:to,issued:TODAY,basis:c.basis,days:c.days,base:c.base,baseNote:c.baseNote,hours:c.hours,loads:c.loads,comLoadIds:c.comLoadIds,feesUsd:c.feesUsd,comRows:c.comRows,commission:c.commission,bonus:c.bonus,gross:c.gross,advance:c.advance,fines:c.fines,attFines:c.attFines,attLate:c.attLate,deductions:c.deductions,net:c.net,items:c.items.map(function(i){return {date:i.date,type:i.type,amount:i.amount,note:i.note||''};})};
   db.payruns.push(pr);return {run:pr};
 }
 function runDoc(p){
@@ -6151,9 +6177,9 @@ function todaySalesPanel(){
     rows=agents.map(function(a){var x=reps.find(function(r){return r.empId===a.id;});
       if(!x)return '<tr class="quiet"><td><b>'+esc(a.name)+'</b></td><td colspan="5"><span class="pill p-delivered">'+(c.from===t?'Not submitted yet':'Not submitted')+'</span></td><td></td></tr>';
       done++;T.calls+=Number(x.calls)||0;T.pickups+=Number(x.pickups)||0;T.sales+=Number(x.sales)||0;T.sheets+=sheetsOf(x);
-      return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+esc(a.name)+'</b></td><td class="num">'+esc(x.startSheet)+'–'+esc(x.endSheet)+' <span class="muted small">('+sheetsOf(x)+')</span></td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+' <span class="muted small">('+pickRate(x)+')</span></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(x.submittedAt))+(x.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
+      return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+esc(a.name)+'</b></td><td class="num">'+srcCell(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+' <span class="muted small">('+pickRate(x)+')</span></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(x.submittedAt))+(x.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
         '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button></div></td></tr>';}).join('');
-    head='<th>Sales agent</th><th class="num">Sheets</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th>Submitted</th><th></th>';
+    head='<th>Sales agent</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th>Submitted</th><th></th>';
   }else{
     rows=agents.map(function(a){
       var mine=reps.filter(function(r){return r.empId===a.id;}),s={calls:0,pickups:0,sales:0,sheets:0};
@@ -6175,8 +6201,8 @@ function spListOpen(empId){
   var mine=db.salesreports.filter(function(r){return r.empId===empId&&r.date>=c.from&&r.date<=c.to;}).sort(function(x,y){return String(y.date).localeCompare(String(x.date));});
   openModal(sheetHead((a?a.name:'Sales agent')+' · daily reports')+
     '<p class="muted small" style="margin:0">'+esc(prLabel('sp'))+' · '+plural(mine.length,'report')+'</p>'+
-    (mine.length?'<div class="tablewrap"><table style="min-width:560px"><thead><tr><th>Date</th><th class="num">Sheets</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th></th></tr></thead><tbody>'+
-      mine.map(function(x){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+esc(fmtD(x.date))+'</b></td><td class="num">'+sheetsOf(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+' <span class="muted small">('+pickRate(x)+')</span></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button></div></td></tr>';}).join('')+
+    (mine.length?'<div class="tablewrap"><table style="min-width:560px"><thead><tr><th>Date</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th></th></tr></thead><tbody>'+
+      mine.map(function(x){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+esc(fmtD(x.date))+'</b></td><td class="num">'+srcCell(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+' <span class="muted small">('+pickRate(x)+')</span></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button></div></td></tr>';}).join('')+
       '</tbody></table></div>':'<div class="empty">No reports in this period.</div>'),true);
 }
 /* Dispatcher reports follow payroll exactly, so the dispatch gross here is what the dispatcher's commission is paid on:
@@ -7781,12 +7807,14 @@ function attHoursLabel(){var s=att.set;return att12(String(s.office_start).slice
 function attTzName(){var z=attTz();return ({'Asia/Karachi':'Pakistan time','America/New_York':'New York time','America/Chicago':'Chicago time','America/Denver':'Denver time','America/Los_Angeles':'Los Angeles time','Asia/Dubai':'Dubai time','Europe/London':'London time'})[z]||z;}
 var ATT_TZS=[['Asia/Karachi','Pakistan (Asia/Karachi)'],['America/New_York','US Eastern (America/New_York)'],['America/Chicago','US Central (America/Chicago)'],['America/Denver','US Mountain (America/Denver)'],['America/Los_Angeles','US Pacific (America/Los_Angeles)'],['Asia/Dubai','UAE (Asia/Dubai)'],['Europe/London','UK (Europe/London)']];
 function attYmShift(ym,n){var y=+ym.slice(0,4),m=+ym.slice(5,7)-1+n;y+=Math.floor(m/12);m=((m%12)+12)%12;return y+'-'+pad(m+1);}
-function attFromDay(){return attYmShift(attToday().slice(0,7),-3)+'-01';}
+/* the attendance month is the portal's dispatch month (Settings → dispatch month dates set by the admin) */
+function attCurYm(){return ymOfDate(attToday());}
+function attFromDay(){var a=attYmShift(attToday().slice(0,7),-3)+'-01',b=mFrom(attYmShift(attCurYm(),-3));return b<a?b:a;}
 function attDow(day){return new Date(day+'T12:00:00Z').getUTCDay();}
 function attAddDays(day,n){var d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);}
 function attLong(day){var d=new Date(day+'T12:00:00Z');return ATT_DN[d.getUTCDay()]+', '+d.getUTCDate()+' '+ATT_MN[d.getUTCMonth()]+' '+d.getUTCFullYear();}
 function attShort(day){var d=new Date(day+'T12:00:00Z');return ATT_DN[d.getUTCDay()].slice(0,3)+', '+d.getUTCDate()+' '+ATT_MN[d.getUTCMonth()].slice(0,3);}
-function attYmLabel(ym){return ATT_MN[+ym.slice(5,7)-1]+' '+ym.slice(0,4);}
+function attYmLabel(ym){return dmLabel(ym);}
 function att12(t){if(!t)return '—';var p=String(t).split(':'),h=+p[0],m=p[1]||'00';return (h%12||12)+':'+m.slice(0,2)+' '+(h>=12?'PM':'AM');}
 function attNowClock(){try{return new Intl.DateTimeFormat('en-US',{timeZone:attTz(),hour:'numeric',minute:'2-digit'}).format(new Date());}catch(e){return '';}}
 function attWeekend(day){return !!att.set&&(att.set.weekend||[]).indexOf(attDow(day))>-1;}
@@ -7807,6 +7835,16 @@ function attPill(r,day){
   if(!r){if(attHol(day))return '<span class="pill att-hol">Holiday</span>';if(attWeekend(day))return '<span class="pill att-hol">Weekend</span>';return '<span class="pill p-booked">'+(day===attToday()?'Not in yet':'Not marked')+'</span>';}
   return {ontime:'<span class="pill p-paid">On time</span>',late:'<span class="pill p-overdue">Late</span>',absent:'<span class="pill att-abs">Absent</span>',leave:'<span class="pill p-transit">Leave</span>'}[r.status]||'';
 }
+/* attendance late fines of an employee between two dates (not waived), for payroll.
+   Attendance is kept per login; the login is linked to the employee (Team → login). */
+function attFinesFor(empId,from,to){
+  var o={amt:0,n:0,ok:!!att.ok};if(!att.ok||!empId)return o;
+  var uids={};profiles.forEach(function(p){if(p.emp_id===empId&&p.user_id)uids[p.user_id]=1;});
+  if(session&&session.empId===empId&&session.uid)uids[session.uid]=1;
+  att.rows.forEach(function(r){if(uids[r.user_id]&&r.status==='late'&&!r.waived&&r.day>=from&&r.day<=to&&Number(r.fine)>0){o.amt+=Math.round(Number(r.fine));o.n++;}});
+  return o;
+}
+function attFineNote(a){return a&&a.amt?'Attendance: '+plural(a.n,'late day')+' '+rs(a.amt):'';}
 function attFine(r){return r&&Number(r.fine)?'<span class="attfine'+(r.waived?' waived':'')+'">'+rs(r.fine)+'</span>':'—';}
 async function attLoad(){
   if(!sb||!session)return;
@@ -7869,9 +7907,9 @@ function attLateForm(d){
 
 /* ---------- My attendance (everyone who is tracked) ---------- */
 function attMonth(uid,ym){
-  var o={on:0,late:0,abs:0,leave:0,lm:0,fine:0,arr:[],days:[]},today=attToday(),y=+ym.slice(0,4),m=+ym.slice(5,7),n=new Date(Date.UTC(y,m,0)).getUTCDate();
+  var o={on:0,late:0,abs:0,leave:0,lm:0,fine:0,arr:[],days:[]},today=attToday(),last=mTo(ym);
   var mem=att.members.find(function(x){return x.user_id===uid;}),since=mem&&mem.since||'';
-  for(var i=1;i<=n;i++){var day=ym+'-'+pad(i);if(day>today)break;if(since&&day<since&&!attRow(uid,day))continue;if(!mem&&attGone(uid)&&!attRow(uid,day))continue;o.days.push(day);var r=attRow(uid,day);if(!r)continue;
+  for(var day=mFrom(ym);day<=last;day=attAddDays(day,1)){if(day>today)break;if(since&&day<since&&!attRow(uid,day))continue;if(!mem&&attGone(uid)&&!attRow(uid,day))continue;o.days.push(day);var r=attRow(uid,day);if(!r)continue;
     if(r.check_time){var p=r.check_time.split(':');o.arr.push(+p[0]*60+ +p[1]);}
     if(r.status==='ontime')o.on++;else if(r.status==='late'){o.late++;o.lm+=r.late_min||0;if(!r.waived)o.fine+=Number(r.fine)||0;}else if(r.status==='absent')o.abs++;else if(r.status==='leave')o.leave++;}
   o.avg=o.arr.length?(function(v){return att12(pad(Math.floor(v/60))+':'+pad(v%60));})(Math.round(o.arr.reduce(function(a,b){return a+b;},0)/o.arr.length)):'—';
@@ -7879,16 +7917,16 @@ function attMonth(uid,ym){
   o.pct=o.work?Math.round(o.on/o.work*100):0;return o;
 }
 function attMonthNav(ym,key){
-  var cur=attToday().slice(0,7),min=attFromDay().slice(0,7);
+  var cur=attCurYm(),min=ymOfDate(attFromDay());
   return '<div class="attnav"><button class="btn sm" type="button" data-action="att-ym" data-k="'+key+'" data-n="-1"'+(ym<=min?' disabled':'')+'>‹</button><b>'+attYmLabel(ym)+'</b><button class="btn sm" type="button" data-action="att-ym" data-k="'+key+'" data-n="1"'+(ym>=cur?' disabled':'')+'>›</button></div>';
 }
 function pMyAttendance(){
   if(!att.ok)return head('My attendance','')+attSetupHtml();
   var m=attMe();
   if(!m||!m.track)return head('My attendance','')+'<section class="panel"><div class="pad muted">Attendance is not turned on for your login.</div></section>';
-  var ym=ui.attMyYm||(ui.attMyYm=attToday().slice(0,7)),o=attMonth(session.uid,ym);
+  var ym=ui.attMyYm||(ui.attMyYm=attCurYm()),o=attMonth(session.uid,ym);
   return head('My attendance','Your check-in times, late days and fines',attMonthNav(ym,'attMyYm'))+
-    (ym===attToday().slice(0,7)?attStrip():'')+
+    (ym===attCurYm()?attStrip():'')+
     '<div class="stats attstats">'+statTile('Days present',String(o.on+o.late),o.work+' working days')+statTile('On time',String(o.on),o.pct+'% of working days')+statTile('Late',String(o.late),o.lm+' min in total')+statTile('Leave / absent',String(o.leave+o.abs),'')+statTile('Average arrival',o.avg,'')+statTile('Fines',rs(o.fine),'waived fines not counted')+'</div>'+
     '<section class="panel"><div class="tablewrap"><table class="atttable"><thead><tr><th>Date</th><th>Check-in</th><th>Status</th><th>Fine</th><th>Note</th></tr></thead><tbody>'+
     o.days.slice().reverse().map(function(d){var r=attRow(session.uid,d),h=attHol(d);
@@ -7928,9 +7966,9 @@ function attActs(uid,r,day,off){
   if(r.status==='late')return '<button class="btn sm" type="button" data-action="att-waive" data-id="'+esc(r.id)+'">'+(r.waived?'Restore fine':'Waive fine')+'</button>';
   return '';
 }
-function attMonthlyData(ym){return attTracked().concat(attGoneIn(function(r){return r.day.slice(0,7)===ym;})).map(function(m){var o=attMonth(m.user_id,ym);o.m=m;return o;});}
+function attMonthlyData(ym){return attTracked().concat(attGoneIn(function(r){return ymOfDate(r.day)===ym;})).map(function(m){var o=attMonth(m.user_id,ym);o.m=m;return o;});}
 function attMonthlyHtml(){
-  var ym=ui.attYm||(ui.attYm=attToday().slice(0,7)),data=attMonthlyData(ym);
+  var ym=ui.attYm||(ui.attYm=attCurYm()),data=attMonthlyData(ym);
   var T=data.reduce(function(a,o){['on','late','abs','leave','lm','fine'].forEach(function(k){a[k]+=o[k];});return a;},{on:0,late:0,abs:0,leave:0,lm:0,fine:0});
   return '<section class="panel"><header>'+attMonthNav(ym,'attYm')+'<div class="rowact"><span class="muted small">Click a name for the full month</span><button class="btn sm" type="button" data-action="att-copy">Copy for Excel</button></div></header>'+
   '<div class="tablewrap"><table class="atttable"><thead><tr><th>Employee</th><th class="num">Present</th><th class="num">On time</th><th class="num">Late</th><th class="num">Absent</th><th class="num">Leave</th><th class="num">Late min</th><th>Avg arrival</th><th class="num">Fines</th></tr></thead><tbody>'+
@@ -7939,7 +7977,7 @@ function attMonthlyHtml(){
   '<div class="pad muted small">Red rows: 5 or more late days this month. Waived fines are not counted.</div></section>';
 }
 function attPersonModal(uid){
-  var ym=ui.attYm||attToday().slice(0,7),o=attMonth(uid,ym);
+  var ym=ui.attYm||attCurYm(),o=attMonth(uid,ym);
   openModal(sheetHead(attName(uid)+' · '+attYmLabel(ym))+
     '<div class="stats attstats" style="margin:10px 0">'+statTile('Present',String(o.on+o.late),'')+statTile('Late',String(o.late),o.lm+' min')+statTile('Average arrival',o.avg,'')+statTile('Fines',rs(o.fine),'')+'</div>'+
     '<div class="tablewrap"><table class="atttable" style="min-width:0"><thead><tr><th>Date</th><th>Check-in</th><th>Status</th><th>Fine</th><th>Note</th></tr></thead><tbody>'+
@@ -8007,7 +8045,7 @@ Object.assign(actions,{
   'att-reason':function(el){var t=document.querySelector('#modal textarea[name="note"]');if(t)t.value=el.dataset.v;document.querySelectorAll('#attReasons .chip').forEach(function(b){if(b===el)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current');});},
   'att-tab':function(el){ui.attTab=el.dataset.t;render();},
   'att-day':function(el){var n=+el.dataset.n,t=attToday();ui.attDay=n===0?t:attAddDays(ui.attDay||t,n);if(ui.attDay>t)ui.attDay=t;render();},
-  'att-ym':function(el){var k=el.dataset.k;ui[k]=attYmShift(ui[k]||attToday().slice(0,7),+el.dataset.n);render();},
+  'att-ym':function(el){var k=el.dataset.k;ui[k]=attYmShift(ui[k]||attCurYm(),+el.dataset.n);render();},
   'att-mark':function(el){var day=ui.attDay||attToday();
     attWrite(sb.from('attendance').insert({user_id:el.dataset.u,day:day,status:el.dataset.s,marked_by:session.name||session.email}),attName(el.dataset.u)+' marked '+(el.dataset.s==='absent'?'absent':'on leave')+'.');},
   'att-undo':function(el){attWrite(sb.from('attendance').delete().eq('id',el.dataset.id),'Mark removed.');},
