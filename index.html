@@ -3035,9 +3035,9 @@ function dovReportOpen(id,ym){
   var d=x.d,st=x.st,s0=db.settings;
   var row=function(k,v){return '<div><b>'+esc(k)+'</b><span>'+v+'</span></div>';};
   var loadsTbl=x.ls.length?'<div class="tablewrap"><table class="tight" style="min-width:0;width:100%"><thead><tr><th>Load</th><th>Pickup</th><th>Delivery</th><th>Route</th><th>Status</th><th class="num">Loaded miles</th><th class="num">Deadhead miles</th><th class="num">Load rate</th></tr></thead><tbody>'+
-    x.ls.map(function(l){var counted=isDone(l)&&inRange(loadDay(l),x.r);
-      return '<tr><td><span class="mono">'+esc(l.ref)+'</span></td><td>'+esc(fmtD(l.pickup))+'</td><td>'+esc(fmtD(l.delivery))+'</td><td>'+esc(l.origin)+' to '+esc(l.dest)+'</td><td>'+pill(l.status)+'</td><td class="num">'+NUM.format(l.miles||0)+'</td><td class="num">'+NUM.format(l.deadhead||0)+'</td><td class="num">'+money(l.rate)+(counted?'':'<div class="muted small">not in revenue</div>')+'</td></tr>';}).join('')+
-    '<tr class="total"><td colspan="5">Total</td><td class="num">'+NUM.format(st.loaded)+'</td><td class="num">'+NUM.format(st.dead)+'</td><td class="num">'+money(st.rev)+'</td></tr></tbody></table></div>':
+    x.ls.map(function(l){
+      return '<tr><td><span class="mono">'+esc(l.ref)+'</span></td><td>'+esc(fmtD(l.pickup))+'</td><td>'+esc(fmtD(l.delivery))+'</td><td>'+esc(l.origin)+' to '+esc(l.dest)+'</td><td>'+pill(l.status)+'</td><td class="num">'+NUM.format(l.miles||0)+'</td><td class="num">'+NUM.format(l.deadhead||0)+'</td><td class="num">'+money(l.rate)+'</td></tr>';}).join('')+
+    '<tr class="total"><td colspan="5">Total</td><td class="num">'+NUM.format(st.loaded)+'</td><td class="num">'+NUM.format(st.dead)+'</td><td class="num">'+money(st.revAll)+'</td></tr></tbody></table></div>':
     '<div class="empty">No loads for this driver in '+esc(x.r.label)+'.</div>';
   var fname='Driver report - '+(d.name||'driver')+' - '+x.r.label;
   openModal(sheetHead('Driver report')+
@@ -3046,20 +3046,20 @@ function dovReportOpen(id,ym){
     '<div class="doc"><div class="top"><div><div class="lbl">Driver monthly report</div><div class="no">'+esc(x.r.label)+'</div></div><div style="text-align:right"><b>'+esc(s0.company)+'</b><div class="addr muted small">'+esc(s0.address||'')+'</div></div></div>'+
       '<div class="meta">'+row('Driver name',esc(d.name||'—'))+row('Company name',esc(d.carrier||'—'))+row('MC','<span class="mono">'+esc(d.mc||'—')+'</span>')+
         row('Contact','<span style="overflow-wrap:anywhere">'+esc(d.phone||'—')+(d.email?'<br>'+esc(d.email):'')+'</span>')+'</div>'+
-      '<div class="tablewrap"><table style="min-width:0;width:100%"><thead><tr><th class="num">Loads</th><th class="num">Delivered</th><th class="num">Loaded miles</th><th class="num">Deadhead miles</th><th class="num">Total miles</th><th class="num">Load revenue</th></tr></thead><tbody>'+
-        '<tr><td class="num"><b>'+st.n+'</b></td><td class="num"><b>'+st.deliv+'</b></td><td class="num">'+NUM.format(st.loaded)+'</td><td class="num">'+NUM.format(st.dead)+'</td><td class="num"><b>'+NUM.format(x.total)+'</b></td><td class="num"><b>'+money(st.rev)+'</b></td></tr></tbody></table></div>'+
+      '<div class="tablewrap"><table style="min-width:0;width:100%"><thead><tr><th class="num">Loads</th><th class="num">Delivered</th><th class="num">Loaded miles</th><th class="num">Deadhead miles</th><th class="num">Total miles</th><th class="num">Load revenue</th><th class="num">RPM</th></tr></thead><tbody>'+
+        '<tr><td class="num"><b>'+st.n+'</b></td><td class="num"><b>'+st.deliv+'</b></td><td class="num">'+NUM.format(st.loaded)+'</td><td class="num">'+NUM.format(st.dead)+'</td><td class="num"><b>'+NUM.format(x.total)+'</b></td><td class="num"><b>'+money(st.revAll)+'</b></td><td class="num"><b>'+rpmOf(st.revAll,x.total)+'</b></td></tr></tbody></table></div>'+
       '<h3 style="margin:14px 0 6px;font-size:1rem">Loads in '+esc(x.r.label)+'</h3>'+loadsTbl+
-      '<p class="muted small" style="margin:10px 0 0">Every load counts in the month of its delivery date. Delivered and load revenue count those loads once they are delivered. Generated '+esc(fmtD(TODAY))+'.</p>'+
+      '<p class="muted small" style="margin:10px 0 0">Every load counts in the month of its delivery date. Load revenue and RPM count every uploaded load (booked, in transit or delivered); RPM = load revenue ÷ total miles. Generated '+esc(fmtD(TODAY))+'.</p>'+
     '</div>',true);
 }
 function dovReportCsv(){
   if(!dovRpt)return;var x=dovRpt2(dovRpt.id,dovRpt.ym);if(!x)return;var d=x.d,st=x.st;
   var rows=[[db.settings.company+' - Driver monthly report'],['Powered by Prohauls Services'],['Month',x.r.label],[],
     ['Driver name',d.name||''],['Company name',d.carrier||''],['MC',d.mc||''],['Phone',d.phone||''],['Email',d.email||''],[],
-    ['Loads','Delivered','Loaded miles','Deadhead miles','Total miles','Load revenue ($)'],
-    [st.n,st.deliv,st.loaded,st.dead,x.total,r2(st.rev).toFixed(2)],[],
-    ['Load','Pickup','Delivery','From','To','Status','Loaded miles','Deadhead miles','Load rate ($)','Counted in revenue']];
-  x.ls.forEach(function(l){rows.push([l.ref,l.pickup,l.delivery,l.origin,l.dest,l.status,l.miles||0,l.deadhead||0,r2(l.rate).toFixed(2),isDone(l)&&inRange(loadDay(l),x.r)?'Yes':'No']);});
+    ['Loads','Delivered','Loaded miles','Deadhead miles','Total miles','Load revenue ($)','RPM ($)'],
+    [st.n,st.deliv,st.loaded,st.dead,x.total,r2(st.revAll).toFixed(2),x.total>0?(st.revAll/x.total).toFixed(2):''],[],
+    ['Load','Pickup','Delivery','From','To','Status','Loaded miles','Deadhead miles','Load rate ($)']];
+  x.ls.forEach(function(l){rows.push([l.ref,l.pickup,l.delivery,l.origin,l.dest,l.status,l.miles||0,l.deadhead||0,r2(l.rate).toFixed(2)]);});
   csvDownload('Driver report - '+(d.name||'driver')+' - '+x.r.label,rows);
   toast('Report downloaded');
 }
@@ -3068,11 +3068,12 @@ function dovTableCsv(){
   var drvs=db.drivers.filter(function(d){return !isDead(d)&&(!mine||d.dispatcherId===session.empId||(lt&&d.teamId===lt.id))&&(!dq||dovMatch(d,dq));});
   var list=drvs.map(function(d){return driverStats(d,r);}).sort(function(a,b){return b.fees-a.fees||b.n-a.n;});
   var rows=[[db.settings.company+' - Driver overview'],['Powered by Prohauls Services'],['Period',r.label],[],
-    ['Driver name','Company name','MC','Phone','Email','Sales agent','Loads','Delivered','Loaded miles','Deadhead miles','Total miles','Load revenue ($)']];
+    ['Driver name','Company name','MC','Phone','Email','Sales agent','Loads','Delivered','Loaded miles','Deadhead miles','Total miles','Load revenue ($)','RPM ($)']];
   var t={n:0,deliv:0,loaded:0,dead:0,rev:0};
-  list.forEach(function(x){var d=x.dr;t.n+=x.n;t.deliv+=x.deliv;t.loaded+=x.loaded;t.dead+=x.dead;t.rev+=x.rev;
-    rows.push([d.name||'',d.carrier||'',d.mc||'',d.phone||'',d.email||'',d.salesAgentId?nm(getEmp(d.salesAgentId)):'',x.n,x.deliv,x.loaded,x.dead,x.loaded+x.dead,r2(x.rev).toFixed(2)]);});
-  rows.push(['Total','','','','','',t.n,t.deliv,t.loaded,t.dead,t.loaded+t.dead,r2(t.rev).toFixed(2)]);
+  var rpmN=function(rev,mi){return mi>0?(rev/mi).toFixed(2):'';};
+  list.forEach(function(x){var d=x.dr;t.n+=x.n;t.deliv+=x.deliv;t.loaded+=x.loaded;t.dead+=x.dead;t.rev+=x.revAll;
+    rows.push([d.name||'',d.carrier||'',d.mc||'',d.phone||'',d.email||'',d.salesAgentId?nm(getEmp(d.salesAgentId)):'',x.n,x.deliv,x.loaded,x.dead,x.loaded+x.dead,r2(x.revAll).toFixed(2),rpmN(x.revAll,x.loaded+x.dead)]);});
+  rows.push(['Total','','','','','',t.n,t.deliv,t.loaded,t.dead,t.loaded+t.dead,r2(t.rev).toFixed(2),rpmN(t.rev,t.loaded+t.dead)]);
   csvDownload('Driver overview - '+r.label,rows);
   toast('Table downloaded');
 }
@@ -4187,8 +4188,10 @@ function driverStats(dr,r){
   var done=db.loads.filter(function(l){return l.driverId===dr.id&&isDone(l)&&inRange(loadDay(l),r);});
   return {dr:dr,act:act,done:done,n:act.length,deliv:done.length,
     loaded:act.reduce(function(a,l){return a+l.miles;},0),dead:act.reduce(function(a,l){return a+(l.deadhead||0);},0),
-    rev:sumBy(done,function(l){return l.rate;}),fees:sumBy(done,loadFee)};
+    rev:sumBy(done,function(l){return l.rate;}),revAll:sumBy(act,function(l){return l.rate;}),fees:sumBy(done,loadFee)};
 }
+/* revenue per mile: load revenue of every uploaded load ÷ total miles (loaded + deadhead) */
+function rpmOf(rev,miles){return miles>0?'$'+(rev/miles).toFixed(2):'—';}
 function drvRange(){
   if(ui.drvPeriod==='Custom Range'){
     if(!ui.drvFrom||!ui.drvTo){var w=weekRange(ui.drvDate||TODAY);ui.drvFrom=w.start;ui.drvTo=w.end;}
@@ -4209,29 +4212,30 @@ function pDriverOv(){
   var dq=String(ui.dovQ||'').trim().toLowerCase();
   var shown=dq?drvs.filter(function(d){return dovMatch(d,dq);}):drvs;
   var list=shown.map(function(d){return driverStats(d,r);}).sort(function(a,b){return b.fees-a.fees||b.n-a.n;});
-  var t={n:0,deliv:0,loaded:0,dead:0,rev:0,fees:0};
+  var t={n:0,deliv:0,loaded:0,dead:0,rev:0,revAll:0,fees:0};
   var rows=list.map(function(s){
-    t.n+=s.n;t.deliv+=s.deliv;t.loaded+=s.loaded;t.dead+=s.dead;t.rev+=s.rev;t.fees+=s.fees;
+    t.n+=s.n;t.deliv+=s.deliv;t.loaded+=s.loaded;t.dead+=s.dead;t.rev+=s.rev;t.revAll+=s.revAll;t.fees+=s.fees;
     var d=s.dr;
     return '<tr class="rowlink'+(s.n&&!isDead(d)?'':' quiet')+'" data-action="driver-row" data-id="'+d.id+'" title="Click for full driver details"><td><div class="stack"><b>'+esc(d.name)+'</b><span class="muted small">'+esc(d.carrier)+'</span><span>'+stPill(drvStatus(d))+'</span>'+activeNote(d)+'</div></td>'+
       (mine?'':'<td>'+esc(d.dispatcherId?nm(getEmp(d.dispatcherId)):'—')+'</td>')+
       '<td>'+(d.salesAgentId?esc(nm(getEmp(d.salesAgentId))):'<span class="muted">—</span>')+'</td>'+
       '<td class="num">'+s.n+'</td><td class="num">'+s.deliv+'</td><td class="num">'+NUM.format(s.loaded)+'</td><td class="num">'+NUM.format(s.dead)+'</td><td class="num"><b>'+NUM.format(s.loaded+s.dead)+'</b></td>'+
-      '<td class="num">'+money(s.rev)+'</td><td class="num">'+money(s.fees)+'</td>'+
+      '<td class="num">'+money(s.revAll)+'</td><td class="num">'+rpmOf(s.revAll,s.loaded+s.dead)+'</td><td class="num">'+money(s.fees)+'</td>'+
       '<td><div class="rowact"><button class="btn sm" type="button" data-action="driver-info" data-id="'+d.id+'">Details</button><button class="btn sm" type="button" data-action="driver-detail" data-id="'+d.id+'">Loads</button><button class="btn sm primary" type="button" data-action="dov-report" data-id="'+d.id+'">Report</button>'+chatBtn(d.id)+docsBtn(d.id)+'</div></td></tr>';}).join('');
   var active=list.filter(function(s){return s.n>0;}).length;
   return head('Driver overview',r.label+(mine&&me?' · '+me.name:''),controls)+
   '<div class="stats">'+
     statTile('Active drivers',String(active),'of '+drvs.length+(mine?' assigned to you':'')+' with a load in this '+(r.p==='Custom'?'period':r.p.toLowerCase()))+
     statTile('Loads',String(t.n),plural(t.deliv,'load')+' delivered')+
-    statTile('Dispatch fees',money(r2(t.fees)),'on '+money(r2(t.rev))+' load revenue')+
+    statTile('Load revenue',money(r2(t.revAll)),'RPM '+rpmOf(t.revAll,t.loaded+t.dead)+' on '+NUM.format(t.loaded+t.dead)+' total miles')+
+    statTile('Dispatch fees',money(r2(t.fees)),'on '+money(r2(t.rev))+' delivered load revenue')+
   '</div>'+
-  '<section class="panel"><header><div><h2>'+(mine?'My drivers':'Each driver')+'</h2><div class="muted small">'+(mine?'Drivers assigned to you as their dispatcher. ':'')+'Every load counts in the period of its delivery date. Revenue and fees count those loads once they are delivered.</div></div>'+
+  '<section class="panel"><header><div><h2>'+(mine?'My drivers':'Each driver')+'</h2><div class="muted small">'+(mine?'Drivers assigned to you as their dispatcher. ':'')+'Every load counts in the period of its delivery date. Load revenue and RPM count every uploaded load (booked, in transit or delivered); dispatch fees count loads once they are delivered.</div></div>'+
       '<button class="btn sm" type="button" data-action="dov-export"'+(list.length?'':' disabled')+'>Export table (Excel)</button></header>'+
     '<div class="toolbar"><input id="dovSearch" class="searchbox" type="search" placeholder="Search driver, company, MC, phone or sales agent" value="'+esc(ui.dovQ||'')+'" aria-label="Search drivers"><button class="btn sm" type="button" data-action="dov-clear"'+(dq?'':' hidden')+'>Clear</button>'+(dq?'<span class="muted small">'+plural(list.length,'driver')+' found</span>':'')+'</div>'+
     (dq&&!rows?'<div class="empty">No driver matches "'+esc(ui.dovQ)+'".</div>':'')+
-    (rows?'<div class="tablewrap"><table class="tight" style="min-width:'+(mine?880:960)+'px"><thead><tr><th>Driver</th>'+(mine?'':'<th>Dispatcher</th>')+'<th>Sales agent</th><th class="num">Loads</th><th class="num">Delivered</th><th class="num">Loaded miles</th><th class="num">Deadhead miles</th><th class="num">Total miles</th><th class="num">Load revenue</th><th class="num">Dispatch fees</th><th></th></tr></thead><tbody>'+rows+
-    '<tr class="total"><td>Total</td>'+(mine?'':'<td></td>')+'<td></td><td class="num">'+t.n+'</td><td class="num">'+t.deliv+'</td><td class="num">'+NUM.format(t.loaded)+'</td><td class="num">'+NUM.format(t.dead)+'</td><td class="num">'+NUM.format(t.loaded+t.dead)+'</td><td class="num">'+money(r2(t.rev))+'</td><td class="num">'+money(r2(t.fees))+'</td><td></td></tr></tbody></table></div>':dq?'':'<div class="empty">'+(mine?'No drivers are assigned to you yet. A driver appears here once you are chosen as their dispatcher on the Drivers page.':'No drivers yet. Add drivers on the Drivers page.')+'</div>')+'</section>';
+    (rows?'<div class="tablewrap"><table class="tight" style="min-width:'+(mine?940:1020)+'px"><thead><tr><th>Driver</th>'+(mine?'':'<th>Dispatcher</th>')+'<th>Sales agent</th><th class="num">Loads</th><th class="num">Delivered</th><th class="num">Loaded miles</th><th class="num">Deadhead miles</th><th class="num">Total miles</th><th class="num">Load revenue</th><th class="num">RPM</th><th class="num">Dispatch fees</th><th></th></tr></thead><tbody>'+rows+
+    '<tr class="total"><td>Total</td>'+(mine?'':'<td></td>')+'<td></td><td class="num">'+t.n+'</td><td class="num">'+t.deliv+'</td><td class="num">'+NUM.format(t.loaded)+'</td><td class="num">'+NUM.format(t.dead)+'</td><td class="num">'+NUM.format(t.loaded+t.dead)+'</td><td class="num">'+money(r2(t.revAll))+'</td><td class="num">'+rpmOf(t.revAll,t.loaded+t.dead)+'</td><td class="num">'+money(r2(t.fees))+'</td><td></td></tr></tbody></table></div>':dq?'':'<div class="empty">'+(mine?'No drivers are assigned to you yet. A driver appears here once you are chosen as their dispatcher on the Drivers page.':'No drivers yet. Add drivers on the Drivers page.')+'</div>')+'</section>';
 }
 function driverDetail(id){
   var d=getDrv(id);if(!d)return;
