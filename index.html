@@ -494,7 +494,7 @@ mark.mfill{background:transparent;color:inherit;border-bottom:2px dotted var(--a
 .dptools input[type=search]{flex:0 1 260px}
 .mpaybtn{display:inline-block;background:#0c1f3b;color:#fff;font:700 15px Georgia,'Times New Roman',serif;letter-spacing:1px;padding:10px 24px;border-radius:8px;border-bottom:4px solid #f28c28;margin:4px 0}
 .mpaybtn i{font-style:normal;color:#f28c28}
-.doc .paybox{display:flex;gap:14px;align-items:center;border:2px solid #f28c28;border-radius:12px;padding:12px 14px;background:rgba(242,140,40,.06)}
+.doc .paybox{break-inside:avoid;page-break-inside:avoid;display:flex;gap:14px;align-items:center;border:2px solid #f28c28;border-radius:12px;padding:12px 14px;background:rgba(242,140,40,.06)}
 .doc .qrbox{flex:none;width:96px;height:96px;display:grid;place-items:center;background:#fff;border-radius:6px}
 .doc .qrbox img{width:96px;height:96px;image-rendering:pixelated}
 .doc .paytxt{display:grid;gap:3px;min-width:0;font-size:.86rem}
@@ -539,6 +539,7 @@ td .stack{display:grid;gap:1px}
 .pill{display:inline-block;padding:.12rem .55rem;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
 .p-booked{background:var(--neutral-soft);color:var(--muted)}
 .p-transit{background:var(--info-soft);color:var(--info)}
+.p-cancel{background:var(--bad-soft,#fde8e8);color:var(--bad,#b42318)}
 .p-delivered{background:var(--warn-soft);color:var(--warn)}
 .p-invoiced,.p-sent{background:var(--info-soft);color:var(--info)}
 .p-paid,.p-issued{background:var(--accent-soft);color:var(--accent)}
@@ -3697,7 +3698,7 @@ function can(a){
 
 /* ---------- small view helpers ---------- */
 function pill(status){
-  var c={'Booked':'p-booked','In transit':'p-transit','Delivered':'p-delivered','Invoiced':'p-invoiced','Paid':'p-paid','Sent':'p-sent','Overdue':'p-overdue','Issued':'p-issued'}[status]||'p-booked';
+  var c={'Booked':'p-booked','In transit':'p-transit','Cancelled':'p-cancel','Delivered':'p-delivered','Invoiced':'p-invoiced','Paid':'p-paid','Sent':'p-sent','Overdue':'p-overdue','Issued':'p-issued'}[status]||'p-booked';
   return '<span class="pill '+c+'">'+esc(status==='Sent'?'Pending':status)+'</span>';
 }
 function field(label,name,val,o){
@@ -3984,6 +3985,10 @@ function inWeek(s,w){return !!s&&s>=w.start&&s<=w.end;}
 function fmtShort(s){var p=parts(s);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric'});}
 function weekLabel(w){return fmtShort(w.start)+' to '+fmtShort(w.end)+', '+w.end.slice(0,4);}
 function isDone(l){return l.status==='Delivered'||l.status==='Invoiced'||l.status==='Paid';}
+/* a cancelled load stays in the list (so the dispatcher can see it) but counts nowhere: no miles, revenue, fees,
+   invoices or reports. It is deleted automatically when that driver's weekly invoice is emailed. */
+function isCx(l){return !!l&&l.status==='Cancelled';}
+function liveLoads(){return db.loads.filter(function(l){return !isCx(l);});}
 /* a load belongs to the week / month (or period) of the day the dispatcher marked it delivered
    (older loads with no such day use their delivery date) */
 function loadDay(l){return String((l&&(l.deliveredOn||l.delivery||l.pickup))||'');}
@@ -4010,7 +4015,7 @@ function pOverview(){return session.role==='dispatcher'?pOverviewDispatcher():pO
 /* the team leader's Overview: the same view the admin has, for the team (their dispatchers, drivers, loads and invoices) */
 function pOverviewLeader(){
   var t=myTeam(),r=ovRange(),mem=teamIds(t);
-  var tl=db.loads.filter(function(l){return mem.indexOf(l.dispatcherId)>-1;});
+  var tl=liveLoads().filter(function(l){return mem.indexOf(l.dispatcherId)>-1;});
   var tdrv=db.drivers.filter(function(d){return d.teamId===t.id;}),tdIds={};tdrv.forEach(function(d){tdIds[d.id]=1;});
   var tinv=db.invoices.filter(function(i){return tdIds[i.driverId]||(i.loadIds||[]).some(function(id){var l=getLoad(id);return l&&mem.indexOf(l.dispatcherId)>-1;});});
   var loads=tl.filter(function(l){return inRange(loadDay(l),r);});
@@ -4033,7 +4038,7 @@ function pOverviewLeader(){
   var rankPanel='<section class="panel"><header><div><h2>Top dispatchers · '+esc(t.name)+'</h2><div class="muted small">Gross = the dispatcher\'s dispatch fees on loads delivered in '+esc(r.label)+'.</div></div></header>'+
     '<div class="tablewrap"><table><thead><tr><th>#</th><th>Dispatcher</th><th class="num">Booked today</th><th class="num">Loads</th><th class="num">Dispatch gross</th></tr></thead><tbody>'+rank.map(function(x,i){
       return '<tr><td>'+(i+1)+'</td><td><b>'+esc(nm(getEmp(x.id)))+'</b>'+(x.id===t.leaderId?' <span class="pill p-good">Leader</span>':'')+(x.id===session.empId?' <span class="muted small">(you)</span>':'')+'</td><td class="num">'+tl.filter(function(l){return l.dispatcherId===x.id&&bookedOn(l)===coToday();}).length+'</td><td class="num">'+x.n+'</td><td class="num">'+money(x.gross)+'</td></tr>';}).join('')+'</tbody></table></div></section>';
-  var cur=inRange(TODAY,r),mine=db.loads.filter(function(l){return l.dispatcherId===session.empId;});
+  var cur=inRange(TODAY,r),mine=liveLoads().filter(function(l){return l.dispatcherId===session.empId;});
   var wk=mine.filter(function(l){return (cur&&l.status==='In transit')||inRange(l.pickup,r)||inRange(l.delivery,r);}).sort(function(a,b){return String(a.pickup).localeCompare(String(b.pickup));});
   return head('Overview',r.label+' · '+t.name+(me?' · '+me.name+' (team leader)':''),ovBar())+
   '<div class="stats">'+
@@ -4054,7 +4059,7 @@ function pOverviewLeader(){
 function pOverviewDispatcher(){
   if(amLeader())return pOverviewLeader();
   var r=ovRange(),me=getEmp(session.empId),cur=inRange(TODAY,r);
-  var mine=db.loads.filter(function(l){return l.dispatcherId===session.empId;});
+  var mine=liveLoads().filter(function(l){return l.dispatcherId===session.empId;});
   var wk=mine.filter(function(l){return (cur&&l.status==='In transit')||inRange(l.pickup,r)||inRange(l.delivery,r);})
     .sort(function(a,b){return String(a.pickup).localeCompare(String(b.pickup));});
   var left=wk.filter(function(l){return l.status==='Booked'||l.status==='In transit';});
@@ -4339,7 +4344,7 @@ function rangeOf(p,date,month){
   return {p:p,start:mFrom(month),end:mTo(month),label:dmLabel(month)};
 }
 function driverStats(dr,r){
-  var act=db.loads.filter(function(l){return l.driverId===dr.id&&inRange(loadDay(l),r);});
+  var act=liveLoads().filter(function(l){return l.driverId===dr.id&&inRange(loadDay(l),r);});
   var done=db.loads.filter(function(l){return l.driverId===dr.id&&isDone(l)&&inRange(loadDay(l),r);});
   return {dr:dr,act:act,done:done,n:act.length,deliv:done.length,
     loaded:act.reduce(function(a,l){return a+l.miles;},0),dead:act.reduce(function(a,l){return a+(l.deadhead||0);},0),
@@ -4518,7 +4523,7 @@ function docPdf(doc,name,out){
       image:{type:'jpeg',quality:out==='b64'?0.9:0.96},
       html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0},
       jsPDF:{unit:'mm',format:'a4',orientation:parseInt(wrap.style.width,10)>900?'landscape':'portrait'},
-      pagebreak:{mode:['css','legacy'],before:'.pb',avoid:['tr','.totals','.foot']}
+      pagebreak:{mode:['css','legacy'],before:'.pb',avoid:['tr','.totals','.foot','.paybox']}
     }).from(wrap.firstChild);
     return out==='b64'?w2.outputPdf('datauristring').then(function(u){res=String(u).split(',')[1]||'';}):w2.save();
   }).then(function(){return res;},function(e){throw e;}).finally(function(){
@@ -4751,7 +4756,7 @@ function pMonthlyReport(){
 }
 function pOverviewAdmin(asReport){
   var r=ovRange();
-  var loads=db.loads.filter(function(l){return inRange(loadDay(l),r);});
+  var loads=liveLoads().filter(function(l){return inRange(loadDay(l),r);});
   var sales=db.loads.filter(function(l){return isDone(l)&&inRange(loadDay(l),r);});
   var sent=db.invoices.filter(function(i){return inRange(invDay(i),r);});
   /* an invoice stays in the week and month it was issued in, whenever the driver pays it */
@@ -4760,7 +4765,7 @@ function pOverviewAdmin(asReport){
   var pendAll=db.invoices.filter(function(i){return i.status==='Sent';});
   var overdue=pendAll.filter(function(i){return i.due<TODAY;}).length;
   var act={};
-  db.loads.forEach(function(l){if(inRange(l.pickup,r)||inRange(l.delivery,r))act[l.driverId]=1;});
+  liveLoads().forEach(function(l){if(inRange(l.pickup,r)||inRange(l.delivery,r))act[l.driverId]=1;});
   var activeN=Object.keys(act).filter(function(id){return getDrv(id);}).length;
   var topD=topGrossDispatcher(sales);
   var topS=topSalesAgent(r);
@@ -4843,7 +4848,7 @@ function expenseForm(e){
 }
 
 /* ---------- loads ---------- */
-var STATUSES=['All','Booked','In transit','Delivered','Invoiced','Paid'];
+var STATUSES=['All','Booked','In transit','Delivered','Invoiced','Paid','Cancelled'];
 /* a team leader sees their team's loads on the Loads page (their own stay editable; the others are view only) */
 function tlLoadMembers(){var t=amLeader()?myTeam():null;return t?teamIds(t):null;}
 function myLoadRow(l){return session.role!=='dispatcher'||l.dispatcherId===session.empId;}
@@ -5039,7 +5044,7 @@ function loadForm(l){
   if(!db.drivers.length){
     openModal(sheetHead('Add load')+'<p>Add at least one driver first, so the load knows who hauls it.</p>');return;
   }
-  var stOpts=locked?[l.status]:['Booked','In transit','Delivered'];
+  var stOpts=locked?[l.status]:['Booked','In transit','Delivered','Cancelled'];
   var ag=l.agentId?agentsOf(getCust(l.customerId)||{}).find(function(a){return a.id===l.agentId;}):null;ag=ag||{};
   openModal(sheetHead(isNew?'Add load':(locked?'Load '+l.ref:'Edit load '+l.ref))+
   '<form class="form" data-form="load"><input type="hidden" name="id" value="'+esc(l.id||'')+'">'+
@@ -5081,7 +5086,7 @@ function pDrivers(){
   var mst=function(d){return stOf[d.id]||(stOf[d.id]=driverStats(d,dmr));};
   var rows=db.drivers.filter(function(d){return !isDead(d);}).filter(function(d){return !dq||String(d.name).toLowerCase().indexOf(dq)>-1||String(d.carrier||'').toLowerCase().indexOf(dq)>-1||String(d.mc||'').toLowerCase().indexOf(dq)>-1;}).filter(function(d){
     return dtab==='All'||(dtab==='Awaiting dispatcher'?awaitingDisp(d):drvStatus(d)===dtab);}).filter(function(d){return !dym||mst(d).n>0;}).sort(function(a,b){return (dym?mst(b).rev-mst(a).rev||mst(b).n-mst(a).n:0)||(awaitingDisp(b)?1:0)-(awaitingDisp(a)?1:0)||(isDead(a)?1:0)-(isDead(b)?1:0);}).map(function(d){
-    var ls=db.loads.filter(function(l){return l.driverId===d.id;});
+    var ls=liveLoads().filter(function(l){return l.driverId===d.id;});
     var ready=ls.filter(function(l){return l.status==='Delivered';});
     var readyAmt=r2(ready.reduce(function(a,l){return a+loadFee(l);},0));
     return '<tr class="rowlink'+(isDead(d)?' quiet':'')+'" data-action="driver-row" data-id="'+d.id+'" title="Click for full driver details"><td><div class="stack"><b>'+esc(d.name)+'</b><span class="muted small">'+esc(d.carrier)+'</span>'+(d.addedByRole==='sales'&&d.addedAt?'<span class="muted small">Added '+fmtD(dayOf(d.addedAt))+' by '+esc(d.addedBy||nm(getEmp(d.salesAgentId)))+'</span>':'')+'</div></td>'+
@@ -5105,7 +5110,7 @@ function pDrivers(){
 }
 /* Drivers page with a month chosen: how many drivers ran loads and what they earned */
 function drvMonthSum(ym,r,dtab,dq){
-  var ls=db.loads.filter(function(l){var d=getDrv(l.driverId);return inRange(loadDay(l),r)&&(!d||!isDead(d));});
+  var ls=liveLoads().filter(function(l){var d=getDrv(l.driverId);return inRange(loadDay(l),r)&&(!d||!isDead(d));});
   var dn=ls.filter(isDone),drs={};ls.forEach(function(l){drs[l.driverId]=1;});
   return '<div class="stats" style="border:0;border-radius:0;border-bottom:1px solid var(--line);border-top:1px solid var(--line)">'+
     statTile('Drivers',String(Object.keys(drs).length),'ran a load in '+dmLabel(ym))+
@@ -5160,7 +5165,7 @@ function loadTruckTag(l){var x=loadTruckTxt(l);return x?'<div class="muted small
 function truckLabel(t){if(!t)return '';return [t.type||'Truck',t.len?t.len+' ft':'',t.unit?'#'+t.unit:''].filter(Boolean).join(' · ');}
 function pctTxt(v){var n=Number(v);return isFinite(n)&&String(v).trim()!==''?(Math.round(n*100)/100)+'%':'—';}
 function loadPct(l,d){d=d||getDrv(l.driverId);if(!d)return 0;var t=l.truckId?getTruck(d,l.truckId):null;return Number(t&&t.feePct!=null&&t.feePct!==''?t.feePct:d.feePct)||0;}
-function weekLoads(d,day){var w=weekRange(day);return db.loads.filter(function(x){var k=loadDay(x);return x.driverId===d.id&&k>=w.start&&k<=w.end;});}
+function weekLoads(d,day){var w=weekRange(day);return liveLoads().filter(function(x){var k=loadDay(x);return x.driverId===d.id&&k>=w.start&&k<=w.end;});}
 function flatShare(l,d){
   var inv=l.invoiceId?getInv(l.invoiceId):null;
   if(inv&&inv.fees&&inv.fees[l.id]!=null)return Number(inv.fees[l.id])||0;
@@ -5289,7 +5294,7 @@ function brokerPayDays(c){
 function payDaysTxt(pd){if(!pd)return '—';var a=Math.round(pd.avg*10)/10;return (a===1?'1 day':a+' days');}
 function canDelBNote(n){return session.role==='admin'||session.role==='accountant'||(n.byId&&n.byId===session.uid);}
 /* ---------- broker panel ---------- */
-function brokerLoads(c){return db.loads.filter(function(l){return l.customerId===c.id;});}
+function brokerLoads(c){return liveLoads().filter(function(l){return l.customerId===c.id;});}
 /* the agent shown in the Brokers table: the one with the latest load, otherwise the one added last */
 function recentAgent(c){
   var ags=agentsOf(c);if(!ags.length)return null;
@@ -6310,7 +6315,7 @@ function todayPanel(scope){
   var fin=isFinance()||!!scope,c=fin?prCur('bk'):{from:coToday(),to:coToday()},multi=c.from!==c.to,isToday=!fin||prChip('bk')==='Today';
   var disp=fin?(ui.bkDisp||''):'',dlist=scope?scope.disps:staff('Dispatcher');
   if(disp&&(!getEmp(disp)||!dlist.some(function(e){return e.id===disp;})))disp='';
-  var ls=(scope?scope.loads:db.loads).filter(function(l){var b=bookedOn(l);return !!b&&b>=c.from&&b<=c.to&&(!disp||l.dispatcherId===disp);})
+  var ls=(scope?scope.loads:db.loads).filter(function(l){if(isCx(l))return false;var b=bookedOn(l);return !!b&&b>=c.from&&b<=c.to&&(!disp||l.dispatcherId===disp);})
     .sort(function(a,b){return String(b.bookedAt).localeCompare(String(a.bookedAt));});
   var body=ls.length?'<div class="tablewrap"><table style="min-width:'+(multi?1080:960)+'px"><thead><tr><th>Load number</th>'+(multi?'<th>Booked</th>':'')+'<th>Driver</th><th>Dispatcher</th><th>Pickup location</th><th>Drop-off location</th><th>Status</th><th class="num">Load rate</th><th class="num">Total dispatch fee</th></tr></thead><tbody>'+
     ls.map(function(l){return '<tr class="rowlink" data-action="load-detail" data-id="'+l.id+'"><td><span class="mono">'+esc(l.ref)+'</span></td>'+(multi?'<td class="small" style="white-space:nowrap">'+esc(fmtD(bookedOn(l)))+'<div class="muted">'+esc(bookedClock(l))+'</div></td>':'')+'<td>'+esc(nm(getDrv(l.driverId)))+loadTruckTag(l)+'</td><td>'+esc(nm(getEmp(l.dispatcherId)))+'</td><td>'+esc(l.origin)+'</td><td>'+esc(l.dest)+'</td><td>'+pill(l.status)+'</td><td class="num">'+money(l.rate)+'</td><td class="num">'+money(loadFee(l))+'</td></tr>';}).join('')+
@@ -6403,7 +6408,7 @@ function drAllRate(list){return sumBy(list,function(l){return Number(l.rate)||0;
 function drAllFull(list){return sumBy(list,loadFee);}
 function drPaid(list){return sumBy(list.filter(drCounts),netFee);}
 function drLoads(dispId){
-  return db.loads.filter(function(l){
+  return liveLoads().filter(function(l){
     if(l.dispatcherId!==dispId)return false;
     if(!ui.drFrom&&!ui.drTo)return true;
     var b=drDay(l);if(!b)return false;
@@ -6424,7 +6429,7 @@ function scrollToLast(){setTimeout(function(){var ps=document.querySelectorAll('
 function dispDetail(id){
   var e=getEmp(id);if(!e)return;
   var ls=drLoads(e.id),cnt=ls.filter(drCounts),g=drGross(ls),fu=drFull(ls),pa=drPaid(ls),lr=drAllRate(ls),fuA=drAllFull(ls);
-  var all=db.loads.filter(function(l){return l.dispatcherId===e.id;}).length,tm=teamOf(e.id);
+  var all=liveLoads().filter(function(l){return l.dispatcherId===e.id;}).length,tm=teamOf(e.id);
   var st={paid:[0,0],due:[0,0],open:[0,0],wait:[0,0]};
   ls.forEach(function(l){var c=drCom(l),k=c.st==='paid'||c.st==='due'||c.st==='open'?c.st:'wait';st[k][0]++;st[k][1]+=Number(drFeeOf(l))||0;});
   var by={};ls.forEach(function(l){(by[l.driverId]=by[l.driverId]||[]).push(l);});
@@ -6567,6 +6572,18 @@ function fnErr(r){
 }
 function fnErrText(err,what){var t=err.error==='not_deployed'?'Email sending is not set up yet: the "zulu-send-invoice" function is not in Supabase.':(err.error||what);supReport('email_failed',String(what||'Email').replace(/\.$/,'')+': '+t,err.detail?String(err.detail):'');return t;}
 function invPdfB64(inv){var tmp=document.createElement('div');tmp.innerHTML=invoiceDoc(inv);return docPdf(tmp.firstChild,'Invoice '+inv.no,'b64').catch(function(){return '';});}
+/* after a weekly invoice is emailed: delete that driver's cancelled loads of the invoice's week(s).
+   (Deleted loads are kept in the deleted-records copy and can be restored.) */
+function purgeCancelled(inv){
+  if(!inv||!isOffice())return 0;
+  var wks=[];(inv.loadIds||[]).forEach(function(id){var l=getLoad(id);var d=l&&loadDay(l);if(okDate(d))wks.push(weekRange(d));});
+  if(!wks.length&&okDate(inv.issued))wks.push(weekRange(inv.issued));
+  var gone=db.loads.filter(function(l){if(!isCx(l)||l.driverId!==inv.driverId)return false;var d=loadDay(l);return wks.some(function(w){return d>=w.start&&d<=w.end;});});
+  if(!gone.length)return 0;
+  var ids=gone.map(function(l){return l.id;});
+  db.loads=db.loads.filter(function(l){return ids.indexOf(l.id)<0;});persist();
+  return gone.length;
+}
 function invSendGo(btn){
   var id=btn.dataset.id,inv=getInv(id);if(!inv)return;
   var resend=btn.dataset.resend==='1',t=invMailTpl();
@@ -6580,7 +6597,8 @@ function invSendGo(btn){
     return fnErr(r).then(function(err){
       if(!err){
         (invMails[id]=invMails[id]||[]).unshift({invoice_id:id,to_email:r.data&&r.data.to,sent_at:(r.data&&r.data.at)||new Date().toISOString(),sent_by_name:session.name||session.email});
-        toast('Emailed '+inv.no+' to '+((r.data&&r.data.to)||'the driver')+(r.data&&r.data.cc&&r.data.cc.length?' (CC '+r.data.cc.join(', ')+')':''));
+        var cxN=purgeCancelled(inv);
+        toast('Emailed '+inv.no+' to '+((r.data&&r.data.to)||'the driver')+(r.data&&r.data.cc&&r.data.cc.length?' (CC '+r.data.cc.join(', ')+')':'')+(cxN?' · '+plural(cxN,'cancelled load')+' of that week deleted':''));
         render();invoiceDetail(id);setTimeout(function(){loadInvMails(true);},1500);return;
       }
       if(err.code==='already_sent'){if(err.last){err.last.invoice_id=id;(invMails[id]=invMails[id]||[]).unshift(err.last);}invSendPreview(id);return;}
@@ -6801,7 +6819,7 @@ function pDispReports(){
   var filtered=!!(ui.drFrom||ui.drTo);
   var tot={all:0,n:0,dn:0,fees:0,drv:{}};
   var rows=disp.map(function(e){
-    var all=db.loads.filter(function(l){return l.dispatcherId===e.id;}),inP=drLoads(e.id),drv={},dn=inP.filter(drCounts).length,g=drGross(inP),fu=drFull(inP),pa=drPaid(inP),lr=drAllRate(inP),fuA=drAllFull(inP);
+    var all=liveLoads().filter(function(l){return l.dispatcherId===e.id;}),inP=drLoads(e.id),drv={},dn=inP.filter(drCounts).length,g=drGross(inP),fu=drFull(inP),pa=drPaid(inP),lr=drAllRate(inP),fuA=drAllFull(inP);
     inP.forEach(function(l){drv[l.driverId]=1;tot.drv[l.driverId]=1;});
     tot.all+=all.length;tot.n+=inP.length;tot.dn+=dn;tot.fees+=g;tot.full=(tot.full||0)+fu;tot.fullA=(tot.fullA||0)+fuA;tot.paid=(tot.paid||0)+pa;tot.rate=(tot.rate||0)+lr;
     return '<tr class="rowlink" data-action="disp-row" data-id="'+e.id+'" title="Click for dispatcher details"><td><b>'+esc(e.name)+'</b></td><td class="num">'+all.length+'</td><td class="num"><b>'+inP.length+'</b></td><td class="num">'+dn+'</td><td class="num">'+Object.keys(drv).length+'</td><td class="num">'+money(r2(lr))+'</td><td class="num">'+money(r2(fuA))+'</td><td class="num">'+drDisc(r2(pa-fu))+'</td><td class="num">'+money(pa)+'</td><td class="num"><b>'+money(g)+'</b></td>'+
@@ -6861,7 +6879,7 @@ function pwMsg(t,ok){var el=$('pwMsg');if(el){el.textContent=t;el.className='ful
 function teamSection(kind,plural,blurb){
   var list=staff(kind);
   var rows=list.map(function(e){
-    var n=kind==='Sales agent'?db.drivers.filter(function(x){return x.salesAgentId===e.id;}).length:db.loads.filter(function(l){return l.dispatcherId===e.id;}).length;
+    var n=kind==='Sales agent'?db.drivers.filter(function(x){return x.salesAgentId===e.id;}).length:liveLoads().filter(function(l){return l.dispatcherId===e.id;}).length;
     return '<tr class="rowlink" data-action="emp-row" data-id="'+e.id+'" title="Click for details"><td><b>'+esc(e.name)+'</b>'+(e.phone?'<div class="muted small">'+esc(e.phone)+'</div>':'')+(profiles.some(function(p){return p.emp_id===e.id;})?'':'<div class="small" style="color:var(--warn)">No login yet</div>')+'</td><td class="num">'+n+'</td>'+(kind==='Dispatcher'?'':'<td class="num">'+rs(e.base)+'</td>')+'<td class="num">'+(e.commissionPct==null||e.commissionPct===''||isNaN(Number(e.commissionPct))?'<span class="pill p-overdue">Not set</span>':Number(e.commissionPct)+'%')+'</td>'+
       '<td><div class="rowact"><button class="btn sm" type="button" data-action="edit-emp" data-id="'+e.id+'">Edit</button><button class="btn sm danger" type="button" data-action="delete-emp" data-id="'+e.id+'">Delete</button></div></td></tr>';}).join('');
   return '<section class="panel"><header><div><h2>'+plural+'</h2><div class="muted small">'+blurb+'</div></div><button class="btn primary sm" type="button" data-action="new-emp" data-kind="'+kind+'">Add '+kind.toLowerCase()+'</button></header>'+
@@ -6873,7 +6891,7 @@ function empDetail(id){
   var disp=e.title==='Dispatcher',prof=profiles.find(function(p){return p.emp_id===e.id;}),tm=disp?teamOf(e.id):null,info=(db.empInfo||{})[e.id]||{};
   var drv=db.drivers.filter(function(d){return disp?d.dispatcherId===e.id:d.salesAgentId===e.id;}).sort(function(a,b){return DSTATUS.indexOf(drvStatus(a))-DSTATUS.indexOf(drvStatus(b))||String(a.name).localeCompare(String(b.name));});
   var ym=ymOfDate(coToday()),f=mFrom(ym),t=mTo(ym);
-  var loads=db.loads.filter(function(l){return l.dispatcherId===e.id;}),lm=loads.filter(function(l){var d=loadDay(l);return d>=f&&d<=t;});
+  var loads=liveLoads().filter(function(l){return l.dispatcherId===e.id;}),lm=loads.filter(function(l){var d=loadDay(l);return d>=f&&d<=t;});
   var pays=payRecords(function(p){return p.empId===e.id;}),last=pays[0];
   var cnt=function(st){return drv.filter(function(d){return drvStatus(d)===st;}).length;};
   var pct=e.commissionPct==null||e.commissionPct===''||isNaN(Number(e.commissionPct))?'<span class="pill p-overdue">Not set</span>':Number(e.commissionPct)+'%';
@@ -8520,7 +8538,7 @@ function teamOverviewPanel(r){
 }
 function officeTeamStats(t,r){
   var mem=teamIds(t),today=coToday();
-  var ls=db.loads.filter(function(l){return mem.indexOf(l.dispatcherId)>-1;});
+  var ls=liveLoads().filter(function(l){return mem.indexOf(l.dispatcherId)>-1;});
   var lp=ls.filter(function(l){var d=loadDay(l);return d>=r.from&&d<=r.to;});
   var per=mem.map(function(id){var x=lp.filter(function(l){return l.dispatcherId===id;});return {emp:id,name:nm(getEmp(id)),loads:x.length,gross:sumBy(x.filter(isDone),loadFee)};})
     .sort(function(a,b){return b.gross-a.gross||b.loads-a.loads||String(a.name).localeCompare(String(b.name));});
@@ -8541,7 +8559,7 @@ function pTeams(){
 }
 /* office: which team has the most gross (load rates of its dispatchers' loads) in the period */
 function topTeamTile(r){
-  var rows=teamsList().map(function(t){var mem=teamIds(t);var ls=db.loads.filter(function(l){return mem.indexOf(l.dispatcherId)>-1&&inRange(loadDay(l),{start:r.from,end:r.to});});
+  var rows=teamsList().map(function(t){var mem=teamIds(t);var ls=liveLoads().filter(function(l){return mem.indexOf(l.dispatcherId)>-1&&inRange(loadDay(l),{start:r.from,end:r.to});});
     return {t:t,n:ls.length,gross:sumBy(ls.filter(isDone),loadFee)};}).sort(function(a,b){return b.gross-a.gross||b.n-a.n;});
   var top=rows[0]&&rows[0].gross>0?rows[0]:null;
   var others=rows.slice(1).filter(function(x){return x.gross>0||x.n>0;}).map(function(x){return x.t.name+' '+money(x.gross);}).join(' · ');
