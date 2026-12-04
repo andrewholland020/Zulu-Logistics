@@ -368,7 +368,7 @@ main.wide{max-width:1400px}
 'use strict';
 var SB_URL='https://ppwhvoemfkuiwckudlhm.supabase.co',SB_KEY='sb_publishable_5sgHPnVLB8R6xtEyjCZggQ_hIZ88-DZ';
 var sb=null,st={o:null,tk:null,pays:null,us:null,err:'',busy:false,mfaFactor:'',email:'',hash:'',tab:'overview',proj:'all',tkF:'open',payM:'',payF:'',uF:'all',uO:'',uQ:'',tkSel:0,thr:null,tkQ:'',draft:{},fixChk:{},probOpen:false,shotUrl:null},T=null,T2=null;
-try{var t0=sessionStorage.getItem('zuluHqTab');if(/^(overview|messages|payments|users|alerts|settings)$/.test(t0||''))st.tab=t0;var p0=sessionStorage.getItem('zuluHqProj');if(/^[a-z0-9_-]{2,30}$/.test(p0||''))st.proj=p0;}catch(e){}
+try{var t0=sessionStorage.getItem('zuluHqTab');if(t0==='settings')t0='paymethod';if(/^(overview|customers|messages|payments|users|projects|alerts|paymethod|emailalerts)$/.test(t0||''))st.tab=t0;var p0=sessionStorage.getItem('zuluHqProj');if(/^[a-z0-9_-]{2,30}$/.test(p0||''))st.proj=p0;}catch(e){}
 /* a link from a Gmail: hq.html#ticket=<id> opens that message after signing in */
 try{var hm=/^#ticket=(\d+)$/.exec(location.hash||'');if(hm){st.hash=hm[1];st.tab='messages';history.replaceState(null,'',location.pathname);}}catch(e){}
 function $(id){return document.getElementById(id);}
@@ -538,8 +538,11 @@ var ICO={
   messages:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
   payments:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
   users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.9-3.3 3.4-5 6.5-5s5.6 1.7 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.3 3.6 5"/></svg>',
+  customers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6M9 10h.01M15 10h.01"/></svg>',
+  projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  paymethod:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
   alerts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
-  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>'
+  emailalerts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>'
 };
 /* red alerts of the last 24 hours (the number on the Alerts section) */
 var ALERT_BAD={portal_down:1,errors:1,auto_paused:1,notice_failed:1};
@@ -550,19 +553,21 @@ var MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-widt
 function themeBtn(){return isDark()?SUN+'Light mode':MOON+'Dark mode';}
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zuluHqTheme',t);}catch(e){}
   document.querySelectorAll('[data-act=theme]').forEach(function(b){b.innerHTML=themeBtn();b.setAttribute('aria-pressed',String(isDark()));});}
+/* sections that are not about one project: clicking a project there goes to Overview */
+var NOPROJ={messages:1,projects:1,paymethod:1,emailalerts:1};
 function viewApp(){
   var o=st.o;
   if(o&&st.proj!=='all'&&!projs().some(function(p){return p.id===st.proj;}))st.proj='all';
-  var secs=[['overview','Overview',''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['alerts','Alerts',newAlerts()?'<span class="cnt bad">'+newAlerts()+'</span>':''],['settings','Email settings','']];
+  var secs=[['overview','Overview',''],['customers','Customers',''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['alerts','Alerts',newAlerts()?'<span class="cnt bad">'+newAlerts()+'</span>':''],['paymethod','Payment method',''],['emailalerts','Email alerts','']];
   var side='<aside class="side"><div class="brand"><b>ZULU</b><span>HQ</span></div>'+
     '<nav class="navg" aria-label="Sections"><h4>Sections</h4>'+secs.map(function(t){return '<button type="button" data-act="tab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+ICO[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>'+
     (o&&projs().length?'<nav class="navg projects" aria-label="Projects"><h4>Projects</h4>'+[{id:'all',name:'All projects'}].concat(projs()).map(function(p){var h=p.id==='all'?null:projHealth(p);
-      return '<button type="button" data-act="proj" data-p="'+esc(p.id)+'"'+(st.proj===p.id&&st.tab!=='messages'&&st.tab!=='settings'?' aria-current="page"':'')+'>'+(h?'<span class="dot d-'+h.c+'" style="margin:0 4px 0 4px"></span>':'<span style="width:17px;text-align:center;opacity:.7">∗</span>')+esc(p.name)+'</button>';}).join('')+'</nav>':'')+
+      return '<button type="button" data-act="proj" data-p="'+esc(p.id)+'"'+(st.proj===p.id&&!NOPROJ[st.tab]?' aria-current="page"':'')+'>'+(h?'<span class="dot d-'+h.c+'" style="margin:0 4px 0 4px"></span>':'<span style="width:17px;text-align:center;opacity:.7">∗</span>')+esc(p.name)+'</button>';}).join('')+'</nav>':'')+
     '<div class="foot"><button type="button" class="thm" data-act="theme">'+themeBtn()+'</button><span class="who">'+esc(st.email||'')+'</span><div class="row"><button type="button" data-act="refresh">Refresh</button><button type="button" data-act="signout">Sign out</button></div></div>'+
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button></div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
-  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='alerts'?viewAlerts():st.tab==='settings'?viewSettings():viewOverview());
+  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='alerts'?viewAlerts():st.tab==='paymethod'?viewPayMethod():st.tab==='emailalerts'?viewEmailAlerts():st.tab==='customers'?viewCustomers():st.tab==='projects'?viewProjects():viewOverview());
   $('root').innerHTML='<div class="app'+(o&&st.tab==='messages'?' msgs':'')+'">'+side+'<div class="work"><main'+(o&&st.tab==='messages'?' class="wide"':'')+'>'+body+'</main></div></div>';
   if(o&&st.tab==='messages'){var tb=$('tbody');if(tb)tb.scrollTop=tb.scrollHeight;stick=true;loadShot();CM.hydrate($('thread'));watchThread();}
 }
@@ -608,6 +613,16 @@ function viewOverview(){
       kpi('Health',bad?bad+' need help':warn?warn+' to watch':'All good',bad?'red = not working or many problems':warn?'yellow = open problems or not used':'everything is working')+
     '</div>'+projTable+
     (newTk()&&(!P||P.kind==='portal')?'<div class="notice"><b>'+newTk()+(newTk()===1?' new message':' new messages')+' from offices.</b><button class="btn sm primary" type="button" data-act="tab" data-tab="messages">Open Messages</button></div>':'');
+  return h;
+}
+
+/* ---------- Customers section (the offices / customers table, was on Overview) ---------- */
+function viewCustomers(){
+  var o=st.o,P=st.proj==='all'?null:projOf(st.proj);
+  var offs=(o.offices||[]).filter(inProj);
+  var portalP=P&&P.kind==='portal';
+  var h='<div class="head"><div><h1>'+(portalP?'Offices':'Customers')+'</h1><div class="sub">'+esc(P?P.name:'All projects')+' · '+offs.length+' '+(portalP?(offs.length===1?'office':'offices'):(offs.length===1?'customer':'customers'))+'</div></div>'+
+    '<div class="acts"><button class="btn orange" type="button" data-act="office-new">+ Add '+(portalP?'office':'customer')+'</button></div></div>';
   /* customers */
   var showP=!P;
   var rows=offs.map(function(x){
@@ -626,6 +641,23 @@ function viewOverview(){
   return h;
 }
 
+/* ---------- Manage projects section: the products you sell, + Add project (migration 2026-12i) ---------- */
+function viewProjects(){
+  var o=st.o;
+  var rows=projs().map(function(p){var hh=projHealth(p),cs=(o.offices||[]).filter(function(c){return c.project_id===p.id&&sold(c)&&live(c);});
+    return '<tr><td data-l="Project"><b>'+esc(p.name)+'</b>'+(p.notes?'<div class="muted" style="font-size:12px">'+esc(p.notes)+'</div>':'')+'</td>'+
+      '<td data-l="Type">'+esc(KIND_L[p.kind]||p.kind)+'</td>'+
+      '<td data-l="Website">'+(p.url?esc(String(p.url).replace(/^https:\/\//,'').replace(/\/$/,'')):'<span class="muted">none yet</span>')+'</td>'+
+      '<td data-l="Status"><div class="health"><span class="dot d-'+hh.c+'"></span>'+esc(hh.t)+'</div></td>'+
+      '<td data-l="Currency">'+(p.currency==='PKR'?'Rs':'$')+'</td>'+
+      '<td data-l="Customers" class="num">'+cs.length+'</td>'+
+      '<td class="actc"><div class="acts"><button class="btn sm" type="button" data-act="proj-open" data-p="'+esc(p.id)+'">Open</button><button class="btn sm" type="button" data-act="proj-edit" data-p="'+esc(p.id)+'">Settings</button></div></td></tr>';}).join('');
+  return '<div class="head"><div><h1>Manage projects</h1><div class="sub">The products you sell. Each one has its own customers, payments and website check.</div></div>'+
+    '<div class="acts"><button class="btn orange" type="button" data-act="proj-new">+ Add project</button></div></div>'+
+    '<section class="panel"><header><div><h2>Projects</h2><div class="muted">Open = its customers · Settings = name, website link, currency, notes</div></div></header>'+
+    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Project</th><th>Type</th><th>Website</th><th>Status</th><th>Currency</th><th class="num">Customers</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No projects yet. Add the first one with "+ Add project".</div>')+'</section>';
+}
+
 /* ---------- Alerts section (was at the bottom of Overview) ---------- */
 function viewAlerts(){
   var o=st.o,P=st.proj==='all'?null:projOf(st.proj);
@@ -637,12 +669,28 @@ function viewAlerts(){
     '<section class="panel"><header><div><h2>Alerts</h2><div class="muted">The watchdog checks every website every 15 minutes and emails you when something needs attention'+(c.alert_on&&c.alert_to?' (to <b>'+esc(c.alert_to)+'</b>)':'')+'.</div></div></header>'+(al||'<div class="empty">No alerts. Everything has been fine.</div>')+'</section>';
 }
 
-/* ---------- Email settings section (was at the bottom of Overview) ---------- */
-function viewSettings(){
+/* ---------- Payment method section: your payment details (PAY NOW page) + the payment notice email ---------- */
+function viewPayMethod(){
   var c=st.o.config||{};
-  return '<div class="head"><div><h1>Email settings</h1><div class="sub">The payment notice your customers get, and where your own alert emails go</div></div></div>'+
-    '<section class="panel"><header><div><h2>Payment notice email</h2><div class="muted">'+(c.notice_on===false?'<b>Off.</b> Late customers are not emailed or paused; you only get an alert.':'On the payment day, a customer that has not paid gets this email; 24 hours later it is paused until you record the payment.')+'</div></div><button class="btn sm" type="button" data-act="notice">Edit email and payment details</button></header></section>'+
-    '<section class="panel"><header><div><h2>Gmail alerts</h2><div class="muted">'+(c.alert_on?'Alerts go to <b>'+esc(c.alert_to)+'</b>.':'Email alerts are <b>off</b>. Alerts still show in the Alerts section.')+'</div></div><button class="btn sm" type="button" data-act="cfg">Change</button></header></section>';
+  var row=function(k,v){return '<tr><td data-l="Way to pay"><b>'+esc(k)+'</b></td><td data-l="Details">'+(v?esc(v):'<span class="muted">not set (not shown to customers)</span>')+'</td></tr>';};
+  var bank=[c.pay_bank_name,c.pay_bank_title,c.pay_bank_acc,c.pay_bank_iban].filter(Boolean).join(' · ');
+  return '<div class="head"><div><h1>Payment method</h1><div class="sub">How customers pay you, and the email they get when a payment is due</div></div></div>'+
+    '<section class="panel"><header><div><h2>Your payment details</h2><div class="muted">Shown to customers on the PAY NOW page (the button in the payment notice email). Leave a way empty and it is not shown.</div></div><button class="btn sm" type="button" data-act="paydet">Edit payment details</button></header>'+
+    '<div class="tw"><table class="cards"><thead><tr><th>Way to pay</th><th>Details</th></tr></thead><tbody>'+
+      '<tr><td colspan="2" class="muted" style="font-size:12.5px;padding-top:12px">Customers paying in $</td></tr>'+
+      row('Zelle',[c.pay_zelle,c.pay_zelle_name].filter(Boolean).join(' · '))+row('Cash App',c.pay_cashtag?'$'+c.pay_cashtag:'')+row('Other way ($)',c.pay_to_usd)+
+      '<tr><td colspan="2" class="muted" style="font-size:12.5px;padding-top:12px">Customers paying in Rs</td></tr>'+
+      row('JazzCash',[c.pay_jazz_no,c.pay_jazz_name].filter(Boolean).join(' · '))+row('Easypaisa',[c.pay_easy_no,c.pay_easy_name].filter(Boolean).join(' · '))+row('Bank transfer',bank)+row('Other way (Rs)',c.pay_to_pkr)+
+    '</tbody></table></div>'+
+    '<div class="ntopen" style="padding:10px 18px 16px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the $ PAY NOW page</a> <a class="btn sm" href="hq-pay.html?t=samplers" target="_blank" rel="noopener">See the Rs PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample page with your saved details)</span></div></section>'+
+    '<section class="panel"><header><div><h2>Payment notice email</h2><div class="muted">'+(c.notice_on===false?'<b>Off.</b> Late customers are not emailed or paused; you only get an alert.':'On the payment day, a customer that has not paid gets this email; 24 hours later it is paused until you record the payment.')+'</div></div><button class="btn sm" type="button" data-act="notice">Edit email</button></header></section>';
+}
+
+/* ---------- Email alerts section: where your own alert emails go ---------- */
+function viewEmailAlerts(){
+  var c=st.o.config||{};
+  return '<div class="head"><div><h1>Email alerts</h1><div class="sub">The emails HQ sends to you when something needs attention</div></div></div>'+
+    '<section class="panel"><header><div><h2>Gmail alerts</h2><div class="muted">'+(c.alert_on?'Alerts go to <b>'+esc(c.alert_to)+'</b>.':'Email alerts are <b>off</b>. Alerts still show in the Alerts section.')+' You get one email per check with everything new: a website down, many problems, payment notices, pauses and "says paid".</div></div><button class="btn sm" type="button" data-act="cfg">Change</button></header></section>';
 }
 
 /* ---------- Payments section ---------- */
@@ -871,20 +919,22 @@ function officeForm(x){
 }
 function projForm(p){
   var opt=function(v,l,cur){return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(l)+'</option>';};
-  openModal(sheetHead('Project settings · '+p.name)+'<form data-form="proj" autocomplete="off"><input type="hidden" name="id" value="'+esc(p.id)+'">'+
-    '<label class="field"><span>Name</span><input name="name" required maxlength="60" value="'+esc(p.name||'')+'"></label>'+
+  var isNew=!p;p=p||{name:'',kind:'app',url:'',currency:'USD',notes:''};
+  openModal(sheetHead(isNew?'Add a project':'Project settings · '+p.name)+'<form data-form="proj" autocomplete="off"><input type="hidden" name="id" value="'+esc(isNew?'':p.id)+'">'+
+    '<label class="field"><span>Name</span><input name="name" required minlength="2" maxlength="60" placeholder="e.g. Load Board Pro" value="'+esc(p.name||'')+'"></label>'+
+    (isNew?'<label class="field"><span>Type</span><select name="kind">'+opt('app','Web app or website','app')+opt('extension','Chrome extension','app')+'</select></label>':'')+
     '<label class="field"><span>Website link (checked every 15 minutes; leave empty if there is none yet)</span><input name="url" placeholder="https://" maxlength="200" value="'+esc(p.url||'')+'"></label>'+
     '<label class="field"><span>Usual currency for new customers</span><select name="currency">'+opt('USD','$ US dollar',p.currency)+opt('PKR','Rs Pakistani rupee',p.currency)+'</select></label>'+
     '<label class="field"><span>Notes</span><textarea name="notes" rows="2" maxlength="500">'+esc(p.notes||'')+'</textarea></label>'+
-    '<p class="muted" style="font-size:13px">Each customer still has its own $ or Rs (in the customer form).</p>'+
-    '<button class="btn primary" type="submit">Save</button></form>');
+    '<p class="muted" style="font-size:13px">Each customer still has its own $ or Rs (in the customer form).'+(isNew?' After adding, the project shows in the menu on the left; add its customers with "+ Add customer".':'')+'</p>'+
+    '<button class="btn primary" type="submit">'+(isNew?'Add project':'Save')+'</button></form>');
 }
 /* ---------- payment notice email: template, preview, test ---------- */
 var PH=[['name','Contact name'],['office','Office name'],['product','Product'],['month','Month'],['amount','Amount'],['due_date','Due date'],['deadline','Pause time'],['how_to_pay','How to pay'],['pay_method','Their method'],['invoice_no','Invoice no.'],['plan','Plan'],['pay_link','PAY NOW link']];
 function noticeVals(cur){var c=(st.o&&st.o.config)||{},ym=curYm(),d=new Date(Date.now()+86400000);
   return {name:'Ali',office:'Falcon Dispatch',product:'ZULU Portal',month:ymLabel(ym),amount:cur==='PKR'?'Rs 1,500':'$49.00',due_date:fmtD(nyToday()),
     deadline:d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' (New York time)',
-    how_to_pay:(cur==='PKR'?(($('ntPkr')||{}).value||c.pay_to_pkr):(($('ntUsd')||{}).value||c.pay_to_usd))||[($('ntZel')||{}).value?'Zelle '+$('ntZel').value:'',($('ntCash')||{}).value?'Cash App $'+String($('ntCash').value).replace(/^\$/,''):''].filter(Boolean).join(' or ')||'Zelle',pay_link:'https://portal.zululogisticshub.com/hq-pay.html?t=…',pay_method:'Zelle',invoice_no:'HQ-2-'+ym.replace('-',''),plan:'Basic'};}
+    how_to_pay:(cur==='PKR'?c.pay_to_pkr:c.pay_to_usd)||[c.pay_zelle?'Zelle '+c.pay_zelle:'',c.pay_cashtag?'Cash App $'+c.pay_cashtag:''].filter(Boolean).join(' or ')||'Zelle',pay_link:'https://portal.zululogisticshub.com/hq-pay.html?t=…',pay_method:'Zelle',invoice_no:'HQ-2-'+ym.replace('-',''),plan:'Basic'};}
 function fillPh(t,v){return String(t||'').replace(/\{(\w+)\}/g,function(m,k){return k in v?v[k]:m;});}
 function notePrev(){var bx=$('ntPrev');if(!bx)return;var v=noticeVals('USD'),su=fillPh(($('ntSub')||{}).value,v),bo=fillPh(($('ntBody')||{}).value,v);
   var row=function(k,x,bb){return '<tr><td>'+esc(k)+'</td><td>'+(bb?'<b>'+esc(x)+'</b>':esc(x))+'</td></tr>';};
@@ -899,6 +949,13 @@ function noticeForm(){var c=(st.o&&st.o.config)||{};
     '<label class="field"><span>Subject</span><input name="subject" id="ntSub" required maxlength="200" value="'+esc(c.notice_subject||'Payment due: {product} for {month} ({amount})')+'"></label>'+
     '<label class="field"><span>Message</span><textarea name="body" id="ntBody" rows="10" required maxlength="5000">'+esc(c.notice_body||'')+'</textarea></label>'+
     '<div class="phs"><span class="muted">Click to add:</span>'+PH.map(function(p){return '<button type="button" class="ph" data-act="ph" data-k="'+p[0]+'" title="{'+p[0]+'}">'+esc(p[1])+'</button>';}).join('')+'</div>'+
+    '<p class="freehint">The red "pay within 24 hours" box, the invoice table and the PAY NOW button are always added above your message. Preview with example data:</p>'+
+    '<div class="npv" id="ntPrev"></div>'+
+    '<div class="ntfoot"><button class="btn" type="button" data-act="notice-test">Save and send me a test</button><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');
+  notePrev();}
+/* the payment details alone (Payment method section; not the "+ Payment" window payForm); saved with the same database function as the notice */
+function payDetForm(){var c=(st.o&&st.o.config)||{};
+  openModal(sheetHead('Your payment details')+'<form data-form="paydet" autocomplete="off">'+
     '<div class="paysec"><b>PAY NOW page</b> <span class="muted">The email has a PAY NOW button. It opens a page with the invoice and these payment steps, and a "I have sent the payment" button that tells you here.</span></div>'+
     '<div class="grid2"><label class="field"><span>Zelle email or phone</span><input name="pay_zelle" id="ntZel" maxlength="120" placeholder="e.g. payments@yourcompany.com" value="'+esc(c.pay_zelle||'')+'"></label>'+
     '<label class="field"><span>Name Zelle shows</span><input name="pay_zelle_name" maxlength="80" placeholder="e.g. ZULU Logistics LLC" value="'+esc(c.pay_zelle_name||'')+'"></label>'+
@@ -914,15 +971,16 @@ function noticeForm(){var c=(st.o&&st.o.config)||{};
     '<label class="field"><span>Account number</span><input name="pay_bank_acc" maxlength="40" placeholder="e.g. 0123 0101 2345 67" value="'+esc(c.pay_bank_acc||'')+'"></label>'+
     '<label class="field"><span>IBAN</span><input name="pay_bank_iban" maxlength="40" placeholder="e.g. PK36 MEZN 0001 2301 0123 4567" value="'+esc(c.pay_bank_iban||'')+'"></label></div>'+
     '<label class="field"><span>Other note for Rs (optional, shown as "Other ways to pay")</span><textarea name="pay_to_pkr" id="ntPkr" rows="2" maxlength="500" placeholder="e.g. Raast ID, cash at our Lahore office">'+esc(c.pay_to_pkr||'')+'</textarea></label>'+
-    '<div class="ntopen"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the $ PAY NOW page</a> <a class="btn sm" href="hq-pay.html?t=samplers" target="_blank" rel="noopener">See the Rs PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample, after Save)</span></div>'+
-    '<p class="freehint">The red "pay within 24 hours" box, the invoice table and the PAY NOW button are always added above your message. Preview with example data:</p>'+
-    '<div class="npv" id="ntPrev"></div>'+
-    '<div class="ntfoot"><button class="btn" type="button" data-act="notice-test">Save and send me a test</button><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');
-  notePrev();}
+    '<div class="ntopen" style="margin-top:10px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the $ PAY NOW page</a> <a class="btn sm" href="hq-pay.html?t=samplers" target="_blank" rel="noopener">See the Rs PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample, shows what is saved)</span></div>'+
+    '<div class="ntfoot"><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');}
 async function noticeSave(f,test){var d=fd(f),bs=f.querySelectorAll('button');bs.forEach(function(x){x.disabled=true;});
-  try{var r=await sb.rpc('zulu_hq_notice_set',{p:{on:d.on?'1':'0',subject:d.subject,body:d.body,pay_to_usd:d.pay_to_usd||'',pay_to_pkr:d.pay_to_pkr||'',pay_zelle:d.pay_zelle||'',pay_zelle_name:d.pay_zelle_name||'',pay_cashtag:String(d.pay_cashtag||'').replace(/^\$/,''),pay_jazz_no:d.pay_jazz_no||'',pay_jazz_name:d.pay_jazz_name||'',pay_easy_no:d.pay_easy_no||'',pay_easy_name:d.pay_easy_name||'',pay_bank_name:d.pay_bank_name||'',pay_bank_title:d.pay_bank_title||'',pay_bank_acc:d.pay_bank_acc||'',pay_bank_iban:d.pay_bank_iban||''}});
+  /* the notice editor and the payment details editor each send their own fields; the rest is kept as saved */
+  var c0=(st.o&&st.o.config)||{},isPay=f.getAttribute('data-form')==='paydet',PK=['pay_to_usd','pay_to_pkr','pay_zelle','pay_zelle_name','pay_cashtag','pay_jazz_no','pay_jazz_name','pay_easy_no','pay_easy_name','pay_bank_name','pay_bank_title','pay_bank_acc','pay_bank_iban'];
+  var pp={on:isPay?(c0.notice_on===false?'0':'1'):(d.on?'1':'0'),subject:isPay?String(c0.notice_subject||''):d.subject,body:isPay?String(c0.notice_body||''):d.body};
+  PK.forEach(function(k){pp[k]=isPay?String(d[k]||''):String(c0[k]||'');});pp.pay_cashtag=pp.pay_cashtag.replace(/^\$/,'');
+  try{var r=await sb.rpc('zulu_hq_notice_set',{p:pp});
     if(r.error){toast('Not saved: '+errMsg(r.error));return;}
-    if(!test){closeModal();toast('Payment notice saved.');await load();return;}
+    if(!test){closeModal();toast(isPay?'Payment details saved.':'Payment notice saved.');await load();return;}
     await load(true);var c=(st.o&&st.o.config)||{};
     var t=sb.functions?await sb.functions.invoke('zulu-hq-watch',{body:{test_notice:true}}):{error:{message:'not available'}};
     if(t.error){toast('Saved, but the test email did not go: '+errMsg(t.error));return;}
@@ -955,8 +1013,11 @@ document.addEventListener('click',function(e){
   else if(a==='tk-back'){st.tkSel=0;st.thr=null;viewApp();}
   else if(a==='tab'){st.tab=b.getAttribute('data-tab');try{sessionStorage.setItem('zuluHqTab',st.tab);}catch(e){}viewApp();window.scrollTo(0,0);}
   else if(a==='tk-f'){st.tkF=b.getAttribute('data-f');viewApp();}
-  else if(a==='proj'){st.proj=b.getAttribute('data-p');st.payF='';st.uO='';try{sessionStorage.setItem('zuluHqProj',st.proj);}catch(e){}if(st.tab==='messages'||st.tab==='settings')st.tab='overview';viewApp();window.scrollTo(0,0);}
+  else if(a==='proj'){st.proj=b.getAttribute('data-p');st.payF='';st.uO='';try{sessionStorage.setItem('zuluHqProj',st.proj);}catch(e){}if(NOPROJ[st.tab])st.tab='overview';viewApp();window.scrollTo(0,0);}
   else if(a==='proj-edit')projForm(projOf(b.getAttribute('data-p')));
+  else if(a==='proj-new')projForm(null);
+  else if(a==='proj-open'){st.proj=b.getAttribute('data-p');st.payF='';st.uO='';try{sessionStorage.setItem('zuluHqProj',st.proj);}catch(e){}st.tab='customers';try{sessionStorage.setItem('zuluHqTab','customers');}catch(e){}viewApp();window.scrollTo(0,0);}
+  else if(a==='paydet')payDetForm();
   else if(a==='u-f'){st.uF=b.getAttribute('data-f');viewApp();}
   else if(a==='u-o'){st.uO=b.getAttribute('data-o');viewApp();}
   else if(a==='tk-fixed-text'){var ta=$('tkBody');if(ta){ta.value=FIXED_TEXT;st.draft[st.tkSel]=FIXED_TEXT;ta.focus();}var cb=document.querySelector('form[data-form=tk-answer] [name=fixed]');if(cb){cb.checked=true;st.fixChk[st.tkSel]=true;}}
@@ -1019,9 +1080,9 @@ document.addEventListener('submit',async function(e){
     if(k==='proj'){
       var r6=await sb.rpc('zulu_hq_project_save',{p:d});
       if(r6.error){toast('Not saved: '+errMsg(r6.error));return;}
-      closeModal();toast('Project saved.');await load();return;
+      closeModal();toast(d.id?'Project saved.':'Project added.');await load();return;
     }
-    if(k==='notice'){await noticeSave(f,false);return;}
+    if(k==='notice'||k==='paydet'){await noticeSave(f,false);return;}
     if(k==='cfg'){
       var r4=await sb.rpc('zulu_hq_config_set',{p_on:!!d.on,p_to:d.to});
       if(r4.error){toast('Not saved: '+errMsg(r4.error));return;}
