@@ -234,6 +234,21 @@ main.wide{max-width:1400px}
 .thead .tt{flex:1;min-width:0}.thead .tt .muted{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .thead .back{display:none}
 .tbody{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;padding:14px 20px 18px;background:var(--soft)}
+.pcard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:9px;padding:10px 14px;margin-bottom:10px;font-size:13.5px}
+.pcard.fixed{border-left-color:var(--good)}
+.pcard>summary{cursor:pointer;display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;list-style-position:outside}
+.pcard>summary .pt{font-weight:600;flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.pcard>summary .pw{flex-basis:100%;color:var(--muted);font-size:12.5px}
+.pexp{margin:10px 0 4px;padding:10px 12px;border-radius:8px;background:var(--soft);border:1px solid var(--line2)}
+.pexp h4{margin:0 0 3px;font-size:12.5px;color:var(--muted);font-weight:600}.pexp h4+p{margin:0 0 9px;line-height:1.5}.pexp p:last-child{margin-bottom:0}
+.pexp code,.ptech pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.pexp code{background:var(--grey-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.pcard .kv{margin-top:10px;font-size:13.5px}
+.ptech{margin-top:10px}.ptech>summary{cursor:pointer;color:var(--muted);font-size:12.5px}
+.ptech pre{margin:6px 0 0;padding:9px 11px;background:var(--soft);border:1px solid var(--line2);border-radius:7px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.pshot{margin-top:10px}.pshot img{display:block;max-width:100%;border:1px solid var(--line);border-radius:8px}
+.hprob{padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.hprob:hover,.hprob:hover small{text-decoration:underline;text-underline-offset:2px}.hprob:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:3px}
 .prob{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 13px;margin-bottom:10px;font-size:13.5px}
 .prob summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .prob .kv{margin-top:10px;font-size:14px}
@@ -627,7 +642,7 @@ function dailyReport(offs){
     /* office portal: its own health; another project (Leads Hunter, OneClick…): its website's health */
     var hh=isPortal||!live(x)?health(x):projHealth(pj);
     if(hh.c==='good')nGood++;else if(hh.c==='bad')nBad++;else if(hh.c==='warn')nWarn++;else nOff++;
-    var prob=Number(x.problems_24h)||0,open=Number(x.open_issues)||0;
+    var prob=Number(x.problems_24h)||0,open=Number(x.open_issues)||0,hasP=isPortal&&live(x)&&(prob>0||open>0);
     var plan='<span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span>'+
       (sold(x)?'<div class="small2">'+esc(freeIn(x,curYm())?freeTxt(x):Number(x.price)>0?money(x.price,x.currency)+' a month':'no price')+'</div>':'');
     var stt={active:'<span class="pill p-good">Active</span>',trial:'<span class="pill p-warn">Trial</span>',paused:'<span class="pill p-grey">Paused</span>',cancelled:'<span class="pill p-bad">Cancelled</span>'}[x.status]||esc(x.status);
@@ -637,8 +652,8 @@ function dailyReport(offs){
       '<td data-l="Plan"><div class="rc">'+plan+'</div></td>'+
       '<td data-l="Plan running"><div class="rc">'+stt+'<div style="margin-top:4px"><span class="pill p-'+pp.c+'">'+esc(pp.t)+'</span></div></div></td>'+
       '<td data-l="Users" class="num"><div class="rc">'+(isPortal?'<b>'+esc(x.users)+'</b><div class="small2">'+esc(x.online)+' online · '+esc(x.used_today)+' used today</div>':'<span class="muted">—</span>')+'</div></td>'+
-      '<td data-l="Health"><div class="health"><span class="dot d-'+hh.c+'"></span><div>'+esc(hh.t)+(hh.w?'<small>'+esc(hh.w)+'</small>':'')+
-        (isPortal&&live(x)?'<small style="color:'+(prob?'var(--bad)':'var(--good)')+'">'+(prob?prob+(prob===1?' problem':' problems')+' in 24 hours':'No problems in 24 hours')+(open?' · '+open+' open':'')+'</small>':'')+'</div></div></td></tr>';
+      '<td data-l="Health"><div class="health"><span class="dot d-'+hh.c+'"></span>'+(hasP?'<button class="hprob" type="button" data-act="probs" data-id="'+x.id+'" title="See the problems">':'<div>')+esc(hh.t)+(hh.w?'<small>'+esc(hh.w)+'</small>':'')+
+        (isPortal&&live(x)?probLine(x,hh):'')+(hasP?'</button>':'</div>')+'</div></td></tr>';
   }).join('');
   var sum=offs.length+' '+(offs.length===1?'customer':'customers')+' · '+nGood+' working fine'+(nWarn?' · '+nWarn+' to watch':'')+(nBad?' · '+nBad+' with a problem':'')+(nOff?' · '+nOff+' paused, cancelled, not started or not checked':'');
   return '<section class="panel"><header><div><h2>Daily report · '+esc(today)+'</h2><div class="muted">'+esc(sum)+'. Click a row to open it. If an office has a problem it sends you a message (Messages).</div></div></header>'+
@@ -867,8 +882,66 @@ async function openTicket(id,quiet){
   if(!$('thread'))viewApp();else paintThread(quiet);
 }
 
+/* ---------- problems: what they really are (4 Dec) ---------- */
+var PROB_K={not_saved:'Could not save',save_failed:'Saving keeps failing',error:'Portal error',email_failed:'Email did not send',load_failed:'Data did not load'};
+var ROLE_L={admin:'Admin',accountant:'Accountant',dispatcher:'Dispatcher',sales:'Sales agent'};
+var PAGE_L={attendance:'Attendance',myattendance:'My attendance',payments:'Driver payments',teams:'Dispatch teams',myteam:'My team',mreport:'Monthly Report',salesdash:'My drivers',inbox:'Inbox',followups:'Follow-ups',dailyreport:'Daily report',salesreports:'Sales reports',salesdaily:'Daily reports',overview:'Overview',myreport:'My report',loads:'Loads',dispreports:'Dispatcher reports',drivers:'Drivers',driverov:'Driver overview',customers:'Brokers',invoices:'Invoices',payroll:'Payroll',mypay:'My payslips',team:'Team',support:'Users & Support',settings:'Settings',theme:'Theme',account:'My account','sign-in':'Sign-in'};
+function pageL(p){return PAGE_L[p]||p||'unknown';}
+/* daily report: the problem line under Health (no repeat of the main text) + a link to the details */
+function probLine(x,hh){
+  var prob=Number(x.problems_24h)||0,open=Number(x.open_issues)||0,pl=[];
+  if(!prob&&!open)return '<small style="color:var(--good)">No problems in 24 hours</small>';
+  if(prob&&!/in 24 hours/.test(hh.t))pl.push(prob+(prob===1?' problem':' problems')+' in 24 hours');
+  if(open)pl.push(open+' open');
+  return pl.length?'<small style="color:var(--bad)">'+esc(pl.join(' · '))+'</small>':'';
+}
+/* plain words: where the problem came from and what to do */
+function explainIssue(i){
+  var who=esc(i.user_name||'This person'),pg=esc(pageL(i.page)),d=String(i.detail||''),m=String(i.message||''),all=m+' '+d,role=esc((ROLE_L[i.role]||i.role||'their').toLowerCase());
+  var ext=/(chrome|moz|safari-web|ms-browser|edge)-extension:\/\/([a-z0-9-]{3,64})/i.exec(all);
+  if(ext)return {src:'ext',what:'This did <b>not</b> come from the portal. It came from a <b>browser extension</b> (an add-on installed in '+who+'\'s browser). The extension runs its own code on the portal page, and that code failed. The portal kept working and nothing was lost.',
+    fix:'Ask '+who+' to open <b>chrome://extensions</b> in Chrome, find the extension with the ID <code>'+esc(ext[2])+'</code>, and turn it off or update it. If it is one of your own extensions, the bug is in that extension, not in the portal. When it is sorted, click <b>Mark as fixed</b>.'};
+  var net=/failed to fetch|networkerror|network error|load failed|timed? ?out|offline|err_internet|err_network|err_connection/i.test(all);
+  var deny=/not allowed|permission denied|row-level security|42501|only the admin|forbidden/i.test(all);
+  if(i.kind==='not_saved'||i.kind==='save_failed'){
+    if(net)return {src:'net',what:who+' tried to save something on the <b>'+pg+'</b> page, but the internet dropped at that moment, so it did not reach the database.'+(i.kind==='save_failed'?' The portal tried again by itself a few times.':''),fix:'Usually nothing to fix in the portal. Ask '+who+' to check the internet and save again.'};
+    if(deny)return {src:'deny',what:who+' tried to save something on the <b>'+pg+'</b> page and the database refused it, because the '+role+' role is not allowed to do that.',fix:'This is a safety rule working, not a breakdown. If '+who+' should be allowed to do this, click <b>Copy details</b> and send them to Claude to change the rule. Otherwise tell '+who+' who should do it.'};
+    return {src:'save',what:who+' tried to save something on the <b>'+pg+'</b> page and it was not saved. The message above is the reason the database gave.',fix:'Ask '+who+' to try once more. If it keeps happening, click <b>Copy details</b> and send them to Claude.'};
+  }
+  if(i.kind==='load_failed'){
+    if(net)return {src:'net',what:'The <b>'+pg+'</b> page could not load its data for '+who+', because the internet dropped at that moment.',fix:'Usually nothing to fix. Ask '+who+' to check the internet and reload the page.'};
+    return {src:'load',what:'The <b>'+pg+'</b> page could not load its data for '+who+'. The message above is the reason.',fix:'Ask '+who+' to reload the page (Ctrl+Shift+R). If it keeps happening, or happens to everyone, click <b>Copy details</b> and send them to Claude.'};
+  }
+  if(i.kind==='email_failed')return {src:'mail',what:'An email from the portal (for example an invoice) did not send when '+who+' tried.',fix:'Check that the email address is right and send it again. If every email fails, the Zoho mailbox may need attention: click <b>Copy details</b> and send them to Claude.'};
+  if(/portal\.zululogisticshub\.com|zulu-portal\.pages\.dev|index\.html/i.test(d))return {src:'bug',what:'A bug in the portal\'s own code on the <b>'+pg+'</b> page. '+who+' may have seen part of that page not work.',fix:'Click <b>Copy details</b> and send them to Claude to fix the portal. When the fix is live, click <b>Mark as fixed</b>.'};
+  return {src:'unknown',what:'An error happened on the <b>'+pg+'</b> page for '+who+'. The technical details do not show where it came from; often it is a browser add-on or an old copy of the portal.',fix:'Ask '+who+' to press <b>Ctrl+Shift+R</b> to load the newest portal. If it comes back, click <b>Copy details</b> and send them to Claude.'};
+}
+function probCard(i,x,expand){
+  var ex=explainIssue(i),open=i.status==='open',kv=function(k,v){return v?'<span>'+esc(k)+'</span><span>'+v+'</span>':'';};
+  return '<details class="pcard'+(open?'':' fixed')+'"'+(expand?' open':'')+'><summary><span class="pill '+(open?'p-bad':'p-good')+'">'+(open?'Open':'Fixed')+'</span>'+
+    (ex.src==='ext'?'<span class="pill p-grey">browser extension</span>':'')+'<span class="pt">'+esc(PROB_K[i.kind]||i.kind)+': '+esc(i.message)+'</span>'+
+    '<span class="pw">'+esc(i.user_name||'')+' · '+esc(pageL(i.page))+(i.times>1?' · <b>'+esc(i.times)+' times</b>':'')+' · '+esc(ago(i.last_at))+'</span></summary>'+
+    '<div class="pexp"><h4>What it really is</h4><p>'+ex.what+'</p><h4>What to do</h4><p>'+ex.fix+'</p></div>'+
+    '<div class="kv">'+kv('Who',esc(i.user_name||'')+(i.role?' ('+esc(ROLE_L[i.role]||i.role)+')':''))+kv('Page',esc(pageL(i.page)))+kv('Device',esc(i.device||''))+
+      kv('Happened',i.times>1?esc(i.times)+' times, first '+esc(fmtDT(i.created_at))+', last '+esc(fmtDT(i.last_at)):esc(fmtDT(i.last_at)))+
+      (open?'':kv('Fixed',esc(fmtDT(i.fixed_at))+(i.fixed_by_name?' by '+esc(i.fixed_by_name):'')))+'</div>'+
+    (i.detail?'<details class="ptech"><summary>Technical details (for Claude)</summary><pre>'+esc(i.detail)+'</pre></details>':'')+
+    (i.shot_path?'<div class="pshot" id="pshot'+esc(i.id)+'"><button class="btn sm" type="button" data-act="prob-shot" data-id="'+esc(i.id)+'">Show screenshot</button></div>':'<div class="muted" style="font-size:12.5px;margin-top:8px">No screenshot for this one.</div>')+
+    '<div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn sm" type="button" data-act="prob-copy" data-id="'+esc(i.id)+'" data-office="'+x.id+'">Copy details</button>'+
+    '<button class="btn sm'+(open?' primary':'')+'" type="button" data-act="prob-fix" data-id="'+esc(i.id)+'" data-office="'+x.id+'" data-fixed="'+(open?'1':'0')+'">'+(open?'Mark as fixed':'Open again')+'</button></div></details>';
+}
+function probText(i,x){
+  return ['ZULU portal problem #'+i.id,'Office: '+((x&&x.name)||''),'Who: '+(i.user_name||'')+(i.role?' ('+(ROLE_L[i.role]||i.role)+')':''),'What: '+(PROB_K[i.kind]||i.kind),'Message: '+(i.message||''),
+    'Page: '+pageL(i.page)+(i.page?' ('+i.page+')':''),'Device: '+(i.device||''),'Happened: '+(i.times||1)+' time(s), first '+fmtDT(i.created_at)+', last '+fmtDT(i.last_at)+' (New York)','Status: '+(i.status==='open'?'Open':'Fixed'),
+    '','Technical details:',i.detail||'(none)'].join('\n');
+}
+function copyText(t){
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);
+  return new Promise(function(ok,no){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();var r=false;try{r=document.execCommand('copy');}catch(e){}ta.remove();r?ok():no(new Error('copy'));});
+}
+
 /* ---------- one office ---------- */
-async function openOffice(id){
+async function openOffice(id,focus){
   var x=(st.o.offices||[]).find(function(o){return o.id===id;});if(!x)return;
   openModal(sheetHead(x.name)+'<div class="empty">Loading…</div>');
   var r=await sb.rpc('zulu_hq_office',{p_id:id});
@@ -879,8 +952,9 @@ async function openOffice(id){
     return '<tr><td data-l="Name"><b>'+esc(u.name||'')+'</b></td><td data-l="Role">'+esc({admin:'Admin',accountant:'Accountant',dispatcher:'Dispatcher',sales:'Sales agent'}[u.role]||u.role)+'</td><td data-l="Email">'+esc(u.email||'')+'</td>'+
       '<td data-l="Status">'+(on?'<span class="pill p-good">Online</span>':u.last_seen?'<span class="muted">'+esc(ago(u.last_seen))+'</span>':'<span class="muted">Never</span>')+'</td><td data-l="Device">'+esc(u.device||'')+'</td></tr>';}).join('');
   var KIND={not_saved:'Could not save',save_failed:'Saving keeps failing',error:'Portal error',email_failed:'Email did not send',load_failed:'Data did not load'};
-  var iss=(d.issues||[]).map(function(i){return '<tr><td data-l="When">'+esc(fmtDT(i.last_at))+(i.times>1?'<div class="muted" style="font-size:12px">'+esc(i.times)+' times</div>':'')+'</td><td data-l="Who">'+esc(i.user_name||'')+'</td>'+
-    '<td data-l="What"><span class="pill '+(i.status==='open'?'p-bad':'p-good')+'">'+esc(KIND[i.kind]||i.kind)+'</span></td><td data-l="Message" style="white-space:normal">'+esc(i.message)+'</td></tr>';}).join('');
+  d.issues=(d.issues||[]).slice().sort(function(p,q){return (q.status==='open')-(p.status==='open')||(new Date(q.last_at)-new Date(p.last_at));});
+  st.probs={};d.issues.forEach(function(i){st.probs[i.id]=i;});
+  var nOpen=0;var iss=(d.issues||[]).map(function(i){if(i.status==='open')nOpen++;return probCard(i,x,nOpen<=3&&i.status==='open');}).join('');
   var pays=(d.payments||[]).map(function(p){return '<tr><td data-l="Month">'+esc(ymLabel(p.month))+'</td><td data-l="Amount" class="num"><b>'+esc(money(p.amount,x.currency))+'</b></td><td data-l="Paid on">'+esc(fmtD(p.paid_on))+'</td><td data-l="Method">'+esc(p.method||'')+'</td><td data-l="Note">'+esc(p.note||'')+'</td>'+
     '<td class="actc"><button class="btn sm danger" type="button" data-act="pay-del" data-id="'+esc(p.id)+'" data-office="'+x.id+'">Delete</button></td></tr>';}).join('');
   openModal(sheetHead(x.name)+
@@ -892,8 +966,9 @@ async function openOffice(id){
     ((x.notice_ym===curYm()&&x.status==='active'&&!(Number(x.paid_this_month)>=billIn(x,curYm())))||unpaidPaused(x)?'<div class="latebox"><b>'+(unpaidPaused(x)?'Paused for not paying '+esc(ymLabel(x.notice_ym||curYm())):'Payment notice sent '+esc(fmtDT(x.notice_at)))+'</b>'+(unpaidPaused(x)?'':'<div>It will be paused on '+esc(fmtDT(pauseAt(x)))+' if the payment is not recorded by then.</div>')+(x.claim&&x.claim.status==='new'?'<div class="claimln">&#10003; The customer says it is paid'+(x.claim.method?' with <b>'+esc(x.claim.method)+'</b>':'')+(x.claim.conf?' · confirmation <b>'+esc(x.claim.conf)+'</b>':'')+' · '+esc(fmtDT(x.claim.at))+'. Check your account, then record it with + Payment.</div>':'')+'<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" type="button" data-act="more-time" data-id="'+x.id+'">'+(unpaidPaused(x)?'Open again for 1 day':'Give 1 more day')+'</button></div></div>':'')+
     '<div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" type="button" data-act="office-edit" data-id="'+x.id+'">Edit office</button>'+(sold(x)?'<button class="btn sm orange" type="button" data-act="pay-new" data-id="'+x.id+'">+ Payment</button>':'')+'</div>'+
     '<h3>Users ('+(d.users||[]).length+')</h3>'+(users?'<div class="tw"><table class="cards"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Status</th><th>Device</th></tr></thead><tbody>'+users+'</tbody></table></div>':'<div class="empty">No users yet.</div>')+
-    '<h3>Problems (open, and the last 7 days)</h3>'+(iss?'<div class="tw"><table class="cards"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Message</th></tr></thead><tbody>'+iss+'</tbody></table></div>':'<div class="empty">No problems.</div>')+
+    '<h3 id="probs">Problems (open, and the last 7 days)</h3>'+(iss?'<p class="muted" style="font-size:13px;margin:-4px 0 10px">Open one to see what it really is and what to do. One problem that happens again is counted on the same line ("7 times").</p>'+iss:'<div class="empty">No problems.</div>')+
     (sold(x)?'<h3>Payments</h3>'+(pays?'<div class="tw"><table class="cards"><thead><tr><th>Month</th><th class="num">Amount</th><th>Paid on</th><th>Method</th><th>Note</th><th></th></tr></thead><tbody>'+pays+'</tbody></table></div>':'<div class="empty">No payments recorded yet.</div>'):''));
+  if(focus==='probs'){var h3=$('probs');if(h3)h3.scrollIntoView({block:'start'});}
 }
 var PAY_M={USD:['Zelle','Cash App','Bank transfer','Card','Cash','Other'],PKR:['Bank transfer','JazzCash','Easypaisa','Cash','Other']};
 function payMethods(cur,v){var l=PAY_M[cur==='PKR'?'PKR':'USD'].slice();if(v&&l.indexOf(v)<0)l.unshift(v);return '<option value="">Choose…</option>'+l.map(function(m){return '<option'+(m===v?' selected':'')+'>'+esc(m)+'</option>';}).join('');}
@@ -1020,6 +1095,15 @@ document.addEventListener('click',function(e){
   else if(a==='refresh')load().then(function(){toast('Updated.');});
   else if(a==='signout'){clearInterval(T);sb.auth.signOut().then(function(){viewLogin('');});}
   else if(a==='office')openOffice(Number(b.getAttribute('data-id')));
+  else if(a==='probs')openOffice(Number(b.getAttribute('data-id')),'probs');
+  else if(a==='prob-copy'){var pi=st.probs&&st.probs[b.getAttribute('data-id')];if(!pi)return;var px=(st.o.offices||[]).find(function(o){return String(o.id)===b.getAttribute('data-office');});
+    copyText(probText(pi,px)).then(function(){toast('Copied. Paste it in your chat with Claude.');},function(){toast('Could not copy. Open "Technical details" and copy it by hand.');});}
+  else if(a==='prob-shot'){var ps=st.probs&&st.probs[b.getAttribute('data-id')],box=$('pshot'+b.getAttribute('data-id'));if(!ps||!box||!sb.storage)return;b.disabled=true;b.textContent='Loading…';
+    sb.storage.from('support-shots').createSignedUrl(ps.shot_path,900).then(function(u){var url=u&&u.data&&u.data.signedUrl;
+      box.innerHTML=(!url||!/^(https:\/\/|blob:)/.test(url))?'<span class="muted">The screenshot could not be loaded.</span>':'<a href="'+esc(url)+'" target="_blank" rel="noopener"><img src="'+esc(url)+'" alt="What '+esc(ps.user_name||'they')+' saw at that moment"></a>';},function(){box.innerHTML='<span class="muted">The screenshot could not be loaded.</span>';});}
+  else if(a==='prob-fix'){var fid=Number(b.getAttribute('data-id')),fo=Number(b.getAttribute('data-office')),fx=b.getAttribute('data-fixed')==='1';b.disabled=true;
+    sb.rpc('zulu_hq_problem_fix',{p_id:fid,p_fixed:fx}).then(function(r){if(r.error){b.disabled=false;toast('Not saved: '+errMsg(r.error));return;}
+      toast(fx?'Marked as fixed.':'Open again.');load(true).then(function(){openOffice(fo,'probs');});});}
   else if(a==='ticket')openTicket(Number(b.getAttribute('data-id')));
   else if(a==='tk-back'){st.tkSel=0;st.thr=null;viewApp();}
   else if(a==='tab'){st.tab=b.getAttribute('data-tab');try{sessionStorage.setItem('zuluHqTab',st.tab);}catch(e){}viewApp();window.scrollTo(0,0);}
