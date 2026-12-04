@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://ppwhvoemfkuiwckudlhm.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>ZULU payment</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#0f1b2d;--muted:#5d6b7e;--line:#e3e8ef;--navy:#0b2545;--accent:#f28c28;--accent-soft:#fff2e5;--good:#1f8a4c;--good-soft:#e5f5eb;--warn:#a35400;--warn-soft:#fdeedd;--bad:#b3261e;--bad-soft:#fdecea;--blue:#1f5fbf;--blue-soft:#e8f0fc;--soft:#f3f5f8}
+@media (prefers-color-scheme:dark){:root{--bg:#0d131c;--card:#151d29;--ink:#e8edf4;--muted:#9aa8bb;--line:#263246;--accent-soft:#3a2713;--good-soft:#173322;--warn-soft:#3a2a12;--bad-soft:#3b1a18;--blue-soft:#162a46;--soft:#101823}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:460px;margin:20px auto 40px;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(15,27,45,.07)}
+.brand{display:flex;gap:10px;align-items:center;padding:16px 18px 0}
+.brand img{width:38px;height:38px;border-radius:10px;flex:none;background:var(--navy)}
+.brand h1{font-size:15.5px;margin:0;line-height:1.2}
+.brand small{color:var(--muted);font-size:12px}
+.top{padding:12px 18px 16px;border-bottom:1px solid var(--line)}
+.pill{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px}
+.p-pend{background:var(--accent-soft);color:var(--warn)}.p-wait{background:var(--blue-soft);color:var(--blue)}.p-paid{background:var(--good-soft);color:var(--good)}
+.inv{margin-top:8px;font-weight:600;color:var(--muted)}
+.amt{font-size:34px;font-weight:800;letter-spacing:-.5px;margin:0 0 4px}
+.meta{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--muted);font-size:13px}
+.meta b{color:var(--ink)}
+details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13.5px}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"Show";color:var(--blue);font-weight:500}
+details[open] summary::after{content:"Hide"}
+.lrow{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px dashed var(--line)}
+.lrow:first-of-type{margin-top:8px}
+.lrow span{color:var(--muted);font-size:12.5px}
+.sec{padding:16px 18px 18px}
+.sec h2{font-size:15px;margin:0 0 10px}
+.method{width:100%;display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;text-align:left;margin-bottom:10px}
+.method:hover{border-color:var(--accent)}
+.mic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.zelle{background:#6d1ed4}.cash{background:#00c244}
+.method b{display:block}.method small{color:var(--muted);font-size:12.5px}
+.method .chev{margin-left:auto;color:var(--muted);font-size:20px}
+.back{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;margin-bottom:10px;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:10px}
+.steps li::before{counter-increment:s;content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.copyrow{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:6px}
+.copyrow code{font:600 14px ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;min-width:0}
+.copy{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px;cursor:pointer;font-size:13px;flex:none}
+.copy.ok{background:var(--good-soft);color:var(--good);border-color:transparent}
+.allbox{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.allt{font:600 14px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.allh{font-size:12.5px;color:var(--muted);margin-top:8px}
+.btn.ok{background:var(--good);color:#fff}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;margin-top:14px}
+.btn:disabled{opacity:.6;cursor:wait}
+.primary{background:var(--navy);color:#fff}.cashb{background:#00c244;color:#fff}.ghost{background:transparent;border:1px solid var(--line)}
+.note{border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
+.n-warn{background:var(--warn-soft);color:var(--warn)}.n-info{background:var(--blue-soft);color:var(--blue)}.n-bad{background:var(--bad-soft);color:var(--bad)}
+label.f{display:block;margin-bottom:12px;font-size:13px;font-weight:600}
+label.f input,label.f select{display:block;width:100%;margin-top:5px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-weight:400}
+.big{text-align:center;padding:24px 18px}
+.big .ic{width:60px;height:60px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:28px}
+.big h2{margin:0 0 6px;font-size:19px}
+.big p{color:var(--muted);margin:0}
+.foot{text-align:center;color:var(--muted);font-size:12px;padding:12px;border-top:1px solid var(--line)}
+.err{background:var(--bad-soft);color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:10px}
+.sk{height:16px;border-radius:6px;background:var(--line);margin:10px 0;animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{opacity:.5}}
+.pwr{margin-top:6px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.pwr b{color:#f28c28;font-weight:700}
+</style>
+<style>
+.p-bad{background:var(--bad-soft);color:var(--bad)}
+.paybox{white-space:pre-wrap;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--soft);font-size:14px}
+.jazz{background:#c8102e}.easy{background:#2fb34a}.bank{background:var(--navy)}
+.openapp{background:#c8102e;color:#fff}.openapp.e{background:#2fb34a}
+.small{font-size:12.5px;color:var(--muted);margin-top:6px}
+.sample{background:#7c3aed;color:#fff;text-align:center;font-size:12.5px;font-weight:700;padding:6px;border-radius:10px;margin:0 0 10px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card"><div class="sec"><div class="sk" style="width:60%"></div><div class="sk" style="width:40%;height:34px"></div><div class="sk"></div><div class="sk" style="width:80%"></div></div></div></div>
+<script>
+/* ZULU HQ · PAY NOW page for an office's monthly invoice (link in the payment notice email: hq-pay.html?t=<secret>).
+   Reads zulu_hq_pay_info, sends zulu_hq_pay_claim ("I have sent the payment"). Same look as the drivers' pay.html. */
+(function(){
+var SB_URL='https://ppwhvoemfkuiwckudlhm.supabase.co',SB_KEY='sb_publishable_5sgHPnVLB8R6xtEyjCZggQ_hIZ88-DZ';
+var raw=new URLSearchParams(location.search).get('t')||'',token=raw==='sample'||raw==='samplers'?raw:raw.replace(/[^A-Za-z0-9]/g,'');
+var D=null,S={screen:'choose',method:'Zelle',sending:false,err:'',sent:false};
+var LOGO='data:image/png;base64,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';
+function $(i){return document.getElementById(i);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function money(n){var v=Number(n)||0;if(D&&D.currency==='PKR')return 'Rs '+Math.round(v).toLocaleString('en-US');return '$'+v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function amt(){return D.currency==='PKR'?String(Math.round(Number(D.amount)||0)):(Number(D.amount)||0).toFixed(2);}
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+function fmtD(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?MON[+m[2]-1]+' '+(+m[3])+', '+m[1]:'';}
+function ymL(s){var m=/^(\d{4})-(\d{2})/.exec(String(s||''));return m?MONL[+m[2]-1]+' '+m[1]:'';}
+function fmtT(s){var d=new Date(s);return isNaN(d)?'':d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' (New York time)';}
+function rpc(name,args){
+  return fetch(SB_URL+'/rest/v1/rpc/'+name,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args)})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j&&j.message)||('Error '+r.status));return j;});});
+}
+/* JazzCash / Easypaisa: open the app on the phone (Android: the app itself, or its Play Store page if not installed; iPhone: its App Store page, which has an Open button) */
+var APPS={jazz:{name:'JazzCash',pkg:'com.techlogix.mobilinkcustomer',ios:'https://apps.apple.com/pk/app/jazzcash/id1224617688'},
+          easy:{name:'Easypaisa',pkg:'pk.com.telenor.phoenix',ios:'https://apps.apple.com/pk/app/easypaisa/id1227725092'}};
+function appHref(k){var a=APPS[k],ua=navigator.userAgent||'',play='https://play.google.com/store/apps/details?id='+a.pkg;
+  if(/android/i.test(ua))return 'intent://#Intent;package='+a.pkg+';S.browser_fallback_url='+encodeURIComponent(play)+';end';
+  if(/iphone|ipad|ipod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1))return a.ios;
+  return '';}
+function cp(t){return '<div class="copyrow"><code>'+esc(t).replace('@','@<wbr>')+'</code><button class="copy" type="button" data-copy="'+esc(t)+'">Copy</button></div>';}
+function shell(inner,state){
+  var pill=state==='paid'?'<span class="pill p-paid">&#10003; Paid</span>':state==='wait'?'<span class="pill p-wait">Payment sent · waiting for ZULU HQ to confirm</span>':D.paused?'<span class="pill p-bad">Paused · payment needed</span>':'<span class="pill p-pend">Payment pending</span>';
+  return (D.sample?'<div class="sample">SAMPLE · this is how your customers see the PAY NOW page</div>':'')+
+    '<div class="card"><div class="brand"><img src="'+LOGO+'" alt=""><div><h1>ZULU HQ</h1><small>'+esc(D.product)+' subscription</small></div></div>'+
+    '<div class="top">'+pill+'<div class="inv">Invoice #'+esc(D.no)+'</div><div class="amt">'+money(D.amount)+'</div>'+
+    '<div class="meta"><span><b>'+esc(D.office)+'</b></span><span>'+esc(D.product)+' '+esc(D.plan)+'</span><span>For <b>'+esc(ymL(D.month))+'</b></span>'+(state!=='paid'?'<span>Due <b>'+esc(fmtD(D.due))+'</b></span>':'')+'</div>'+
+    (state!=='paid'&&D.paused?'<div class="note n-bad" style="margin-top:12px">Your '+esc(D.product)+' is paused. It opens again as soon as your payment is received.</div>':
+     state!=='paid'&&D.deadline?'<div class="note n-warn" style="margin-top:12px">Please pay by <b>'+esc(fmtT(D.deadline))+'</b>, or your '+esc(D.product)+' will be paused until the payment is received.</div>':'')+
+    '</div>'+inner+'<div class="foot">Secure payment page for invoice '+esc(D.no)+' only<div class="pwr">ZULU HQ · Powered by <b>Prohauls Services</b></div></div></div>';
+}
+function render(){
+  var app=$('app');if(!D)return;
+  if(D.state==='bad'){app.innerHTML='<div class="card"><div class="big"><div class="ic" style="background:var(--bad-soft);color:var(--bad)">&#10006;</div><h2>This link is not active</h2><p>The link is not valid or is no longer active. Please reply to the payment email.</p></div></div>';return;}
+  if(D.state==='error'){app.innerHTML='<div class="card"><div class="big"><div class="ic" style="background:var(--warn-soft);color:var(--warn)">!</div><h2>Could not load the invoice</h2><p>Check your internet connection and try again.</p><button class="btn primary" type="button" data-retry>Try again</button></div></div>';return;}
+  var contact=D.email?esc(D.email):'';
+  if(D.paid){app.innerHTML=shell('<div class="big"><div class="ic" style="background:var(--good-soft);color:var(--good)">&#10003;</div><h2>This invoice is paid</h2><p>Thank you, nothing more to do.'+(D.paused?'':'')+'</p></div>','paid');return;}
+  var c=D.claim;
+  if(S.sent||(c&&c.status==='new')){
+    app.innerHTML=shell('<div class="big"><div class="ic" style="background:var(--blue-soft);color:var(--blue)">&#9203;</div><h2>Thanks, we got your message</h2><p>ZULU HQ will check the payment and mark this invoice paid'+(D.paused?', and your '+esc(D.product)+' opens again':'')+'. This page will then show <b>Paid</b>.</p>'+
+      '<div class="note n-info" style="text-align:left">Please also reply to the payment email with a screenshot of the payment'+(contact?', or email '+contact:'')+'.</div>'+
+      '<button class="btn ghost" type="button" data-go="choose" data-reset>See the payment details again</button></div>','wait');return;}
+  var inner='',p=S.screen,hasZ=!!D.zelle,hasC=!!D.cashtag,hasT=!!D.pay_text,hasJ=!!(D.jazz&&D.jazz.no),hasE=!!(D.easy&&D.easy.no),hasB=!!D.bank;
+  if(!hasZ&&!hasC&&!hasT&&!hasJ&&!hasE&&!hasB)p='none';
+  if(p==='none')inner='<div class="sec"><div class="note n-info">Payment details are not set up yet. Please reply to the payment email'+(contact?' ('+contact+')':'')+'.</div></div>';
+  else if(p==='choose')inner='<div class="sec"><h2>Choose payment method</h2>'+
+      (hasZ?'<button class="method" type="button" data-go="zelle"><span class="mic zelle">Z</span><span><b>Zelle</b><small>From your bank app</small></span><span class="chev">&#8250;</span></button>':'')+
+      (hasC?'<button class="method" type="button" data-go="cash"><span class="mic cash">$</span><span><b>Cash App</b><small>Opens Cash App with the amount filled in</small></span><span class="chev">&#8250;</span></button>':'')+
+      (hasJ?'<button class="method" type="button" data-go="jazz"><span class="mic jazz">J</span><span><b>JazzCash</b><small>Opens the JazzCash app</small></span><span class="chev">&#8250;</span></button>':'')+
+      (hasE?'<button class="method" type="button" data-go="easy"><span class="mic easy">e</span><span><b>Easypaisa</b><small>Opens the Easypaisa app</small></span><span class="chev">&#8250;</span></button>':'')+
+      (hasB?'<button class="method" type="button" data-go="bankd"><span class="mic bank">&#127974;</span><span><b>Bank transfer</b><small>'+esc(D.bank.bank||'Bank account details')+'</small></span><span class="chev">&#8250;</span></button>':'')+
+      (hasT?'<button class="method" type="button" data-go="other"><span class="mic" style="background:var(--navy);color:#fff">&#8594;</span><span><b>'+(hasZ||hasC||hasJ||hasE||hasB?'Other ways to pay':'How to pay')+'</b><small>'+(D.currency==='PKR'?'More payment details':'Payment details')+'</small></span><span class="chev">&#8250;</span></button>':'')+
+      '<div class="note n-warn">&#9888; ZULU HQ only takes payment to the accounts on this page. If anyone asks you to pay a different account, email us first'+(contact?' at '+contact:'')+'.</div></div>';
+  else if(p==='zelle'){var all='Zelle: '+D.zelle+(D.zelle_name?'\nName: '+D.zelle_name:'')+'\nAmount: '+amt()+'\nMemo: '+D.no;
+    inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Other payment methods</button><h2>Pay with Zelle</h2>'+
+      '<div class="allbox"><div class="allt">'+esc(all).replace(/\n/g,'<br>')+'</div><button class="btn primary" style="margin-top:10px" type="button" data-copy="'+esc(all)+'" data-label="Copy all">Copy all</button>'+
+      '<div class="allh">Then open <b>your bank app</b> &rarr; <b>Zelle</b> &rarr; <b>Send</b>, and fill in the email, amount and memo. The buttons below copy one at a time.</div></div><ol class="steps">'+
+      '<li><div>Open your <b>bank app</b> and go to <b>Zelle</b> &rarr; Send.</div></li>'+
+      '<li><div>Send to'+cp(D.zelle)+(D.zelle_name?'<div style="font-size:13px;color:var(--muted);margin-top:4px">The name must show as <b>'+esc(D.zelle_name)+'</b>. If it shows another name, stop and email us.</div>':'')+'</div></li>'+
+      '<li><div>Amount'+cp(amt())+'</div></li>'+
+      '<li><div>In the memo, write the invoice number'+cp(D.no)+'</div></li></ol>'+
+      '<button class="btn primary" type="button" data-go="confirm" data-m="Zelle">I have sent the payment</button></div>';}
+  else if(p==='cash'){var tag='$'+String(D.cashtag).replace(/[^A-Za-z0-9_-]/g,''),url='https://cash.app/'+tag+'/'+amt();
+    inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Other payment methods</button><h2>Pay with Cash App</h2><ol class="steps">'+
+      '<li><div>Tap the button. Cash App opens to <b>'+esc(tag)+'</b> with <b>'+money(D.amount)+'</b> filled in.<a class="btn cashb" style="margin-top:8px" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Open Cash App</a></div></li>'+
+      '<li><div>Or send it yourself to'+cp(tag)+'</div></li>'+
+      '<li><div>In <b>For</b>, write the invoice number'+cp(D.no)+'</div></li></ol>'+
+      '<button class="btn primary" type="button" data-go="confirm" data-m="Cash App">I have sent the payment</button></div>';}
+  else if(p==='jazz'||p==='easy'){var w=p==='jazz'?D.jazz:D.easy,nm=APPS[p].name,href=appHref(p),all=nm+': '+w.no+(w.name?'\nName: '+w.name:'')+'\nAmount: Rs '+amt()+'\nPurpose / note: '+D.no;
+    inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Other payment methods</button><h2>Pay with '+nm+'</h2>'+
+      '<div class="allbox"><div class="allt">'+esc(all).replace(/\n/g,'<br>')+'</div><button class="btn primary" style="margin-top:10px" type="button" data-copy="'+esc(all)+'" data-label="Copy all">Copy all</button>'+
+      '<div class="allh">Copy the details first, then open the app. '+nm+' does not let a website fill in the amount, so type it in the app.</div></div><ol class="steps">'+
+      '<li><div>'+(href?'<a class="btn openapp'+(p==='easy'?' e':'')+'" style="margin-top:0" href="'+esc(href)+'" rel="noopener noreferrer">Open '+nm+' app</a><div class="small">If the app is not on this phone, this opens its store page.</div>':'Open the <b>'+nm+' app</b> on your phone.')+'</div></li>'+
+      '<li><div>Tap <b>Send Money</b> &rarr; <b>'+nm+' account</b> and send to'+cp(w.no)+(w.name?'<div class="small">The name must show as <b>'+esc(w.name)+'</b>. If it shows another name, stop and email us.</div>':'')+'</div></li>'+
+      '<li><div>Amount (Rs)'+cp(amt())+'</div></li>'+
+      '<li><div>In purpose / note, write the invoice number'+cp(D.no)+'</div></li></ol>'+
+      '<button class="btn primary" type="button" data-go="confirm" data-m="'+nm+'">I have sent the payment</button></div>';}
+  else if(p==='bankd'){var bk=D.bank,all2=[bk.bank?'Bank: '+bk.bank:'',bk.title?'Account title: '+bk.title:'',bk.acc?'Account no: '+bk.acc:'',bk.iban?'IBAN: '+bk.iban:'','Amount: Rs '+amt(),'Reference: '+D.no].filter(Boolean).join('\n');
+    inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Other payment methods</button><h2>Pay by bank transfer</h2>'+
+      '<div class="allbox"><div class="allt">'+esc(all2).replace(/\n/g,'<br>')+'</div><button class="btn primary" style="margin-top:10px" type="button" data-copy="'+esc(all2)+'" data-label="Copy all">Copy all</button>'+
+      '<div class="allh">Send from your bank app, internet banking, or any branch. Use IBFT or Raast for an instant transfer.</div></div><ol class="steps">'+
+      (bk.bank?'<li><div>Bank<div class="copyrow"><code>'+esc(bk.bank)+'</code></div></div></li>':'')+
+      (bk.title?'<li><div>Account title'+cp(bk.title)+'<div class="small">The title must match. If your bank shows another name, stop and email us.</div></div></li>':'')+
+      (bk.acc?'<li><div>Account number'+cp(bk.acc)+'</div></li>':'')+
+      (bk.iban?'<li><div>IBAN'+cp(bk.iban)+'</div></li>':'')+
+      '<li><div>Amount (Rs)'+cp(amt())+'</div></li>'+
+      '<li><div>In reference / remarks, write the invoice number'+cp(D.no)+'</div></li></ol>'+
+      '<button class="btn primary" type="button" data-go="confirm" data-m="Bank transfer">I have sent the payment</button></div>';}
+  else if(p==='other')inner='<div class="sec">'+(hasZ||hasC||hasJ||hasE||hasB?'<button class="back" type="button" data-go="choose">&#8249; Other payment methods</button>':'')+'<h2>How to pay</h2>'+
+      '<div class="paybox">'+esc(D.pay_text)+'</div><ol class="steps" style="margin-top:12px"><li><div>Amount'+cp(amt())+'</div></li><li><div>Write the invoice number with the payment'+cp(D.no)+'</div></li></ol>'+
+      '<button class="btn primary" type="button" data-go="confirm" data-m="Other">I have sent the payment</button></div>';
+  else if(p==='confirm'){var opts=(hasZ?['Zelle']:[]).concat(hasC?['Cash App']:[]).concat(hasJ?['JazzCash']:[]).concat(hasE?['Easypaisa']:[]).concat(hasB?['Bank transfer']:[]).concat(hasT?['Other']:[]);if(opts.indexOf(S.method)<0)opts.unshift(S.method);
+    inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Back</button><h2>Tell us you paid</h2>'+
+      '<label class="f">Paid with<select id="pm">'+opts.map(function(o){return '<option'+(o===S.method?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select></label>'+
+      '<label class="f">Confirmation / transaction number <span style="font-weight:400;color:var(--muted)">(optional)</span><input id="pc" maxlength="40" autocomplete="off" placeholder="e.g. 7HG3K2M9"></label>'+
+      '<button class="btn primary" type="button" data-claim'+(S.sending?' disabled':'')+'>'+(S.sending?'Sending…':'Send to ZULU HQ')+'</button>'+
+      (S.err?'<div class="err">'+esc(S.err)+'</div>':'')+
+      '<div class="note n-info">This only tells ZULU HQ to look for your payment. The invoice turns Paid'+(D.paused?' and your '+esc(D.product)+' opens again':'')+' after we see the money.</div></div>';}
+  app.innerHTML=shell(inner,'pend');
+}
+function load(){
+  if(token!=='sample'&&token.length<32){D={state:'bad'};render();return;}
+  rpc('zulu_hq_pay_info',{p_token:token}).then(function(j){
+    if(!j||j.off){D={state:'bad'};}else{D=j;document.title='Invoice '+(j.no||'')+' · ZULU HQ payment';}
+    render();
+  }).catch(function(){D={state:'error'};render();});
+}
+document.addEventListener('click',function(e){
+  var t;
+  if(t=e.target.closest('[data-copy]')){var v=t.dataset.copy,lab=t.dataset.label||'Copy';var ok=function(){t.textContent=lab==='Copy'?'Copied':'Copied ✓';t.classList.add('ok');setTimeout(function(){t.textContent=lab;t.classList.remove('ok');},1600);};
+    try{navigator.clipboard.writeText(v).then(ok,function(){fallback(v);ok();});}catch(x){fallback(v);ok();}return;}
+  if(e.target.closest('[data-retry]')){load();return;}
+  if(t=e.target.closest('[data-go]')){S.screen=t.dataset.go;if(t.dataset.m)S.method=t.dataset.m;if(t.hasAttribute('data-reset')){S.sent=false;if(D.claim)D.claim.status='seen';}S.err='';render();window.scrollTo(0,0);return;}
+  if(e.target.closest('[data-claim]')){if(S.sending)return;S.method=$('pm')?$('pm').value:S.method;var conf=$('pc')?$('pc').value:'';
+    if(D.sample){S.sent=true;render();window.scrollTo(0,0);return;}
+    S.sending=true;S.err='';render();
+    rpc('zulu_hq_pay_claim',{p_token:token,p_method:S.method,p_conf:conf}).then(function(j){
+      S.sending=false;
+      if(j&&j.ok){S.sent=true;}
+      else if(j&&j.error==='paid'){D.paid=true;}
+      else if(j&&j.error==='too_many'){S.err='We already got your message today. We will check the payment soon.';}
+      else{S.err='This link is no longer active. Please reply to the payment email.';}
+      render();window.scrollTo(0,0);
+    }).catch(function(){S.sending=false;S.err='Could not send. Check your internet and try again.';render();});
+    return;}
+});
+function fallback(v){var a=document.createElement('textarea');a.value=v;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');}catch(x){}document.body.removeChild(a);}
+load();
+})();
+</script>
+</body>
+</html>
