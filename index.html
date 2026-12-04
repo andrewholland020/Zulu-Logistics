@@ -8845,12 +8845,12 @@ function pSupport(){
   }).join('');
   var ulist='<section class="panel"><header><div><h2>Users</h2><div class="muted small">'+plural(users.length,'login')+' · Online = the portal is open on their computer or phone right now. Updates every minute.</div></div></header>'+
     '<div class="tablewrap"><table style="min-width:880px"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Status</th><th>Page now</th><th>Device</th><th>Last sign-in</th><th class="num">Open problems</th></tr></thead><tbody>'+urows+'</tbody></table></div></section>';
-  /* sub-sections: Messages with HQ · Problems · Users · Gmail alerts (one shows at a time) */
+  /* sub-sections: Messages with HQ · Problems · Users (one shows at a time) */
   var hqp=supHqPanel(),secs=[];
   if(hqp)secs.push(['hq','Messages with HQ',sup.tkNew?'<span class="stc new">'+sup.tkNew+' new</span>':'<span class="stc">'+(sup.tk||[]).length+'</span>']);
   secs.push(['problems','Problems',open.length?'<span class="stc bad">'+open.length+' open</span>':'<span class="stc">0</span>']);
   secs.push(['users','Users','<span class="stc good">'+online.length+' online</span>']);
-  secs.push(['alerts','Gmail alerts','<span class="stc">'+(c&&c.alert_on?'On':'Off')+'</span>']);
+  /* 4 Dec: the Gmail alerts tab is gone (the owner turned automatic Gmails off; Gmail is only for invoices) */
   var sec=secs.some(function(x){return x[0]===sup.sec;})?sup.sec:secs[0][0];
   var bar='<nav class="suptabs" role="tablist" aria-label="Users &amp; Support sections">'+secs.map(function(x){return '<button type="button" role="tab" class="suptab" data-action="sup-sec" data-s="'+x[0]+'" aria-selected="'+(sec===x[0])+'">'+x[1]+x[2]+'</button>';}).join('')+'</nav>';
   var body=sec==='hq'?hqp:sec==='problems'?probs:sec==='users'?ulist:mail;

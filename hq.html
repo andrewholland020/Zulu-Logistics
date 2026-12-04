@@ -194,6 +194,9 @@ tr.rowlink:focus-visible td{background:var(--sel)}
   .tw table.cards td:before{content:attr(data-l);color:var(--muted);font-size:12.5px;text-align:left}
   .tw table.cards td:first-child{min-width:0;display:block;text-align:left;padding-top:8px}.tw table.cards td:first-child:before{content:none}
   .tw table.cards td .small2{white-space:normal}
+  /* daily report: one block per cell, long pills may wrap, nothing runs off the phone screen */
+  .tw table.cards td .rc{min-width:0;text-align:right}.tw table.cards td .rc .pill{white-space:normal;text-align:left}
+  .tw table.cards td .health{min-width:0}
   .tw table.cards td.actc{justify-content:flex-end;width:auto;padding-top:8px}.tw table.cards td.actc:before{content:none}
   .tw table.ulist td[data-l=Email],.tw table.ulist td[data-l=Device],.tw table.ulist td[data-l="Page now"]{display:none}
   .alert{flex-wrap:wrap;gap:4px 8px}.alert .m{flex-basis:100%;order:3}.alert .t{margin-left:0}
@@ -368,7 +371,7 @@ main.wide{max-width:1400px}
 'use strict';
 var SB_URL='https://ppwhvoemfkuiwckudlhm.supabase.co',SB_KEY='sb_publishable_5sgHPnVLB8R6xtEyjCZggQ_hIZ88-DZ';
 var sb=null,st={o:null,tk:null,pays:null,us:null,err:'',busy:false,mfaFactor:'',email:'',hash:'',tab:'overview',proj:'all',tkF:'open',payM:'',payF:'',uF:'all',uO:'',uQ:'',tkSel:0,thr:null,tkQ:'',draft:{},fixChk:{},probOpen:false,shotUrl:null},T=null,T2=null;
-try{var t0=sessionStorage.getItem('zuluHqTab');if(t0==='settings')t0='paymethod';if(/^(overview|customers|messages|payments|users|projects|alerts|paymethod|emailalerts)$/.test(t0||''))st.tab=t0;var p0=sessionStorage.getItem('zuluHqProj');if(/^[a-z0-9_-]{2,30}$/.test(p0||''))st.proj=p0;}catch(e){}
+try{var t0=sessionStorage.getItem('zuluHqTab');if(t0==='settings')t0='paymethod';if(/^(overview|customers|messages|payments|users|projects|paymethod)$/.test(t0||''))st.tab=t0;var p0=sessionStorage.getItem('zuluHqProj');if(/^[a-z0-9_-]{2,30}$/.test(p0||''))st.proj=p0;}catch(e){}
 /* a link from a Gmail: hq.html#ticket=<id> opens that message after signing in */
 try{var hm=/^#ticket=(\d+)$/.exec(location.hash||'');if(hm){st.hash=hm[1];st.tab='messages';history.replaceState(null,'',location.pathname);}}catch(e){}
 function $(id){return document.getElementById(id);}
@@ -541,12 +544,10 @@ var ICO={
   customers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6M9 10h.01M15 10h.01"/></svg>',
   projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
   paymethod:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
+  /* (alerts / emailalerts icons kept unused: the Alerts and Email alerts sections were removed on 4 Dec) */
   alerts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
   emailalerts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>'
 };
-/* red alerts of the last 24 hours (the number on the Alerts section) */
-var ALERT_BAD={portal_down:1,errors:1,auto_paused:1,notice_failed:1};
-function newAlerts(){var t=Date.now()-86400000;return ((st.o&&st.o.alerts)||[]).filter(function(a){return ALERT_BAD[a.kind]&&new Date(a.at).getTime()>t;}).length;}
 function isDark(){return document.documentElement.getAttribute('data-theme')==='dark';}
 var SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 var MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
@@ -558,7 +559,7 @@ var NOPROJ={messages:1,projects:1,paymethod:1,emailalerts:1};
 function viewApp(){
   var o=st.o;
   if(o&&st.proj!=='all'&&!projs().some(function(p){return p.id===st.proj;}))st.proj='all';
-  var secs=[['overview','Overview',''],['customers','Customers',''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['alerts','Alerts',newAlerts()?'<span class="cnt bad">'+newAlerts()+'</span>':''],['paymethod','Payment method',''],['emailalerts','Email alerts','']];
+  var secs=[['overview','Overview',''],['customers','Customers',''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['paymethod','Payment method','']];
   var side='<aside class="side"><div class="brand"><b>ZULU</b><span>HQ</span></div>'+
     '<nav class="navg" aria-label="Sections"><h4>Sections</h4>'+secs.map(function(t){return '<button type="button" data-act="tab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+ICO[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>'+
     (o&&projs().length?'<nav class="navg projects" aria-label="Projects"><h4>Projects</h4>'+[{id:'all',name:'All projects'}].concat(projs()).map(function(p){var h=p.id==='all'?null:projHealth(p);
@@ -567,7 +568,7 @@ function viewApp(){
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button></div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
-  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='alerts'?viewAlerts():st.tab==='paymethod'?viewPayMethod():st.tab==='emailalerts'?viewEmailAlerts():st.tab==='customers'?viewCustomers():st.tab==='projects'?viewProjects():viewOverview());
+  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='projects'?viewProjects():viewOverview());
   $('root').innerHTML='<div class="app'+(o&&st.tab==='messages'?' msgs':'')+'">'+side+'<div class="work"><main'+(o&&st.tab==='messages'?' class="wide"':'')+'>'+body+'</main></div></div>';
   if(o&&st.tab==='messages'){var tb=$('tbody');if(tb)tb.scrollTop=tb.scrollHeight;stick=true;loadShot();CM.hydrate($('thread'));watchThread();}
 }
@@ -611,9 +612,37 @@ function viewOverview(){
       kpi('Collected',curL(got),'paid for '+ymLabel(o.month))+
       kpi('Still to collect',curL(owe),oweN?oweN+' '+custWord(oweN)+' not paid in full':'everyone has paid')+
       kpi('Health',bad?bad+' need help':warn?warn+' to watch':'All good',bad?'red = not working or many problems':warn?'yellow = open problems or not used':'everything is working')+
-    '</div>'+projTable+
-    (newTk()&&(!P||P.kind==='portal')?'<div class="notice"><b>'+newTk()+(newTk()===1?' new message':' new messages')+' from offices.</b><button class="btn sm primary" type="button" data-act="tab" data-tab="messages">Open Messages</button></div>':'');
+    '</div>'+
+    (newTk()&&(!P||P.kind==='portal')?'<div class="notice"><b>'+newTk()+(newTk()===1?' new message':' new messages')+' from offices.</b><button class="btn sm primary" type="button" data-act="tab" data-tab="messages">Open Messages</button></div>':'')+
+    dailyReport(offs)+projTable;
   return h;
+}
+
+/* ---------- Overview: the daily report of every office / customer (4 Dec) ---------- */
+function dailyReport(offs){
+  var o=st.o,today=fmtD(nyToday());
+  var nGood=0,nBad=0,nWarn=0,nOff=0;
+  var rows=offs.map(function(x){
+    var pj=projOf(x.project_id),isPortal=pj.kind==='portal',pp=payState(x);
+    /* office portal: its own health; another project (Leads Hunter, OneClick…): its website's health */
+    var hh=isPortal||!live(x)?health(x):projHealth(pj);
+    if(hh.c==='good')nGood++;else if(hh.c==='bad')nBad++;else if(hh.c==='warn')nWarn++;else nOff++;
+    var prob=Number(x.problems_24h)||0,open=Number(x.open_issues)||0;
+    var plan='<span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span>'+
+      (sold(x)?'<div class="small2">'+esc(freeIn(x,curYm())?freeTxt(x):Number(x.price)>0?money(x.price,x.currency)+' a month':'no price')+'</div>':'');
+    var stt={active:'<span class="pill p-good">Active</span>',trial:'<span class="pill p-warn">Trial</span>',paused:'<span class="pill p-grey">Paused</span>',cancelled:'<span class="pill p-bad">Cancelled</span>'}[x.status]||esc(x.status);
+    return '<tr class="rowlink" tabindex="0" data-act="office" data-id="'+x.id+'" title="Open '+esc(x.name)+'">'+
+      '<td data-l="'+(isPortal?'Office':'Customer')+'"><b>'+esc(x.name)+'</b>'+(sold(x)?'':' <span class="pill p-grey">our office</span>')+(x.contact_name?'<div class="muted" style="font-size:12px">'+esc(x.contact_name)+'</div>':'')+'</td>'+
+      '<td data-l="Project">'+esc(pj.name)+'</td>'+
+      '<td data-l="Plan"><div class="rc">'+plan+'</div></td>'+
+      '<td data-l="Plan running"><div class="rc">'+stt+'<div style="margin-top:4px"><span class="pill p-'+pp.c+'">'+esc(pp.t)+'</span></div></div></td>'+
+      '<td data-l="Users" class="num"><div class="rc">'+(isPortal?'<b>'+esc(x.users)+'</b><div class="small2">'+esc(x.online)+' online · '+esc(x.used_today)+' used today</div>':'<span class="muted">—</span>')+'</div></td>'+
+      '<td data-l="Health"><div class="health"><span class="dot d-'+hh.c+'"></span><div>'+esc(hh.t)+(hh.w?'<small>'+esc(hh.w)+'</small>':'')+
+        (isPortal&&live(x)?'<small style="color:'+(prob?'var(--bad)':'var(--good)')+'">'+(prob?prob+(prob===1?' problem':' problems')+' in 24 hours':'No problems in 24 hours')+(open?' · '+open+' open':'')+'</small>':'')+'</div></div></td></tr>';
+  }).join('');
+  var sum=offs.length+' '+(offs.length===1?'customer':'customers')+' · '+nGood+' working fine'+(nWarn?' · '+nWarn+' to watch':'')+(nBad?' · '+nBad+' with a problem':'')+(nOff?' · '+nOff+' paused, cancelled, not started or not checked':'');
+  return '<section class="panel"><header><div><h2>Daily report · '+esc(today)+'</h2><div class="muted">'+esc(sum)+'. Click a row to open it. If an office has a problem it sends you a message (Messages).</div></div></header>'+
+    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Office / customer</th><th>Project</th><th>Plan</th><th>Plan running</th><th class="num">Users</th><th>Health</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No customers yet. Add the first one in Customers.</div>')+'</section>';
 }
 
 /* ---------- Customers section (the offices / customers table, was on Overview) ---------- */
@@ -658,17 +687,6 @@ function viewProjects(){
     (rows?'<div class="tw"><table class="cards"><thead><tr><th>Project</th><th>Type</th><th>Website</th><th>Status</th><th>Currency</th><th class="num">Customers</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No projects yet. Add the first one with "+ Add project".</div>')+'</section>';
 }
 
-/* ---------- Alerts section (was at the bottom of Overview) ---------- */
-function viewAlerts(){
-  var o=st.o,P=st.proj==='all'?null:projOf(st.proj);
-  var LBL={portal_down:['Down','p-bad'],portal_up:['Back up','p-good'],errors:['Many problems','p-bad'],late_payment:['Payment late','p-warn'],quiet:['Quiet','p-warn'],free_ending:['Free time ends soon','p-free'],free_ended:['Free time ended','p-warn'],payment_notice:['Payment notice sent','p-warn'],auto_paused:['Paused: not paid','p-bad'],auto_reopened:['Open again','p-good'],notice_failed:['Notice not sent','p-bad'],payment_claim:['Says paid','p-good']};
-  var al=(o.alerts||[]).filter(function(a){if(!P)return true;if(a.project_id)return a.project_id===P.id;var c=(o.offices||[]).find(function(x){return x.id===a.office_id;});return c&&c.project_id===P.id;})
-    .map(function(a){var l=LBL[a.kind]||[a.kind,'p-grey'];return '<div class="alert"><span class="pill '+l[1]+'">'+esc(l[0])+'</span><span class="m">'+esc(a.message)+'</span><span class="t">'+esc(fmtDT(a.at))+(a.emailed_at?' · emailed':'')+'</span></div>';}).join('');
-  var c=o.config||{};
-  return '<div class="head"><div><h1>Alerts</h1><div class="sub">'+esc(P?P.name:'All projects')+' · the last 30 alerts</div></div></div>'+
-    '<section class="panel"><header><div><h2>Alerts</h2><div class="muted">The watchdog checks every website every 15 minutes and emails you when something needs attention'+(c.alert_on&&c.alert_to?' (to <b>'+esc(c.alert_to)+'</b>)':'')+'.</div></div></header>'+(al||'<div class="empty">No alerts. Everything has been fine.</div>')+'</section>';
-}
-
 /* ---------- Payment method section: your payment details (PAY NOW page) + the payment notice email ---------- */
 function viewPayMethod(){
   var c=st.o.config||{};
@@ -684,13 +702,6 @@ function viewPayMethod(){
     '</tbody></table></div>'+
     '<div class="ntopen" style="padding:10px 18px 16px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the $ PAY NOW page</a> <a class="btn sm" href="hq-pay.html?t=samplers" target="_blank" rel="noopener">See the Rs PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample page with your saved details)</span></div></section>'+
     '<section class="panel"><header><div><h2>Payment notice email</h2><div class="muted">'+(c.notice_on===false?'<b>Off.</b> Late customers are not emailed or paused; you only get an alert.':'On the payment day, a customer that has not paid gets this email; 24 hours later it is paused until you record the payment.')+'</div></div><button class="btn sm" type="button" data-act="notice">Edit email</button></header></section>';
-}
-
-/* ---------- Email alerts section: where your own alert emails go ---------- */
-function viewEmailAlerts(){
-  var c=st.o.config||{};
-  return '<div class="head"><div><h1>Email alerts</h1><div class="sub">The emails HQ sends to you when something needs attention</div></div></div>'+
-    '<section class="panel"><header><div><h2>Gmail alerts</h2><div class="muted">'+(c.alert_on?'Alerts go to <b>'+esc(c.alert_to)+'</b>.':'Email alerts are <b>off</b>. Alerts still show in the Alerts section.')+' You get one email per check with everything new: a website down, many problems, payment notices, pauses and "says paid".</div></div><button class="btn sm" type="button" data-act="cfg">Change</button></header></section>';
 }
 
 /* ---------- Payments section ---------- */
