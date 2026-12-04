@@ -534,6 +534,18 @@ th.num{text-align:right}
 td .stack{display:grid;gap:1px}
 .empty{padding:28px 16px;text-align:center;color:var(--muted)}
 .rowact{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.ract{display:inline-flex;align-items:stretch;justify-content:flex-end;white-space:nowrap}
+.ract .btn.sm{margin:0}
+.ract .ract-main{border-top-right-radius:0;border-bottom-right-radius:0;min-width:124px;justify-content:center;font-weight:600}
+.ract .ract-more{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding-left:.5rem;padding-right:.5rem;color:var(--muted);font-size:1.05rem;line-height:1}
+.ract .ract-more:hover,.ract .ract-more[aria-expanded="true"]{color:var(--ink);background:var(--surface-2,rgba(127,127,127,.08))}
+td:has(>.ract){text-align:right}
+.rmenu{position:fixed;z-index:9999;min-width:176px;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
+.rmenu button{display:block;width:100%;text-align:left;background:none;border:0;padding:.5rem .7rem;border-radius:6px;font:inherit;font-size:.88rem;color:var(--ink);cursor:pointer}
+.rmenu button:hover,.rmenu button:focus-visible{background:rgba(127,127,127,.1);outline:none}
+.rmenu .rm-bad{color:var(--bad)}
+.rmenu .rm-bad:hover{background:rgba(220,38,38,.08)}
+.rmenu-sep{height:1px;background:var(--line);margin:4px 2px}
 
 /* pills */
 .pill{display:inline-block;padding:.12rem .55rem;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
@@ -2220,6 +2232,8 @@ function loadDetail(id){
   if(myLoadRow(l)){
     if(l.status==='Booked')acts+='<button class="btn" type="button" data-action="start-load" data-id="'+l.id+'">Start trip</button>';
     if(l.status==='In transit')acts+='<button class="btn" type="button" data-action="deliver-load" data-id="'+l.id+'">Mark delivered</button>';
+    if(canCancelLoad(l))acts+='<button class="btn" type="button" data-action="cancel-load" data-id="'+l.id+'">Cancel load</button>';
+    if(isCx(l)&&can('editLoads'))acts+='<button class="btn" type="button" data-action="uncancel-load" data-id="'+l.id+'">Undo cancel</button>';
     if(can('editLoads'))acts+='<button class="btn primary" type="button" data-action="edit-load" data-id="'+l.id+'">'+(locked?'View form':'Edit load')+'</button>';
   }
   var drvName=d.name?esc(d.name):'',mc=d.mc?esc(/^mc/i.test(String(d.mc))?d.mc:'MC '+d.mc):'';
@@ -3733,7 +3747,7 @@ function closeModal(){if(!viewOpening){viewStack=[];curView=null;}var m=$('modal
   if(was&&!histPopping&&isMob()&&history.state&&history.state.z==='modal'){histSkip=true;try{history.back();}catch(e){}}}
 function confirmTwice(el,txt){
   /* the second click only counts after a short pause, so a fast double-click never deletes anything */
-  if(el.dataset.armed==='1')return Date.now()-Number(el.dataset.armedAt||0)>900;
+  if(el.dataset.armed==='1'){if(Date.now()-Number(el.dataset.armedAt||0)>900){el.dataset.armed='';return true;}return false;}
   el.dataset.armed='1';el.dataset.armedAt=String(Date.now());el.dataset.orig=el.textContent;el.textContent=txt||'Click again to delete';
   setTimeout(function(){if(el.dataset.armed==='1'){el.dataset.armed='';el.textContent=el.dataset.orig;}},4500);
   return false;
@@ -3988,6 +4002,8 @@ function isDone(l){return l.status==='Delivered'||l.status==='Invoiced'||l.statu
 /* a cancelled load stays in the list (so the dispatcher can see it) but counts nowhere: no miles, revenue, fees,
    invoices or reports. It is deleted automatically when that driver's weekly invoice is emailed. */
 function isCx(l){return !!l&&l.status==='Cancelled';}
+/* a load can be cancelled by whoever may edit it, until it is on an invoice */
+function canCancelLoad(l){return !!l&&can('editLoads')&&myLoadRow(l)&&['Booked','In transit','Delivered'].indexOf(l.status)>-1&&!l.invoiceId;}
 function liveLoads(){return db.loads.filter(function(l){return !isCx(l);});}
 /* a load belongs to the week / month (or period) of the day the dispatcher marked it delivered
    (older loads with no such day use their delivery date) */
@@ -4900,13 +4916,39 @@ function loadsTableHtml(){
       '<td class="num">'+NUM.format(l.miles)+(l.deadhead?'<div class="muted small">+'+NUM.format(l.deadhead)+' deadhead</div>':'')+'</td>'+
       '<td class="num">'+money(l.rate)+'</td>'+
       '<td><div class="stack" style="gap:4px;justify-items:start">'+pill(l.status)+paperworkCell(l)+'</div></td>'+
-      (edit?'<td><div class="rowact">'+(!myLoadRow(l)?'<span class="muted small">Team load · view only</span>':
-        (l.status==='In transit'?'<button class="btn sm" type="button" data-action="deliver-load" data-id="'+l.id+'">Mark delivered</button>':'')+
-        (l.status==='Booked'?'<button class="btn sm" type="button" data-action="start-load" data-id="'+l.id+'">Start trip</button>':'')+
-        '<button class="btn sm" type="button" data-action="edit-load" data-id="'+l.id+'">'+(locked?'View':'Edit')+'</button>'+
-        (canDelLoad(l)?'<button class="btn sm danger" type="button" data-action="delete-load" data-id="'+l.id+'" style="margin-top:12px">Delete</button>':''))+'</div></td>':'')+
+      (edit?'<td>'+(!myLoadRow(l)?'<span class="muted small">Team load · view only</span>':loadActsHtml(l))+'</td>':'')+
     '</tr>';}).join('')+'</tbody></table></div>';
 }
+/* Loads list: one main button for the next step + a "more" menu for the rest */
+function loadActsHtml(l){
+  var locked=l.status==='Invoiced'||l.status==='Paid',main;
+  if(l.status==='Booked')main='<button class="btn sm ract-main" type="button" data-action="start-load" data-id="'+l.id+'">Start trip</button>';
+  else if(l.status==='In transit')main='<button class="btn sm ract-main" type="button" data-action="deliver-load" data-id="'+l.id+'">Mark delivered</button>';
+  else if(isCx(l))main='<button class="btn sm ract-main" type="button" data-action="uncancel-load" data-id="'+l.id+'">Restore</button>';
+  else main='<button class="btn sm ract-main" type="button" data-action="edit-load" data-id="'+l.id+'">'+(locked?'View':'Edit')+'</button>';
+  return '<div class="ract">'+main+'<button class="btn sm ract-more" type="button" data-action="row-more" data-id="'+l.id+'" aria-label="More actions for '+esc(l.ref)+'" aria-haspopup="menu" title="More actions"><span aria-hidden="true">&#8943;</span></button></div>';
+}
+function loadMenuItems(l){
+  var locked=l.status==='Invoiced'||l.status==='Paid',a=[],main=l.status==='Booked'||l.status==='In transit'||isCx(l);
+  if(main)a.push('<button type="button" role="menuitem" data-action="edit-load" data-id="'+l.id+'">'+(locked?'View load':'Edit load')+'</button>');
+  a.push('<button type="button" role="menuitem" data-action="load-detail" data-id="'+l.id+'">Load details</button>');
+  if(canCancelLoad(l))a.push('<button type="button" role="menuitem" data-action="cancel-load" data-id="'+l.id+'">Cancel load</button>');
+  if(canDelLoad(l))a.push('<div class="rmenu-sep" role="separator"></div><button type="button" role="menuitem" class="rm-bad" data-action="delete-load" data-id="'+l.id+'">Delete load</button>');
+  return a.join('');
+}
+function closeRowMenu(){var m=document.getElementById('rowMenu');if(m)m.remove();var b=document.querySelector('.ract-more[aria-expanded="true"]');if(b)b.setAttribute('aria-expanded','false');}
+function openRowMenu(btn,html){
+  closeRowMenu();
+  var m=document.createElement('div');m.id='rowMenu';m.className='rmenu';m.setAttribute('role','menu');m.innerHTML=html;document.body.appendChild(m);
+  var r=btn.getBoundingClientRect(),w=m.offsetWidth,h=m.offsetHeight;
+  var left=Math.max(8,Math.min(r.right-w,window.innerWidth-w-8)),top=r.bottom+4;
+  if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-4);
+  m.dataset.at=String(Date.now());m.style.left=left+'px';m.style.top=top+'px';btn.setAttribute('aria-expanded','true');
+  var f=m.querySelector('button');if(f)f.focus({preventScroll:true});
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('rowMenu'))closeRowMenu();});
+window.addEventListener('resize',closeRowMenu);
+window.addEventListener('scroll',function(e){var m=document.getElementById('rowMenu');if(!m||Date.now()-Number(m.dataset.at||0)<400)return;if(!(e.target&&e.target.closest&&e.target.closest('#rowMenu')))closeRowMenu();},true);
 function pLoads(){
   return head('Loads','Every load, who hauled it and who it is billed to',can('editLoads')?'<button class="btn primary" type="button" data-action="new-load">Add load</button>':'')+
   '<section class="panel"><div class="toolbar"><div class="chips" id="statusChips">'+statusChips()+'</div>'+
@@ -7337,11 +7379,19 @@ var actions={
   'delete-expense':function(el){if(!can('expenses'))return;db.expenses=db.expenses.filter(function(x){return x.id!==el.dataset.id;});persist();closeModal();render();toast('Expense deleted');},
   'new-load':function(){loadForm();},
   'edit-load':function(el){var l0=getLoad(el.dataset.id);if(!l0||!myLoadRow(l0))return;loadForm(l0);},
+  'row-more':function(el){var l=getLoad(el.dataset.id);if(!l)return;if(el.getAttribute('aria-expanded')==='true'){closeRowMenu();return;}openRowMenu(el,loadMenuItems(l));},
   'start-load':function(el){var l=getLoad(el.dataset.id);if(!l||!myLoadRow(l))return;l.status='In transit';persist();render();ldRefresh(l.id);toast(l.ref+' is in transit');},
   'mode-set':function(el){var m=el.dataset.m==='dark'?'dark':'light';if((isDarkNow()?'dark':'light')===m)return;try{localStorage.setItem('zuluMode',m);}catch(e){}applyLook();render();},
   'mode-toggle':function(){try{localStorage.setItem('zuluMode',isDarkNow()?'light':'dark');}catch(e){}applyLook();render();},
   'look-mode':function(el){try{localStorage.setItem('zuluMode',el.dataset.m);}catch(e){}applyLook();render();},
   'look-theme':function(el){myLookSet('theme',el.dataset.t);applyLook();render();toast('Theme changed for you only: '+(THEMES.filter(function(x){return x[0]===el.dataset.t;})[0]||['',''])[1]);},
+  'cancel-load':function(el){var l=getLoad(el.dataset.id);if(!l||!canCancelLoad(l))return;
+    if(!confirmTwice(el,'Click again to cancel'))return;
+    l.cxFrom=l.status;l.status='Cancelled';l.cancelledOn=coToday();l.cancelledBy=session.name||session.email;
+    persist();render();ldRefresh(l.id);toast(l.ref+' cancelled. It is not counted anywhere and is deleted when this driver\'s weekly invoice is emailed.');},
+  'uncancel-load':function(el){var l=getLoad(el.dataset.id);if(!l||!isCx(l)||!can('editLoads')||!myLoadRow(l))return;
+    l.status=l.cxFrom&&l.cxFrom!=='Cancelled'?l.cxFrom:'Booked';delete l.cxFrom;delete l.cancelledOn;delete l.cancelledBy;
+    persist();render();ldRefresh(l.id);toast(l.ref+' is '+l.status+' again.');},
   'deliver-load':function(el){var l=getLoad(el.dataset.id);if(!l||!myLoadRow(l))return;l.status='Delivered';l.deliveredOn=coToday();l.deliveredBy=session.name||session.email;persist();render();ldRefresh(l.id);toast(l.ref+' delivered. It is ready to invoice.');},
   'disp-row':function(el){if(Date.now()-lastBtnClick<800)return;dispDetail(el.dataset.id);},
   'sales-row':function(el){if(Date.now()-lastBtnClick<800)return;salesDetail(el.dataset.id);},
@@ -7951,11 +8001,14 @@ var forms={
 /* ---------- wiring ---------- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-action]');
+  var inMenu=!!e.target.closest('#rowMenu');
+  if(!inMenu&&!(el&&el.dataset.action==='row-more'))closeRowMenu();
   if(!el||el.tagName==='INPUT')return;
   if(el.tagName==='TR'&&e.target.closest('select,input,textarea,a,label'))return;
   var fn=actions[el.dataset.action];
   if(el.tagName==='BUTTON')lastBtnClick=Date.now();
   if(fn){e.preventDefault();fn(el);}
+  if(inMenu&&el.dataset.armed!=='1')closeRowMenu();
 });
 
 /* =====================================================================
