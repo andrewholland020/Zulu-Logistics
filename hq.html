@@ -384,6 +384,13 @@ main.wide{max-width:1400px}
 .conv .pv .cm-tk{margin:0 1px 0 0;vertical-align:-1px}
 .bub.out .cm-edit textarea{border-color:rgba(255,255,255,.35)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* User plans (migration 2026-12l) */
+.upq{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.upq-h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.upbar-w{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.upbar{display:inline-block;width:110px;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+.upbar i{display:block;height:100%;background:var(--good)}.upbar i.warn{background:var(--warn)}.upbar i.bad{background:var(--bad)}
+.uppl{padding:4px 16px 16px}.uppl input{width:100%;max-width:140px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 </head>
@@ -470,7 +477,8 @@ async function afterSignIn(){
 /* ---------- data ---------- */
 async function load(quiet){
   if(st.busy)return;st.busy=true;
-  try{var rr=await Promise.all([sb.rpc('zulu_hq_overview'),sb.rpc('zulu_hq_tickets'),sb.rpc('zulu_hq_payments'),sb.rpc('zulu_hq_users')]);var r=rr[0];st.busy=false;
+  try{var rr=await Promise.all([sb.rpc('zulu_hq_overview'),sb.rpc('zulu_hq_tickets'),sb.rpc('zulu_hq_payments'),sb.rpc('zulu_hq_users'),sb.rpc('zulu_hq_plans')]);var r=rr[0];st.busy=false;
+    if(rr[4]&&!rr[4].error&&rr[4].data){st.up=rr[4].data;st.upErr='';}else if(rr[4]&&rr[4].error)st.upErr=upErrTxt(rr[4].error);
     var arr=function(x){return x&&!x.error&&Array.isArray(x.data)?x.data:null;};
     st.tk=arr(rr[1]);st.pays=arr(rr[2]);st.us=arr(rr[3]);
     if(r.error){if(/only for the owner|JWT|session/i.test(errMsg(r.error))){viewLogin('Please sign in again.');return;}st.err=errMsg(r.error);}else{st.err='';st.o=r.data;}
@@ -587,6 +595,7 @@ var ICO={
   users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.9-3.3 3.4-5 6.5-5s5.6 1.7 6.5 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.2 2.3 3.6 5"/></svg>',
   customers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6M9 10h.01M15 10h.01"/></svg>',
   projects:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  userplans:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c.8-3 2.9-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 14.6c.8-.1 1.6-.1 2.5-.1 2.6 0 4.7 1.5 5.5 4.5"/></svg>',
   paymethod:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v.01M18 14.5v.01"/></svg>',
   /* (alerts / emailalerts icons kept unused: the Alerts and Email alerts sections were removed on 4 Dec) */
   alerts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg>',
@@ -599,11 +608,11 @@ function themeBtn(){return isDark()?SUN+'Light mode':MOON+'Dark mode';}
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zuluHqTheme',t);}catch(e){}
   document.querySelectorAll('[data-act=theme]').forEach(function(b){b.innerHTML=themeBtn();b.setAttribute('aria-pressed',String(isDark()));});}
 /* sections that are not about one project: clicking a project there goes to Overview */
-var NOPROJ={messages:1,projects:1,paymethod:1,emailalerts:1};
+var NOPROJ={messages:1,projects:1,paymethod:1,emailalerts:1,userplans:1};
 function viewApp(){
   var o=st.o;
   if(o&&st.proj!=='all'&&!projs().some(function(p){return p.id===st.proj;}))st.proj='all';
-  var secs=[['overview','Overview',''],['customers','Customers',''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['paymethod','Payment method','']];
+  var secs=[['overview','Overview',''],['customers','Customers',''],['userplans','User plans',upNewQ()?'<span class="cnt bad">'+upNewQ()+'</span>':''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['paymethod','Payment method','']];
   var side='<aside class="side"><div class="brand"><b>ZULU</b><span>HQ</span></div>'+
     '<nav class="navg" aria-label="Sections"><h4>Sections</h4>'+secs.map(function(t){return '<button type="button" data-act="tab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+ICO[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>'+
     (o&&projs().length?'<nav class="navg projects" aria-label="Projects"><h4>Projects</h4>'+[{id:'all',name:'All projects'}].concat(projs()).map(function(p){var h=p.id==='all'?null:projHealth(p);
@@ -612,7 +621,7 @@ function viewApp(){
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button>'+instBtn('btn sm inst')+'</div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
-  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='projects'?viewProjects():viewOverview());
+  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
   $('root').innerHTML='<div class="app'+(o&&st.tab==='messages'?' msgs':'')+'">'+side+'<div class="work"><main'+(o&&st.tab==='messages'?' class="wide"':'')+'>'+body+'</main></div></div>';
   if(o&&st.tab==='messages'){var tb=$('tbody');if(tb)tb.scrollTop=tb.scrollHeight;stick=true;loadShot();CM.hydrate($('thread'));watchThread();}
 }
@@ -714,6 +723,76 @@ function viewCustomers(){
   return h;
 }
 
+/* ---------- User plans section: price by number of logins, each office's logins, 50+ requests (migration 2026-12l, 7 Dec) ---------- */
+var UP_N=['Starter','Team','Growth','Business'];
+function upNewQ(){return st.up&&st.up.queries?st.up.queries.filter(function(q){return q.status==='new';}).length:0;}
+function upRange(t){return t.min_users+'–'+t.max_users+' users';}
+function upPlanTxt(x){var t=st.up&&st.up.tiers||[];if(x.own)return 'Your own office · no limit';if(x.user_tier===5)return 'Custom · up to '+x.custom_max+' users';
+  if(!x.user_tier)return (x.plan==='basic'?'Basic':'Pro')+' · no limit';var r=t[x.user_tier-1];return (x.plan==='basic'?'Basic':'Pro')+' · '+UP_N[x.user_tier-1]+(r?' · '+upRange(r):'');}
+function upPrice(v,cur){return v==null||v===''?'':money(v,cur);}
+function viewUserPlans(){
+  var u=st.up;
+  var h='<div class="head"><div><h1>User plans</h1><div class="sub">Each office pays by how many logins it has · Basic and Pro · 50+ users ask for their own price</div></div></div>';
+  if(!u)return h+'<section class="panel"><div class="empty">'+(st.upErr?esc(st.upErr):'Loading…')+'</div></section>';
+  /* 50+ requests */
+  var qs=u.queries||[];
+  var qh=qs.map(function(q){
+    var s={new:'<span class="pill p-warn">New</span>',contacted:'<span class="pill p-grey">Contacted</span>',offer:'<span class="pill p-good">Offer sent</span>',closed:'<span class="pill p-grey">Closed</span>'}[q.status]||'';
+    return '<div class="upq"><div class="upq-h"><div><b>'+esc(q.office)+'</b> · '+esc(q.name)+' '+s+
+      '<div class="muted" style="font-size:12.5px;margin-top:3px">'+esc(q.email)+(q.phone?' · '+esc(q.phone):'')+' · about <b>'+esc(q.users)+'</b> logins · '+esc(fmtDT(q.at))+'</div></div>'+
+      '<div class="acts">'+(q.status==='new'?'<button class="btn sm" type="button" data-act="up-q" data-id="'+q.id+'" data-s="contacted">Mark contacted</button>':'')+
+        (q.status!=='closed'?'<button class="btn sm" type="button" data-act="up-q" data-id="'+q.id+'" data-s="closed">Close</button>':'<button class="btn sm" type="button" data-act="up-q" data-id="'+q.id+'" data-s="new">Open again</button>')+
+        '<button class="btn sm primary" type="button" data-act="up-offer" data-id="'+q.id+'">'+(q.status==='offer'?'New offer':'Send offer')+'</button></div></div>'+
+      (q.message?'<div style="margin-top:8px;white-space:pre-wrap">'+esc(q.message)+'</div>':'')+
+      (q.offer_max?'<div class="muted" style="font-size:12.5px;margin-top:6px">Offer: up to '+esc(q.offer_max)+' logins for '+esc(money(q.offer_price,q.currency))+' a month · '+esc(fmtDT(q.offer_at))+'</div>':'')+'</div>';}).join('');
+  h+='<section class="panel"><header><div><h2>50+ users: requests</h2><div class="muted">"Send offer" gives the office a custom plan at once (max logins + your price).</div></div></header>'+
+    (qh?'<div class="pad" style="padding:12px 16px">'+qh+'</div>':'<div class="empty">No requests yet.</div>')+'</section>';
+  /* offices */
+  var rows=(u.offices||[]).map(function(x){
+    var max=x.max==null?null:Number(x.max),n=Number(x.users)||0,p=max?n/max:0;
+    var tag=x.own?'<span class="pill p-grey">our office</span>':max==null?'<span class="pill p-grey">No limit</span>':n>max?'<span class="pill p-bad">Over the limit</span>':p>=1?'<span class="pill p-bad">Full</span>':p>=.8?'<span class="pill p-warn">Almost full</span>':'<span class="pill p-good">OK</span>';
+    return '<tr><td data-l="Office"><b>'+esc(x.name)+'</b><div class="small2">'+esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status||'')+'</div></td>'+
+      '<td data-l="Plan">'+esc(upPlanTxt(x))+'</td>'+
+      '<td data-l="Logins"><div class="upbar-w">'+(max?'<span class="upbar"><i class="'+(p>=1?'bad':p>=.8?'warn':'')+'" style="width:'+Math.min(100,p*100)+'%"></i></span>':'')+'<span>'+n+(max?' / '+max:'')+'</span></div></td>'+
+      '<td data-l="Price / month" class="num">'+(x.own?'—':Number(x.price)>0?esc(money(x.price,x.currency)):'<span class="muted">not set</span>')+'</td>'+
+      '<td data-l="Note">'+tag+'</td>'+
+      '<td class="actc">'+(x.own?'':'<button class="btn sm" type="button" data-act="up-office" data-id="'+x.id+'">Change plan</button>')+'</td></tr>';}).join('');
+  h+='<section class="panel"><header><div><h2>Offices and their logins</h2><div class="muted">A new login is refused when an office has used every login of its plan. The office can upgrade itself on its Plans &amp; pricing page.</div></div></header>'+
+    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th>Plan</th><th>Logins</th><th class="num">Price / month</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
+  /* price list */
+  var inp=function(t,k){var v=t[k];return '<input name="'+k+'_'+t.tier+'" inputmode="decimal" placeholder="not set" value="'+esc(v==null?'':v)+'" aria-label="'+esc(k)+' '+esc(upRange(t))+'">';};
+  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">Monthly price of each plan. Offices paying in $ see the $ prices, offices paying in Rs the Rs prices. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
+    '<form data-form="up-prices" class="pad uppl" autocomplete="off"><div class="tw"><table><thead><tr><th>Users</th><th>Basic $</th><th>Pro $</th><th>Basic Rs</th><th>Pro Rs</th></tr></thead><tbody>'+
+    (u.tiers||[]).map(function(t){return '<tr><td><b>'+esc(UP_N[t.tier-1])+'</b><div class="small2">'+esc(upRange(t))+'</div></td><td>'+inp(t,'basic_usd')+'</td><td>'+inp(t,'pro_usd')+'</td><td>'+inp(t,'basic_pkr')+'</td><td>'+inp(t,'pro_pkr')+'</td></tr>';}).join('')+
+    '<tr><td><b>Enterprise</b><div class="small2">50+ users</div></td><td colspan="4" class="muted">Own price per office (Send offer)</td></tr></tbody></table></div>'+
+    '<p class="muted" style="font-size:13px">Changing the list does not change what an office pays now; it counts when an office picks a plan (or when you press Change plan → Use the list price).</p>'+
+    '<button class="btn primary" type="submit">Save prices</button></form></section>';
+  return h;
+}
+function upOfficeForm(x){
+  var t=st.up.tiers||[],cur=x.user_tier||0;
+  var opt=function(v,l){return '<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(l)+'</option>';};
+  openModal(sheetHead('Plan · '+x.name)+'<form data-form="up-office" autocomplete="off"><input type="hidden" name="id" value="'+x.id+'">'+
+    '<p class="muted" style="font-size:13px;margin:0">Now: '+esc(upPlanTxt(x))+' · '+esc(x.users)+' logins in use · '+(Number(x.price)>0?esc(money(x.price,x.currency))+' a month':'no price')+'</p>'+
+    '<label class="field"><span>Users plan</span><select name="tier" id="upTier">'+opt(0,'No limit')+t.map(function(r){return opt(r.tier,UP_N[r.tier-1]+' · '+upRange(r));}).join('')+opt(5,'Custom (more than 50 users)')+'</select></label>'+
+    '<div id="upCustom"'+(cur===5?'':' hidden')+'><label class="field"><span>Max logins (more than 50)</span><input name="max" type="number" min="51" max="100000" step="1" value="'+esc(x.custom_max||'')+'"></label>'+
+    '<label class="field"><span>Price a month ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" value="'+esc(x.custom_price==null?'':x.custom_price)+'"></label></div>'+
+    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', '+(x.currency==='PKR'?'Rs':'$')+')</label>'+
+    (x.users>0?'<p class="muted" style="font-size:13px">If the new plan allows fewer logins than they have now, nobody is removed; they just cannot add new logins.</p>':'')+
+    '<button class="btn primary" type="submit">Save</button></form>');
+  var s=$('upTier');if(s)s.addEventListener('change',function(){var c=s.value==='5';$('upCustom').hidden=!c;$('upList').hidden=c||s.value==='0';});
+  if(s&&s.value==='0')$('upList').hidden=true;
+}
+function upOfferForm(q){
+  openModal(sheetHead('Offer · '+q.office)+'<form data-form="up-offer" autocomplete="off"><input type="hidden" name="id" value="'+q.id+'">'+
+    '<p class="muted" style="font-size:13px;margin:0">They asked for about <b>'+esc(q.users)+'</b> logins.</p>'+
+    '<label class="field"><span>Max logins (more than 50)</span><input name="max" type="number" min="51" max="100000" step="1" required value="'+esc(q.offer_max||Math.max(51,Number(q.users)||51))+'"></label>'+
+    '<label class="field"><span>Price a month ('+(q.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" required value="'+esc(q.offer_price==null?'':q.offer_price)+'"></label>'+
+    '<p class="muted" style="font-size:13px">The office gets this custom plan at once and sees it on its Plans &amp; pricing page. Tell them by email or WhatsApp too.</p>'+
+    '<button class="btn primary" type="submit">Send offer</button></form>');
+}
+async function upReload(){var r=await sb.rpc('zulu_hq_plans');if(!r.error){st.up=r.data;st.upErr='';}else st.upErr=upErrTxt(r.error);}
+function upErrTxt(e){var m=errMsg(e);return /zulu_hq_plans|does not exist|schema cache/i.test(m)?'User plans are not switched on yet (database update 2026-12l).':m;}
 /* ---------- Manage projects section: the products you sell, + Add project (migration 2026-12i) ---------- */
 function viewProjects(){
   var o=st.o;
@@ -1146,6 +1225,11 @@ document.addEventListener('click',function(e){
   else if(a==='u-f'){st.uF=b.getAttribute('data-f');viewApp();}
   else if(a==='u-o'){st.uO=b.getAttribute('data-o');viewApp();}
   else if(a==='tk-fixed-text'){var ta=$('tkBody');if(ta){ta.value=FIXED_TEXT;st.draft[st.tkSel]=FIXED_TEXT;ta.focus();}var cb=document.querySelector('form[data-form=tk-answer] [name=fixed]');if(cb){cb.checked=true;st.fixChk[st.tkSel]=true;}}
+  else if(a==='up-office'){var ux=st.up&&(st.up.offices||[]).find(function(o){return String(o.id)===b.getAttribute('data-id');});if(ux)upOfficeForm(ux);}
+  else if(a==='up-offer'){var uq=st.up&&(st.up.queries||[]).find(function(q){return String(q.id)===b.getAttribute('data-id');});if(uq)upOfferForm(uq);}
+  else if(a==='up-q'){var qs2=b.getAttribute('data-s');b.disabled=true;
+    sb.rpc('zulu_hq_query_set',{p_id:Number(b.getAttribute('data-id')),p_status:qs2}).then(async function(r){if(r.error){b.disabled=false;toast('Not saved: '+errMsg(r.error));return;}
+      await upReload();viewApp();toast(qs2==='contacted'?'Marked as contacted.':qs2==='closed'?'Closed.':'Open again.');});}
   else if(a==='office-new')officeForm(null);
   else if(a==='office-edit')officeForm(off());
   else if(a==='pay-new')payForm(off(),b.getAttribute('data-month'));
@@ -1201,6 +1285,28 @@ document.addEventListener('submit',async function(e){
       var g=await sb.rpc('zulu_hq_ticket_get',{p_id:tid});if(!g.error&&g.data)st.thr=g.data;
       var tl=await sb.rpc('zulu_hq_tickets');if(!tl.error&&Array.isArray(tl.data))st.tk=tl.data;
       if(d.fixed&&st.tkF==='open')st.tkF='all';viewApp();var ta2=$('tkBody');if(ta2)ta2.focus();return;
+    }
+    if(k==='up-prices'){
+      var pl=(st.up&&st.up.tiers||[]).map(function(t){var o={tier:t.tier};['basic_usd','pro_usd','basic_pkr','pro_pkr'].forEach(function(c){o[c]=String(d[c+'_'+t.tier]||'').trim().replace(/[$,\s]|Rs/g,'');});return o;});
+      var badP=pl.some(function(o){return ['basic_usd','pro_usd','basic_pkr','pro_pkr'].some(function(c){return o[c]!==''&&!/^[0-9]+(\.[0-9]{1,2})?$/.test(o[c]);});});
+      if(badP){toast('Prices must be numbers (or empty).');return;}
+      var r7=await sb.rpc('zulu_hq_prices_set',{p:pl});
+      if(r7.error){toast('Not saved: '+errMsg(r7.error));return;}
+      await upReload();viewApp();toast('Prices saved.');return;
+    }
+    if(k==='up-office'){
+      var tv=Number(d.tier),args={p_id:Number(d.id),p_tier:tv===0?null:tv,p_max:null,p_price:null,p_use_list:!!d.uselist};
+      if(tv===5){args.p_max=Number(d.max);args.p_price=d.price===''?null:Number(d.price);if(!(args.p_max>50)){toast('Max logins must be more than 50.');return;}if(args.p_price==null||!(args.p_price>=0)){toast('Enter the price.');return;}}
+      var r8=await sb.rpc('zulu_hq_office_users_plan',args);
+      if(r8.error){toast('Not saved: '+errMsg(r8.error));return;}
+      closeModal();await upReload();await load(true);toast('Plan saved.');return;
+    }
+    if(k==='up-offer'){
+      var om=Number(d.max),op=Number(d.price);
+      if(!(om>50)){toast('Max logins must be more than 50.');return;}if(d.price===''||!(op>=0)){toast('Enter the price.');return;}
+      var r9=await sb.rpc('zulu_hq_query_offer',{p_id:Number(d.id),p_max:om,p_price:op});
+      if(r9.error){toast('Not saved: '+errMsg(r9.error));return;}
+      closeModal();await upReload();await load(true);toast('Offer saved. The office now has this custom plan.');return;
     }
     if(k==='proj'){
       var r6=await sb.rpc('zulu_hq_project_save',{p:d});

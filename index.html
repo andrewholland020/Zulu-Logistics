@@ -1232,6 +1232,31 @@ html[data-skin]:not([data-skin="light"]):not([data-skin="dark"]) .plate::after{g
 /* login: typed email / password always readable (the blue login page sets white text) */
 .logincard input,.logincard select,.logincard textarea{color:var(--ink);background:var(--surface);-webkit-text-fill-color:var(--ink)}
 .logincard input:-webkit-autofill,.logincard input:-webkit-autofill:hover,.logincard input:-webkit-autofill:focus{-webkit-text-fill-color:var(--ink);box-shadow:0 0 0 1000px var(--surface) inset;caret-color:var(--ink)}
+/* Plans & pricing (migration 2026-12l) */
+.upl-note .pad{background:var(--accent-soft);border-radius:inherit}
+.upl-use{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.upl-k{font-size:12.5px;color:var(--muted);font-weight:600}
+.upl-big{font-size:28px;font-weight:800;line-height:1.15}.upl-big small{font-size:14px;color:var(--muted);font-weight:600}
+.upl-meter{flex:1;min-width:200px}
+.upl-bar{height:10px;background:var(--line);border-radius:8px;overflow:hidden}
+.upl-bar i{display:block;height:100%;background:var(--accent);border-radius:8px}
+.upl-bar i.warn{background:var(--warn)}.upl-bar i.full{background:var(--bad)}
+.upl-ml{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.upl-pr{text-align:right}
+.upl-ed{display:inline-flex;width:max-content;max-width:100%;background:var(--line);border-radius:10px;padding:4px;margin:4px 0 14px}
+.upl-ed button{border:0;background:none;padding:7px 18px;border-radius:7px;font:inherit;font-weight:700;cursor:pointer;color:var(--muted)}
+.upl-ed button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.upl-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.upl-card{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:16px 14px;display:flex;flex-direction:column;min-width:0}
+.upl-card.cur{border-color:var(--accent)}
+.upl-tag{position:absolute;top:-11px;left:12px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700;padding:2px 9px;border-radius:20px}
+.upl-n{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.upl-u{font-size:18px;font-weight:800;margin:4px 0 8px}
+.upl-p{font-size:24px;font-weight:800;margin-bottom:10px}.upl-p small{font-size:12.5px;color:var(--muted);font-weight:600}
+.upl-card ul{margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.7;flex:1}
+.upl-card .btn{width:100%;justify-content:center}
+@media (max-width:1200px){.upl-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.upl-cards{grid-template-columns:1fr}.upl-pr{text-align:left}}
 </style>
 
 <div id="root"></div>
@@ -2732,6 +2757,7 @@ var ICONS={
   followups:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   myreport:'<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   mreport:'<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+  plans:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h3M8 17h6"/><path d="M15.5 13.2l1.2 1.2 2.1-2.4"/>',
   support:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.6l3.9 3.9M14.5 14.5l3.9 3.9M18.4 5.6l-3.9 3.9M9.5 14.5l-3.9 3.9"/>',
   bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
@@ -3692,12 +3718,12 @@ function invStatus(inv){if(inv.status==='Sent'&&inv.due<TODAY)return 'Overdue';r
 
 /* ---------- permissions ---------- */
 var ROLES={
-  admin:{label:'Admin',pages:['overview','attendance','myattendance','mreport','inbox','loads','teams','dispreports','salesreports','salesdaily','drivers','driverov','customers','invoices','payments','payroll','team','support','settings','theme','account']},
+  admin:{label:'Admin',pages:['overview','attendance','myattendance','mreport','inbox','loads','teams','dispreports','salesreports','salesdaily','drivers','driverov','customers','invoices','payments','payroll','team','support','plans','settings','theme','account']},
   accountant:{label:'Accountant',pages:['overview','attendance','myattendance','inbox','loads','teams','dispreports','salesreports','salesdaily','drivers','driverov','customers','invoices','payments','payroll','team','settings','theme','account']},
   dispatcher:{label:'Dispatcher',pages:['overview','myattendance','myteam','inbox','myreport','loads','invoices','driverov','customers','mypay','theme','account']},
   sales:{label:'Sales agent',pages:['salesdash','myattendance','inbox','followups','dailyreport','myreport','mypay','theme','account']}
 };
-var LABELS={attendance:'Attendance',myattendance:'My attendance',payments:'Driver payments',teams:'Dispatch teams',myteam:'My team',mreport:'Monthly Report',salesdash:'My drivers',inbox:'Inbox',followups:'Follow-ups',dailyreport:'Daily report',salesreports:'Sales reports',salesdaily:'Daily reports',overview:'Overview',myreport:'My report',loads:'Loads',dispreports:'Dispatcher reports',drivers:'Drivers',driverov:'Driver overview',customers:'Brokers',invoices:'Invoices',payroll:'Payroll',mypay:'My payslips',team:'Team',support:'Users & Support',settings:'Settings',theme:'Theme',account:'My account'};
+var LABELS={attendance:'Attendance',myattendance:'My attendance',payments:'Driver payments',teams:'Dispatch teams',myteam:'My team',mreport:'Monthly Report',salesdash:'My drivers',inbox:'Inbox',followups:'Follow-ups',dailyreport:'Daily report',salesreports:'Sales reports',salesdaily:'Daily reports',overview:'Overview',myreport:'My report',loads:'Loads',dispreports:'Dispatcher reports',drivers:'Drivers',driverov:'Driver overview',customers:'Brokers',invoices:'Invoices',payroll:'Payroll',mypay:'My payslips',team:'Team',support:'Users & Support',plans:'Plans & pricing',settings:'Settings',theme:'Theme',account:'My account'};
 function canSetPw(kind){
   var r=session&&session.role;
   if(r==='admin')return true;
@@ -3980,6 +4006,7 @@ function pageHtml(){
     case 'payroll':return pPayroll();
     case 'team':return pTeam();
     case 'support':return supAdmin()?pSupport():'';
+    case 'plans':return session.role==='admin'?pPlans():'';
     case 'settings':return pSettings();
   }
   return '';
@@ -7814,7 +7841,7 @@ var forms={
     var relink=function(){
       if(role!=='sales'&&role!=='dispatcher'){fail('That email already has an account. Use a different email, or delete it in Supabase (Authentication, Users) and try again.');return;}
       return sb.rpc('zulu_link_existing_login',{p_email:email,p_role:role,p_emp:d.empId,p_name:String(d.name||'').trim(),p_pw:pw}).then(function(r3){
-        if(r3.error){fail(/zulu_link_existing_login/.test(r3.error.message)?'That email already has an account. Run migration_2026_10i_link_existing_login.sql in Supabase, then try again.':r3.error.message);return;}
+        if(r3.error){if(planIsLimit(r3.error.message)){fail('Login limit reached.');closeModal();planLimitWin(planErr(r3.error));return;}fail(/zulu_link_existing_login/.test(r3.error.message)?'That email already has an account. Run migration_2026_10i_link_existing_login.sql in Supabase, then try again.':r3.error.message);return;}
         return fetchAll('profiles','*').then(function(x){profiles=x;closeModal();render();
           toast('This email was already registered from an earlier try. It is now linked to '+(emp?emp.name:'this team member')+' and uses the password you just entered.');});
       },function(){fail('Could not reach the database.');});
@@ -7823,13 +7850,14 @@ var forms={
     return sb.functions.invoke('zulu-create-login',{body:{email:email,password:pw}}).then(function(r){return fnErr(r).then(function(err){
       if(err){
         if(err.code==='exists')return relink();
+        if(err.code==='limit'){fail('Login limit reached.');closeModal();planLimitWin(err.error);return;}
         fail(err.error==='not_deployed'?'Creating logins is not set up yet: the "zulu-create-login" function is not in Supabase.':(err.error||'Could not create the login.'));return;
       }
       var u=r.data&&r.data.id?{id:r.data.id}:null;
       if(!u){fail('Could not create the login.');return;}
       var needConfirm=false;
       return (role==='sales'?sb.rpc('zulu_create_sales_profile',{p_user:u.id,p_emp:d.empId,p_name:String(d.name||'').trim(),p_email:email}):sb.rpc('admin_create_profile',{p_user:u.id,p_role:role,p_emp:role==='dispatcher'?d.empId:'',p_name:String(d.name||'').trim(),p_email:email})).then(function(r2){
-        if(r2.error){fail(r2.error.message);return;}
+        if(r2.error){if(planIsLimit(r2.error.message)){fail('Login limit reached.');closeModal();planLimitWin(planErr(r2.error));return;}fail(r2.error.message);return;}
         attAfterLogin(u.id,d);return fetchAll('profiles','*').then(function(x){profiles=x;closeModal();render();
           toast(needConfirm?'Login created, but Supabase is asking for email confirmation. Turn off "Confirm email" in Supabase.':'Login created for '+email);});
       });
@@ -9325,6 +9353,119 @@ function supCM(){CM.init({sb:sb,esc:esc,toast:toast,fmt:fmtStamp,
   onDelete:function(id){return sb.rpc('zulu_chat_delete',{p_msg:Number(id)}).then(function(r){if(r.error)throw new Error(r.error.message||'error');return supTkRefresh(true);});}});}
 function supFileLine(f){return !f?'':f.kind==='image'?'Picture':f.kind==='video'?'Video':f.kind==='pdf'?'PDF: '+(f.name||'file'):'Voice message';}
 function supMyOffice(){if(sup.myOff)return Promise.resolve(sup.myOff);return sb.rpc('zulu_my_office').then(function(r){sup.myOff=(!r.error&&Number(r.data))||1;return sup.myOff;},function(){return 1;});}
+/* ---------- Plans & pricing: user plans by number of logins (migration 2026-12l, 7 Dec 2026) ----------
+   The office admin sees how many logins are in use, the 4 ranges (1–5, 6–10, 11–20, 21–50) in Basic and Pro with
+   HQ's prices, and "50+ users: send us a query". Upgrade / Downgrade call zulu_plan_change (admin + 2-step);
+   the database itself refuses a new login above the plan (trigger on profiles) and zulu-create-login asks first.
+   ZULU (office 1) is HQ's own office: no limit, no price, cards only shown. */
+var plan={d:null,busy:false,err:'',ed:null};
+var PLAN_N=['Starter','Team','Growth','Business'];
+function planMoney(v,cur){var n=Number(v)||0;return cur==='PKR'?'Rs '+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
+function planErr(e){return String((e&&e.message)||e||'error').replace(/^(login_limit|too_many|no_price):\s*/,'');}
+function planLoad(force){
+  if(plan.busy||(plan.d&&!force))return Promise.resolve(plan.d);
+  plan.busy=true;
+  return sb.rpc('zulu_my_plan').then(function(r){plan.busy=false;
+    if(r.error){plan.err=/zulu_my_plan|does not exist|schema cache/i.test(r.error.message)?'Plans are not switched on yet (database update 2026-12l).':planErr(r.error);}
+    else{plan.err='';plan.d=r.data;if(!plan.ed)plan.ed=(r.data.office&&r.data.office.plan)||'pro';}
+    if(ui.page==='plans')render();return plan.d;},
+  function(){plan.busy=false;plan.err='Could not reach the database.';if(ui.page==='plans')render();});
+}
+function planName(d){var o=d.office||{};if(o.own)return 'HQ office · no limit';if(o.user_tier===5)return 'Custom plan · up to '+o.custom_max+' users';
+  if(!o.user_tier)return 'No login limit';var t=(d.tiers||[])[o.user_tier-1]||{};return (o.plan==='basic'?'Basic':'Pro')+' · '+PLAN_N[o.user_tier-1]+' · '+t.min+'–'+t.max+' users';}
+function pPlans(){
+  if(!plan.d){if(!plan.err)planLoad();
+    return head('Plans & pricing','Your price depends on how many people have a login')+'<section class="panel"><div class="pad">'+(plan.err?'<p style="margin:0">'+esc(plan.err)+'</p><div style="margin-top:10px"><button class="btn sm" type="button" data-action="plan-reload">Try again</button></div>':'<span class="muted">Loading…</span>')+'</div></section>';}
+  var d=plan.d,o=d.office||{},cur=o.currency||'USD',used=Number(d.used)||0,max=d.max==null?null:Number(d.max),ed=plan.ed||o.plan||'pro';
+  var pct=max?Math.min(100,used/max*100):0,full=max!=null&&used>=max;
+  var h=head('Plans & pricing','Your price depends on how many people have a login',
+    '<button class="btn sm" type="button" data-action="plan-reload">Refresh</button>');
+  if(o.own)h+='<section class="panel upl-note"><div class="pad"><b>ZULU is the HQ office.</b> It has no login limit and no plan price. Other offices see their own plan, price and login limit on this page.</div></section>';
+  h+='<section class="panel"><div class="pad upl-use">'+
+    '<div><div class="upl-k">Logins in use</div><div class="upl-big">'+used+(max!=null?' <small>of '+max+'</small>':'')+'</div></div>'+
+    '<div class="upl-meter"><div class="upl-bar"><i class="'+(full?'full':pct>=80?'warn':'')+'" style="width:'+(max!=null?pct:100)+'%"></i></div>'+
+      '<div class="upl-ml"><span>'+esc(planName(d))+'</span><span>'+(max==null?'No limit':full?'Limit reached':(max-used)+' login'+(max-used===1?'':'s')+' left')+'</span></div></div>'+
+    '<div class="upl-pr"><div class="upl-k">Monthly price</div><div class="upl-big">'+(o.own?'—':Number(o.price)>0?esc(planMoney(o.price,cur))+' <small>/ month</small>':'<small>not set</small>')+'</div></div>'+
+  '</div></section>';
+  if(o.user_tier===5&&!o.own)h+='<section class="panel upl-note"><div class="pad"><b>Custom plan from HQ:</b> up to '+esc(o.custom_max)+' logins for '+esc(planMoney(o.custom_price,cur))+' a month. To change it, send HQ a message or a new request below.</div></section>';
+  h+='<div class="upl-ed" role="group" aria-label="Basic or Pro">'+['basic','pro'].map(function(e){return '<button type="button" data-action="plan-ed" data-e="'+e+'" aria-pressed="'+(ed===e)+'">'+(e==='pro'?'Pro':'Basic')+'</button>';}).join('')+'</div>';
+  var FEAT={basic:['Drivers and loads','Weekly driver invoices','Chat and notifications'],pro:['Everything in Basic','Payroll and commission','Attendance','Reports']};
+  var cards=(d.tiers||[]).map(function(t,i){
+    var p=t[ed],cur1=!o.own&&o.user_tier===t.tier&&o.plan===ed,canAct=!o.own&&o.status!=='cancelled';
+    var btn;
+    if(o.own)btn='';
+    else if(cur1)btn='<button class="btn" type="button" disabled>Current plan</button>';
+    else if(p==null)btn='<button class="btn" type="button" disabled>Price not set yet</button>';
+    else if(!canAct)btn='';
+    else{var up=o.user_tier===5||!o.user_tier||t.tier>o.user_tier||(t.tier===o.user_tier&&ed==='pro');
+      btn='<button class="btn'+(up?' primary':'')+'" type="button" data-action="plan-pick" data-t="'+t.tier+'" data-e="'+ed+'">'+(o.user_tier===t.tier?'Switch to '+(ed==='pro'?'Pro':'Basic'):up?'Upgrade':'Downgrade')+'</button>';}
+    return '<div class="upl-card'+(cur1?' cur':'')+'">'+(cur1?'<span class="upl-tag">Your plan</span>':'')+
+      '<div class="upl-n">'+PLAN_N[i]+'</div><div class="upl-u">'+t.min+' – '+t.max+' users</div>'+
+      '<div class="upl-p">'+(p==null?'<small>Price not set yet</small>':esc(planMoney(p,cur))+'<small> /month</small>')+'</div>'+
+      '<ul>'+FEAT[ed].map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul>'+btn+'</div>';
+  }).join('');
+  var q=d.query,qb;
+  if(o.own)qb='';
+  else if(q&&q.status==='offer')qb='<p class="small" style="margin:0 0 10px">HQ\'s offer: up to <b>'+esc(q.offer_max)+'</b> logins for <b>'+esc(planMoney(q.offer_price,cur))+'</b> a month.</p><button class="btn" type="button" data-action="plan-query">Send a new request</button>';
+  else if(q&&(q.status==='new'||q.status==='contacted'))qb='<button class="btn" type="button" disabled>Request sent ✓</button><p class="muted small" style="margin:8px 0 0">For about '+esc(q.users)+' logins. HQ will contact you.</p>';
+  else qb='<button class="btn primary" type="button" data-action="plan-query">Send us a query</button>';
+  cards+='<div class="upl-card"><div class="upl-n">Enterprise</div><div class="upl-u">50+ users</div><div class="upl-p" style="font-size:20px">Let\'s talk</div>'+
+    '<ul><li>Everything in Pro</li><li>Many branches</li><li>A price made for your office</li></ul>'+qb+'</div>';
+  h+='<div class="upl-cards">'+cards+'</div>'+
+    '<p class="muted small" style="margin:12px 2px 0">Every login counts (admin, accountant, dispatchers, sales agents). Drivers and brokers never count. Removing a login on Settings → Logins frees its place. A new plan works at once; your monthly price changes to the new plan\'s price.</p>';
+  return h;
+}
+/* the window shown when every login of the plan is in use (Add login) */
+function planLimitWin(msg){
+  var isAdmin=session.role==='admin';
+  openModal(sheetHead('Login limit reached')+'<div class="pad" style="padding-top:4px"><p style="margin:0 0 14px">'+esc(msg||'Your plan has no free login.')+'</p>'+
+    (isAdmin?'':'<p class="muted small" style="margin:0 0 14px">Only the admin can change the plan. Ask the admin to upgrade it.</p>')+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Not now</button>'+(isAdmin?'<button class="btn primary" type="button" data-action="plan-open">See plans</button>':'')+'</div></div>');
+  plan.d=null;
+}
+function planIsLimit(t){return /login_limit|logins and all .* in use|code.?limit/i.test(String(t||''));}
+actions['plan-reload']=function(){plan.d=null;plan.err='';render();planLoad(true);};
+actions['plan-open']=function(){closeModal();ui.page='plans';plan.d=null;plan.err='';render();};
+actions['plan-logins']=function(){closeModal();ui.page='settings';render();window.scrollTo(0,0);};
+actions['plan-ed']=function(el){plan.ed=el.dataset.e==='basic'?'basic':'pro';render();};
+actions['plan-pick']=function(el){
+  var d=plan.d;if(!d||session.role!=='admin')return;
+  var t=(d.tiers||[])[Number(el.dataset.t)-1],ed=el.dataset.e==='basic'?'basic':'pro',o=d.office||{};if(!t||t[ed]==null)return;
+  if(Number(d.used)>t.max){
+    openModal(sheetHead('Too many logins for this plan')+'<div class="pad" style="padding-top:4px"><p style="margin:0 0 14px">'+esc(PLAN_N[t.tier-1])+' allows up to <b>'+t.max+'</b> logins, but you have <b>'+esc(d.used)+'</b>. Remove '+(d.used-t.max)+' login'+(d.used-t.max===1?'':'s')+' on Settings → Logins first, then change the plan.</p>'+
+      '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Close</button><button class="btn primary" type="button" data-action="plan-logins">Go to Logins</button></div></div>');return;}
+  openModal(sheetHead('Change your plan')+'<div class="pad" style="padding-top:4px"><p style="margin:0 0 8px"><b>'+(ed==='pro'?'Pro':'Basic')+' · '+esc(PLAN_N[t.tier-1])+'</b> · '+t.min+'–'+t.max+' users</p>'+
+    '<p style="margin:0 0 14px">New monthly price: <b>'+esc(planMoney(t[ed],o.currency))+'</b>'+(Number(o.price)>0?' (now '+esc(planMoney(o.price,o.currency))+')':'')+'.</p>'+
+    '<p class="muted small" style="margin:0 0 14px">The new plan works at once. ZULU HQ sees the change.</p>'+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="button" data-action="plan-go" data-t="'+t.tier+'" data-e="'+ed+'">Yes, change the plan</button></div></div>');
+};
+actions['plan-go']=function(el){
+  if(session.role!=='admin')return;el.disabled=true;el.textContent='Saving…';
+  sb.rpc('zulu_plan_change',{p_tier:Number(el.dataset.t),p_plan:el.dataset.e==='basic'?'basic':'pro'}).then(function(r){
+    if(r.error){el.disabled=false;el.textContent='Yes, change the plan';toast(planErr(r.error));return;}
+    plan.d=r.data;plan.ed=(r.data.office&&r.data.office.plan)||plan.ed;closeModal();render();toast('Plan changed: '+planName(r.data)+'.');
+  },function(){el.disabled=false;el.textContent='Yes, change the plan';toast('Could not reach the database.');});
+};
+actions['plan-query']=function(){
+  if(session.role!=='admin')return;var me=profiles.find(function(p){return p.user_id===session.uid;})||{};
+  openModal(sheetHead('50+ users · send us a query')+
+  '<form class="form" data-form="planquery"><p class="muted small" style="grid-column:1/-1;margin:0">Tell us about your office. ZULU HQ will reply with a price made for you.</p>'+
+    field('Your name','name',me.name||'',{required:true})+
+    field('Email','email',me.email||'',{type:'email',required:true})+
+    field('Phone / WhatsApp','phone','',{type:'tel'})+
+    field('About how many logins?','users','60',{type:'number',min:51,max:100000,step:'1',required:true})+
+    field('Message','msg','',{type:'textarea',full:true,hint:'Branches, start date, anything else.'})+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Send query</button></div></form>');
+};
+forms['planquery']=function(f){
+  if(session.role!=='admin')return;var d=formData(f),n=parseInt(d.users,10);
+  if(!(n>50)){toast('For 50 users or fewer, choose a plan on this page.');return;}
+  var btn=f.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Sending…';}
+  return sb.rpc('zulu_plan_query',{p_name:String(d.name||'').trim(),p_email:String(d.email||'').trim(),p_phone:String(d.phone||'').trim(),p_users:n,p_msg:String(d.msg||'').trim()}).then(function(r){
+    if(r.error){if(btn){btn.disabled=false;btn.textContent='Send query';}toast(/email_check/.test(r.error.message)?'Enter a valid email.':planErr(r.error));return;}
+    closeModal();toast('Query sent. ZULU HQ will contact you.');plan.d=null;render();
+  },function(){if(btn){btn.disabled=false;btn.textContent='Send query';}toast('Could not reach the database.');});
+};
 /* ---------- messages with HQ (migration 2026-12d) ----------
    The admin writes to HQ (the portal's owner) when a problem cannot be fixed in the office. HQ answers and can
    mark it fixed; the admin gets a bell notification ("Reply from HQ") and reads it here. */
