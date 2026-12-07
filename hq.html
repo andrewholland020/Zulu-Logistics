@@ -1072,7 +1072,7 @@ async function openOffice(id,focus){
       kv('Contact',esc([x.contact_name,x.contact_phone,x.contact_email].filter(Boolean).join(' · ')))+
       kv('Portal link',x.portal_url?'<a href="'+esc(x.portal_url)+'" target="_blank" rel="noopener">'+esc(x.portal_url)+'</a>':'')+kv('Notes',esc(x.notes||''))+'</div>'+
     ((x.notice_ym===curYm()&&x.status==='active'&&!(Number(x.paid_this_month)>=billIn(x,curYm())))||unpaidPaused(x)?'<div class="latebox"><b>'+(unpaidPaused(x)?'Paused for not paying '+esc(ymLabel(x.notice_ym||curYm())):'Payment notice sent '+esc(fmtDT(x.notice_at)))+'</b>'+(unpaidPaused(x)?'':'<div>It will be paused on '+esc(fmtDT(pauseAt(x)))+' if the payment is not recorded by then.</div>')+(x.claim&&x.claim.status==='new'?'<div class="claimln">&#10003; The customer says it is paid'+(x.claim.method?' with <b>'+esc(x.claim.method)+'</b>':'')+(x.claim.conf?' · confirmation <b>'+esc(x.claim.conf)+'</b>':'')+' · '+esc(fmtDT(x.claim.at))+'. Check your account, then record it with + Payment.</div>':'')+'<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" type="button" data-act="more-time" data-id="'+x.id+'">'+(unpaidPaused(x)?'Open again for 1 day':'Give 1 more day')+'</button></div></div>':'')+
-    '<div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" type="button" data-act="office-edit" data-id="'+x.id+'">Edit office</button>'+(sold(x)?'<button class="btn sm orange" type="button" data-act="pay-new" data-id="'+x.id+'">+ Payment</button>':'')+'</div>'+
+    '<div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" type="button" data-act="office-edit" data-id="'+x.id+'">Edit office</button>'+(projOf(x.project_id).kind==='portal'&&x.id!==1?'<button class="btn sm" type="button" data-act="office-admin" data-id="'+x.id+'">+ Admin login</button>':'')+(sold(x)?'<button class="btn sm orange" type="button" data-act="pay-new" data-id="'+x.id+'">+ Payment</button>':'')+'</div>'+
     '<h3>Users ('+(d.users||[]).length+')</h3>'+(users?'<div class="tw"><table class="cards"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Status</th><th>Device</th></tr></thead><tbody>'+users+'</tbody></table></div>':'<div class="empty">No users yet.</div>')+
     '<h3 id="probs">Problems (open, and the last 7 days)</h3>'+(iss?'<p class="muted" style="font-size:13px;margin:-4px 0 10px">Open one to see what it really is and what to do. One problem that happens again is counted on the same line ("7 times").</p>'+iss:'<div class="empty">No problems.</div>')+
     (sold(x)?'<h3>Payments</h3>'+(pays?'<div class="tw"><table class="cards"><thead><tr><th>Month</th><th class="num">Amount</th><th>Paid on</th><th>Method</th><th>Note</th><th></th></tr></thead><tbody>'+pays+'</tbody></table></div>':'<div class="empty">No payments recorded yet.</div>'):''));
@@ -1110,6 +1110,23 @@ function officeForm(x){
     '<label class="field" id="ofUrlF"'+(isP?'':' hidden')+'><span>Portal link (the watchdog checks it every 15 minutes)</span><input name="portal_url" placeholder="https://" maxlength="200" value="'+esc(x.portal_url||'')+'"></label>'+
     '<label class="field"><span>Notes</span><textarea name="notes" rows="2" maxlength="1000">'+esc(x.notes||'')+'</textarea></label>'+
     '<button class="btn primary" type="submit">Save</button></form>');
+}
+/* the first admin login of another office (Edge Function zulu-hq-office-admin, migration 2026-12m) */
+function adminForm(x){
+  openModal(sheetHead('Admin login · '+x.name)+'<form data-form="office-admin" autocomplete="off"><input type="hidden" name="office" value="'+x.id+'">'+
+    '<p class="muted" style="font-size:13px;margin-top:0">This makes an admin login for '+esc(x.name)+'. They sign in at the same portal link as ZULU and see only their own office; ZULU\'s data stays closed to them, and theirs to ZULU. On the first sign-in they set up the 2-step code. Their office starts empty, and they add their own team from there.</p>'+
+    '<label class="field"><span>Name</span><input name="name" required minlength="2" maxlength="80" placeholder="e.g. Ali Khan"></label>'+
+    '<label class="field"><span>Email (they sign in with it)</span><input name="email" type="email" required maxlength="254"></label>'+
+    '<label class="field"><span>Temporary password (give it to them yourself; they can change it later)</span><input name="pw" id="oaPw" type="text" required minlength="8" maxlength="72" autocomplete="new-password" spellcheck="false"></label>'+
+    '<div class="acts" style="justify-content:flex-start;margin:-4px 0 14px"><button class="btn sm" type="button" data-act="oa-pw">Make a password for me</button></div>'+
+    '<button class="btn primary" type="submit">Make admin login</button></form>');
+}
+function newPw(){var c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',a=new Uint32Array(12),o='';crypto.getRandomValues(a);for(var i=0;i<12;i++)o+=c[a[i]%c.length];return o;}
+/* the reason an Edge Function gave, in plain words */
+async function fnMsg(r){
+  if(!r||!r.error)return '';
+  try{var c=r.error.context;if(c&&typeof c.json==='function'){var j=await c.json();if(j&&j.code==='exists')return 'This email already has a login. Use another email.';if(j&&j.code==='limit')return j.error||'This office\'s plan has no free login.';if(j&&j.error)return String(j.error);}}catch(e){}
+  return /Failed to send|not found|404/i.test(errMsg(r.error))?'The admin-login service is not switched on yet.':errMsg(r.error);
 }
 function projForm(p){
   var opt=function(v,l,cur){return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(l)+'</option>';};
@@ -1232,6 +1249,8 @@ document.addEventListener('click',function(e){
       await upReload();viewApp();toast(qs2==='contacted'?'Marked as contacted.':qs2==='closed'?'Closed.':'Open again.');});}
   else if(a==='office-new')officeForm(null);
   else if(a==='office-edit')officeForm(off());
+  else if(a==='office-admin'){var ox=off();if(ox)adminForm(ox);}
+  else if(a==='oa-pw'){var pf=$('oaPw');if(pf){pf.value=newPw();pf.focus();pf.select();}}
   else if(a==='pay-new')payForm(off(),b.getAttribute('data-month'));
   else if(a==='pay-del'){
     if(b.getAttribute('data-sure')!=='1'){b.setAttribute('data-sure','1');b.textContent='Sure? Delete';return;}
@@ -1266,6 +1285,13 @@ document.addEventListener('submit',async function(e){
       var r2=await sb.rpc('zulu_hq_office_save',{p:d});
       if(r2.error){toast('Not saved: '+errMsg(r2.error));return;}
       closeModal();toast(d.free==='1'?'Saved. This '+(projOf(d.project_id).kind==='portal'?'office':'customer')+' is free'+(d.free_until?' until '+fmtD(d.free_until):'')+'.':'Saved.');await load();return;
+    }
+    if(k==='office-admin'){
+      var oid3=Number(d.office),em3=String(d.email||'').trim();
+      var r6=sb.functions?await sb.functions.invoke('zulu-hq-office-admin',{body:{office:oid3,name:String(d.name||'').trim(),email:em3,password:String(d.pw||'')}}):{error:{message:'not available'}};
+      var m6=await fnMsg(r6);
+      if(m6){toast('Not made: '+m6);return;}
+      closeModal();toast('Admin login made for '+em3+'. Give them the email and the password.');await load(true);openOffice(oid3);return;
     }
     if(k==='pay'){
       var r3=await sb.rpc('zulu_hq_payment_add',{p_office:Number(d.office),p_month:d.month,p_amount:Number(d.amount),p_paid_on:d.paid_on,p_method:d.method,p_note:d.note||''});
