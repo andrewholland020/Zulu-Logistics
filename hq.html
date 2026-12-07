@@ -7,7 +7,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://ppwhvoemfkuiwckudlhm.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: blob: https://ppwhvoemfkuiwckudlhm.supabase.co; media-src 'self' blob: https://ppwhvoemfkuiwckudlhm.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
 <title>ZULU HQ</title>
 <script>try{var t=localStorage.getItem('zuluHqTheme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="hq-icon-192.png">
+<link rel="manifest" href="hq.webmanifest">
+<meta name="theme-color" content="#0b1f3a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ZULU HQ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" sizes="180x180" href="hq-apple-touch-icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 :root{
@@ -63,6 +70,11 @@ a{color:var(--link)}
 .side .foot .row{display:flex;gap:8px}
 .side .foot button{flex:1;border:1px solid rgba(255,255,255,.16);background:none;color:#dfe6f0;border-radius:7px;padding:6px 0;cursor:pointer;font-size:13px}
 .side .foot button:hover{background:rgba(255,255,255,.06)}
+.side .foot button.inst{display:flex;align-items:center;justify-content:center;gap:7px;border-color:rgba(242,140,40,.55);color:#ffd2a6}
+.side .foot button.inst:hover{background:rgba(242,140,40,.12)}
+.inst svg{width:15px;height:15px;flex:none}
+.isteps{margin:6px 0 0;padding-left:20px;line-height:1.7}
+.mfoot{flex-wrap:wrap}.mfoot .inst{flex:1 1 100%;order:-1;display:flex;align-items:center;justify-content:center;gap:7px;border-color:rgba(242,140,40,.55)}
 .work{min-width:0}
 main{max-width:1280px;padding:30px 36px 64px}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:22px}
@@ -397,6 +409,23 @@ function fmtD(s){if(!s)return '';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s)
 function ymLabel(ym){var m=/^(\d{4})-(\d{2})$/.exec(ym||'');return m?new Date(+m[1],+m[2]-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}):ym;}
 function ago(s){if(!s)return '';var m=Math.round((Date.now()-new Date(s).getTime())/60000);if(m<2)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+(h===1?' hour':' hours')+' ago';var d=Math.round(h/24);return d+(d===1?' day':' days')+' ago';}
 function nyToday(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});}
+/* ---------- install HQ as its own app (7 Dec) ---------- */
+var inst={prompt:null};
+function appMode(){try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;}catch(e){return false;}}
+function isIOS(){var u=navigator.userAgent||'';return /iphone|ipad|ipod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function instBtn(cls){
+  if(appMode()||!(inst.prompt||isIOS()))return '';
+  return '<button type="button" class="'+cls+'" data-act="app-install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Install HQ app</button>';
+}
+function appInstall(){
+  if(inst.prompt){var pr=inst.prompt;inst.prompt=null;pr.prompt();(pr.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome!=='accepted')inst.prompt=pr;if(st.o)viewApp();});return;}
+  openModal(sheetHead('Install HQ on your iPhone or iPad')+
+    '<div><ol class="isteps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>ZULU HQ</b> from your home screen and sign in once.</li></ol></div>');
+}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();inst.prompt=e;if(st.o)viewApp();});
+window.addEventListener('appinstalled',function(){inst.prompt=null;if(st.o)viewApp();toast('HQ app installed. Open ZULU HQ from your apps or home screen.');});
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}
+
 function toast(t){var el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){el.hidden=true;},3500);}
 function openModal(h){$('modal').innerHTML='<div class="scrim" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true">'+h+'</div></div>';$('modal').hidden=false;}
 function closeModal(){$('modal').hidden=true;$('modal').innerHTML='';}
@@ -579,8 +608,8 @@ function viewApp(){
     '<nav class="navg" aria-label="Sections"><h4>Sections</h4>'+secs.map(function(t){return '<button type="button" data-act="tab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+ICO[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>'+
     (o&&projs().length?'<nav class="navg projects" aria-label="Projects"><h4>Projects</h4>'+[{id:'all',name:'All projects'}].concat(projs()).map(function(p){var h=p.id==='all'?null:projHealth(p);
       return '<button type="button" data-act="proj" data-p="'+esc(p.id)+'"'+(st.proj===p.id&&!NOPROJ[st.tab]?' aria-current="page"':'')+'>'+(h?'<span class="dot d-'+h.c+'" style="margin:0 4px 0 4px"></span>':'<span style="width:17px;text-align:center;opacity:.7">∗</span>')+esc(p.name)+'</button>';}).join('')+'</nav>':'')+
-    '<div class="foot"><button type="button" class="thm" data-act="theme">'+themeBtn()+'</button><span class="who">'+esc(st.email||'')+'</span><div class="row"><button type="button" data-act="refresh">Refresh</button><button type="button" data-act="signout">Sign out</button></div></div>'+
-    '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button></div></aside>';
+    '<div class="foot">'+instBtn('inst')+'<button type="button" class="thm" data-act="theme">'+themeBtn()+'</button><span class="who">'+esc(st.email||'')+'</span><div class="row"><button type="button" data-act="refresh">Refresh</button><button type="button" data-act="signout">Sign out</button></div></div>'+
+    '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button>'+instBtn('btn sm inst')+'</div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
   else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='projects'?viewProjects():viewOverview());
@@ -1092,6 +1121,7 @@ document.addEventListener('click',function(e){
   var off=function(){return (st.o&&st.o.offices||[]).find(function(o){return String(o.id)===String(b.getAttribute('data-id'));});};
   if(a==='close')closeModal();
   else if(a==='theme')setTheme(isDark()?'light':'dark');
+  else if(a==='app-install')appInstall();
   else if(a==='refresh')load().then(function(){toast('Updated.');});
   else if(a==='signout'){clearInterval(T);sb.auth.signOut().then(function(){viewLogin('');});}
   else if(a==='office')openOffice(Number(b.getAttribute('data-id')));
