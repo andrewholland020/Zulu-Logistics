@@ -9687,14 +9687,14 @@ function pPlans(){
   var XK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   var card=function(ed){
     var ti=plan.sel[ed]||defT,t=tiers.filter(function(x){return x.tier===ti;})[0]||tiers[0]||{tier:1,min:1,max:5};
-    var p=t[ed],mine=!o.own&&o.plan===ed&&o.user_tier>=1&&o.user_tier<=4,cur1=mine&&o.user_tier===t.tier,canAct=!o.own&&o.status!=='cancelled';
+    var p=t[ed],pc=t[ed+'_cur']||cur,mine=!o.own&&o.plan===ed&&o.user_tier>=1&&o.user_tier<=4,cur1=mine&&o.user_tier===t.tier,canAct=!o.own&&o.status!=='cancelled';
     var btn='';
     if(o.own)btn='<div class="upl2-btn ghost">Included for the HQ office</div>';
     else if(cur1)btn='<button class="upl2-btn" type="button" disabled>Current plan</button>';
     else if(p==null)btn='<button class="upl2-btn" type="button" disabled>Price not set yet</button>';
     else if(canAct){var up=o.user_tier===5||!o.user_tier||t.tier>o.user_tier||(t.tier===o.user_tier&&ed==='pro');
       btn='<button class="upl2-btn" type="button" data-action="plan-pick" data-t="'+t.tier+'" data-e="'+ed+'">'+(o.user_tier===t.tier?'Switch to '+INFO[ed].n:up?'Get '+INFO[ed].n:'Downgrade to '+INFO[ed].n)+
-        (Number(p)>0?'<span class="upl2-badge">'+esc(planMoney(Math.round(Number(p)/t.max*100)/100,cur))+' per login</span>':'')+'</button>';}
+        (Number(p)>0?'<span class="upl2-badge">'+esc(planMoney(Math.round(Number(p)/t.max*100)/100,pc))+' per login</span>':'')+'</button>';}
     var pills='<div class="upl2-tiers" role="group" aria-label="Number of users">'+tiers.map(function(x){
       return '<button type="button" data-action="plan-tier" data-e="'+ed+'" data-t="'+x.tier+'" aria-pressed="'+(x.tier===t.tier)+'" title="'+esc(PLAN_N[x.tier-1])+' · '+x.min+'–'+x.max+' users">'+
         (mine&&o.user_tier===x.tier?'<i class="upl2-dot" aria-hidden="true"></i>':'')+x.min+'–'+x.max+'</button>';}).join('')+'</div>';
@@ -9702,7 +9702,7 @@ function pPlans(){
       '<div class="upl2-top">'+
         '<div class="upl2-row"><h2 class="upl2-n">'+INFO[ed].n+'</h2>'+(ed==='pro'?'<span class="upl2-chip">✦ Most popular</span>':'')+pills+'</div>'+
         '<div class="upl2-sub">'+esc(INFO[ed].sub)+(mine?' · <b>your plan</b>':'')+'</div>'+
-        '<div class="upl2-price">'+(p==null?'<span class="upl2-ns">Price not set yet</span>':'<b>'+esc(planMoney(p,cur))+'</b><span>/month · '+esc(PLAN_N[t.tier-1])+'</span>')+'</div>'+
+        '<div class="upl2-price">'+(p==null?'<span class="upl2-ns">Price not set yet</span>':'<b>'+esc(planMoney(p,pc))+'</b><span>/month · '+esc(PLAN_N[t.tier-1])+'</span>')+'</div>'+
         btn+
       '</div>'+
       '<div class="upl2-body">'+
@@ -9744,7 +9744,7 @@ actions['plan-pick']=function(el){
     openModal(sheetHead('Too many logins for this plan')+'<div class="pad" style="padding-top:4px"><p style="margin:0 0 14px">'+esc(PLAN_N[t.tier-1])+' allows up to <b>'+t.max+'</b> logins, but you have <b>'+esc(d.used)+'</b>. Remove '+(d.used-t.max)+' login'+(d.used-t.max===1?'':'s')+' on HR → Teams → Logins first, then change the plan.</p>'+
       '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Close</button><button class="btn primary" type="button" data-action="plan-logins">Go to Logins</button></div></div>');return;}
   openModal(sheetHead('Change your plan')+'<div class="pad" style="padding-top:4px"><p style="margin:0 0 8px"><b>'+(ed==='pro'?'Pro':'Basic')+' · '+esc(PLAN_N[t.tier-1])+'</b> · '+t.min+'–'+t.max+' users</p>'+
-    '<p style="margin:0 0 14px">New monthly price: <b>'+esc(planMoney(t[ed],o.currency))+'</b>'+(Number(o.price)>0?' (now '+esc(planMoney(o.price,o.currency))+')':'')+'.</p>'+
+    '<p style="margin:0 0 14px">New monthly price: <b>'+esc(planMoney(t[ed],t[ed+'_cur']||o.currency))+'</b>'+(Number(o.price)>0?' (now '+esc(planMoney(o.price,o.currency))+')':'')+'.</p>'+
     '<p class="muted small" style="margin:0 0 14px">The new plan works at once. ZULU HQ sees the change.</p>'+
     '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="button" data-action="plan-go" data-t="'+t.tier+'" data-e="'+ed+'">Yes, change the plan</button></div></div>');
 };

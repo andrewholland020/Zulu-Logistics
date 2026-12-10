@@ -761,7 +761,7 @@ function viewUserPlans(){
     (rows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th>Plan</th><th>Logins</th><th class="num">Price / month</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
   /* price list */
   var inp=function(t,k){var v=t[k];return '<input name="'+k+'_'+t.tier+'" inputmode="decimal" placeholder="not set" value="'+esc(v==null?'':v)+'" aria-label="'+esc(k)+' '+esc(upRange(t))+'">';};
-  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">Monthly price of each plan. Offices paying in $ see the $ prices, offices paying in Rs the Rs prices. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
+  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">Monthly price of each plan. Offices see the price you set here: only Rs set → Rs, only $ set → $, both set → the $ price. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
     '<form data-form="up-prices" class="pad uppl" autocomplete="off"><div class="tw"><table><thead><tr><th>Users</th><th>Basic $</th><th>Pro $</th><th>Basic Rs</th><th>Pro Rs</th></tr></thead><tbody>'+
     (u.tiers||[]).map(function(t){return '<tr><td><b>'+esc(UP_N[t.tier-1])+'</b><div class="small2">'+esc(upRange(t))+'</div></td><td>'+inp(t,'basic_usd')+'</td><td>'+inp(t,'pro_usd')+'</td><td>'+inp(t,'basic_pkr')+'</td><td>'+inp(t,'pro_pkr')+'</td></tr>';}).join('')+
     '<tr><td><b>Enterprise</b><div class="small2">50+ users</div></td><td colspan="4" class="muted">Own price per office (Send offer)</td></tr></tbody></table></div>'+
@@ -777,7 +777,7 @@ function upOfficeForm(x){
     '<label class="field"><span>Users plan</span><select name="tier" id="upTier">'+opt(0,'No limit')+t.map(function(r){return opt(r.tier,UP_N[r.tier-1]+' · '+upRange(r));}).join('')+opt(5,'Custom (more than 50 users)')+'</select></label>'+
     '<div id="upCustom"'+(cur===5?'':' hidden')+'><label class="field"><span>Max logins (more than 50)</span><input name="max" type="number" min="51" max="100000" step="1" value="'+esc(x.custom_max||'')+'"></label>'+
     '<label class="field"><span>Price a month ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" value="'+esc(x.custom_price==null?'':x.custom_price)+'"></label></div>'+
-    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', '+(x.currency==='PKR'?'Rs':'$')+')</label>'+
+    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', $ if set, else Rs)</label>'+
     (x.users>0?'<p class="muted" style="font-size:13px">If the new plan allows fewer logins than they have now, nobody is removed; they just cannot add new logins.</p>':'')+
     '<button class="btn primary" type="submit">Save</button></form>');
   var s=$('upTier');if(s)s.addEventListener('change',function(){var c=s.value==='5';$('upCustom').hidden=!c;$('upList').hidden=c||s.value==='0';});
