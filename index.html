@@ -1259,6 +1259,64 @@ html[data-skin]:not([data-skin="light"]):not([data-skin="dark"]) .plate::after{g
 .upl-card .btn{width:100%;justify-content:center}
 @media (max-width:1200px){.upl-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.upl-cards{grid-template-columns:1fr}.upl-pr{text-align:left}}
+/* Plans & pricing, 2-card design (10 Dec 2026): Basic = quiet card, Pro = theme colour with a glow; colours follow the portal theme */
+.upl2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;max-width:1040px}
+.upl2-card{display:flex;flex-direction:column;min-width:0}
+.upl2-top{position:relative;border-radius:22px;padding:24px 24px 22px;background:linear-gradient(165deg,var(--surface),var(--surface2));border:1px solid var(--line);color:var(--ink);box-shadow:0 10px 30px -18px rgba(15,30,55,.35)}
+.upl2-card.pro .upl2-top{border-color:transparent;color:var(--accent-ink);
+  background:radial-gradient(120% 95% at 100% 0%,color-mix(in srgb,var(--rail-accent,var(--accent)) 55%,transparent) 0%,transparent 58%),linear-gradient(165deg,var(--accent),color-mix(in srgb,var(--accent) 68%,#000));
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--rail-accent,var(--accent)) 45%,transparent),0 22px 60px -14px color-mix(in srgb,var(--rail-accent,var(--accent)) 60%,transparent)}
+.upl2-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.upl2-n{margin:0;font-size:40px;line-height:1;font-weight:800;letter-spacing:-.03em;color:inherit}
+.upl2-chip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.22)}
+.upl2-tiers{display:inline-flex;margin-left:auto;padding:3px;border-radius:999px;background:var(--line);gap:2px;flex-wrap:wrap}
+.upl2-card.pro .upl2-tiers{background:rgba(255,255,255,.16)}
+.upl2-tiers button{position:relative;border:0;background:none;color:inherit;opacity:.72;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.upl2-tiers button:hover{opacity:1}
+.upl2-tiers button[aria-pressed=true]{opacity:1;background:var(--ink);color:var(--surface)}
+.upl2-card.pro .upl2-tiers button[aria-pressed=true]{background:var(--accent-ink);color:var(--accent)}
+.upl2-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--rail-accent,var(--accent));margin-right:5px;vertical-align:1px}
+.upl2-sub{margin:10px 0 0;font-size:14px;opacity:.78}
+.upl2-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:22px 0 18px;min-height:46px}
+.upl2-price b{font-size:44px;line-height:1;font-weight:800;letter-spacing:-.03em}
+.upl2-price span{font-size:14px;opacity:.78}
+.upl2-price .upl2-ns{font-size:20px;font-weight:700;opacity:.85}
+.upl2-btn{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:100%;min-height:46px;border:0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;
+  background:var(--ink);color:var(--surface);box-shadow:0 2px 0 rgba(0,0,0,.08);transition:transform .12s,box-shadow .12s}
+.upl2-card.pro .upl2-btn{background:#fff;color:#0f1b2b}
+.upl2-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 18px -8px rgba(0,0,0,.45)}
+.upl2-btn:disabled{cursor:default;background:var(--line);color:var(--muted);box-shadow:none}
+.upl2-card.pro .upl2-btn:disabled{background:rgba(255,255,255,.14);color:inherit;border:1px solid rgba(255,255,255,.35)}
+.upl2-btn.ghost{background:transparent;color:inherit;border:1px dashed currentColor;opacity:.7;cursor:default;font-weight:600}
+.upl2-badge{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--rail-accent,var(--accent));color:var(--accent-ink)}
+.upl2-body{padding:20px 22px 4px}
+.upl2-lim{display:flex;align-items:center;gap:9px;font-size:15px}
+.upl2-plus{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--surface);font-weight:800;font-size:14px;line-height:1}
+.upl2-card.pro .upl2-plus{background:var(--rail-accent,var(--accent));color:var(--accent-ink)}
+.upl2-card.pro .upl2-lim b{color:var(--accent)}
+html[data-skin="brand"] .upl2-card.pro .upl2-lim b{color:#c86a0e}
+.upl2-tree{margin:2px 0 0 9px}
+.upl2-tree div{position:relative;padding:9px 0 0 22px;font-size:13.5px;color:var(--muted)}
+.upl2-tree div:not(:last-child){border-left:1.5px solid var(--line)}
+.upl2-tree div:not(:last-child):before{left:-1.5px}
+.upl2-tree div b{color:var(--ink);font-weight:600}
+.upl2-tree div:before{content:"";position:absolute;left:0;top:0;width:14px;height:19px;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);border-bottom-left-radius:7px}
+.upl2-h{margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)}
+.upl2-f{list-style:none;margin:0;padding:0;display:grid;gap:11px}
+.upl2-f li{display:flex;align-items:center;gap:10px;font-size:14.5px}
+.upl2-ic{flex:none;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%}
+.upl2-ic svg{width:16px;height:16px}
+.upl2-f li.on .upl2-ic{color:var(--ink)}
+.upl2-f li.off{color:var(--muted);opacity:.75}
+.upl2-f li.off span:last-child{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.upl2-card.pro .upl2-f li.on .upl2-ic{background:var(--rail-accent,var(--accent));color:var(--accent-ink)}
+.upl2-card.pro .upl2-f li.on span:last-child{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px}
+.upl2-ent{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1040px;margin-top:22px;padding:18px 22px;border-radius:18px;border:1px dashed var(--line);background:var(--surface)}
+.upl2-ent-n{font-size:18px;font-weight:800}.upl2-ent-n span{font-size:12px;font-weight:700;margin-left:6px;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.upl2-ent .muted{font-size:13.5px;margin-top:3px}
+@media (max-width:860px){.upl2{grid-template-columns:1fr}.upl2-tiers{margin-left:0}}
+@media (max-width:420px){.upl2-top{padding:20px 18px}.upl2-body{padding:18px 12px 4px}.upl2-n{font-size:34px}.upl2-price b{font-size:38px}}
+
 </style>
 
 <div id="root"></div>
@@ -9492,30 +9550,49 @@ function pPlans(){
     '<div class="upl-pr"><div class="upl-k">Monthly price</div><div class="upl-big">'+(o.own?'—':Number(o.price)>0?esc(planMoney(o.price,cur))+' <small>/ month</small>':'<small>not set</small>')+'</div></div>'+
   '</div></section>';
   if(o.user_tier===5&&!o.own)h+='<section class="panel upl-note"><div class="pad"><b>Custom plan from HQ:</b> up to '+esc(o.custom_max)+' logins for '+esc(planMoney(o.custom_price,cur))+' a month. To change it, send HQ a message or a new request below.</div></section>';
-  h+='<div class="upl-ed" role="group" aria-label="Basic or Pro">'+['basic','pro'].map(function(e){return '<button type="button" data-action="plan-ed" data-e="'+e+'" aria-pressed="'+(ed===e)+'">'+(e==='pro'?'Pro':'Basic')+'</button>';}).join('')+'</div>';
-  var FEAT={basic:['Drivers and loads','Weekly driver invoices','Chat and notifications'],pro:['Everything in Basic','Payroll and commission','Attendance','Reports']};
-  var cards=(d.tiers||[]).map(function(t,i){
-    var p=t[ed],cur1=!o.own&&o.user_tier===t.tier&&o.plan===ed,canAct=!o.own&&o.status!=='cancelled';
-    var btn;
-    if(o.own)btn='';
-    else if(cur1)btn='<button class="btn" type="button" disabled>Current plan</button>';
-    else if(p==null)btn='<button class="btn" type="button" disabled>Price not set yet</button>';
-    else if(!canAct)btn='';
-    else{var up=o.user_tier===5||!o.user_tier||t.tier>o.user_tier||(t.tier===o.user_tier&&ed==='pro');
-      btn='<button class="btn'+(up?' primary':'')+'" type="button" data-action="plan-pick" data-t="'+t.tier+'" data-e="'+ed+'">'+(o.user_tier===t.tier?'Switch to '+(ed==='pro'?'Pro':'Basic'):up?'Upgrade':'Downgrade')+'</button>';}
-    return '<div class="upl-card'+(cur1?' cur':'')+'">'+(cur1?'<span class="upl-tag">Your plan</span>':'')+
-      '<div class="upl-n">'+PLAN_N[i]+'</div><div class="upl-u">'+t.min+' – '+t.max+' users</div>'+
-      '<div class="upl-p">'+(p==null?'<small>Price not set yet</small>':esc(planMoney(p,cur))+'<small> /month</small>')+'</div>'+
-      '<ul>'+FEAT[ed].map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul>'+btn+'</div>';
-  }).join('');
+  /* 2 cards (Basic, Pro) like a modern pricing page; the user range is picked inside each card (1–5 / 6–10 / 11–20 / 21–50) */
+  var tiers=d.tiers||[];
+  if(!plan.sel)plan.sel={};
+  var defT=o.user_tier>=1&&o.user_tier<=4?o.user_tier:((tiers.filter(function(t){return used<=t.max;})[0]||tiers[0]||{tier:1}).tier);
+  var FEAT={basic:['Admin and dispatcher logins','Loads, drivers and brokers','Weekly driver invoices (PDF)','Dispatch fee auto-calculated','Reports, payroll and payslips'],
+    pro:['Sales agent and accountant logins','Commission on paid loads','Attendance and late fines','Profit/loss and daily reports','Your own logo and portal name']};
+  var INFO={basic:{n:'Basic',sub:'Ideal for small or new offices'},pro:{n:'Pro',sub:'Everything in Basic, plus more'}};
+  var CK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var card=function(ed){
+    var ti=plan.sel[ed]||defT,t=tiers.filter(function(x){return x.tier===ti;})[0]||tiers[0]||{tier:1,min:1,max:5};
+    var p=t[ed],mine=!o.own&&o.plan===ed&&o.user_tier>=1&&o.user_tier<=4,cur1=mine&&o.user_tier===t.tier,canAct=!o.own&&o.status!=='cancelled';
+    var btn='';
+    if(o.own)btn='<div class="upl2-btn ghost">Included for the HQ office</div>';
+    else if(cur1)btn='<button class="upl2-btn" type="button" disabled>Current plan</button>';
+    else if(p==null)btn='<button class="upl2-btn" type="button" disabled>Price not set yet</button>';
+    else if(canAct){var up=o.user_tier===5||!o.user_tier||t.tier>o.user_tier||(t.tier===o.user_tier&&ed==='pro');
+      btn='<button class="upl2-btn" type="button" data-action="plan-pick" data-t="'+t.tier+'" data-e="'+ed+'">'+(o.user_tier===t.tier?'Switch to '+INFO[ed].n:up?'Get '+INFO[ed].n:'Downgrade to '+INFO[ed].n)+
+        (Number(p)>0?'<span class="upl2-badge">'+esc(planMoney(Math.round(Number(p)/t.max*100)/100,cur))+' per login</span>':'')+'</button>';}
+    var pills='<div class="upl2-tiers" role="group" aria-label="Number of users">'+tiers.map(function(x){
+      return '<button type="button" data-action="plan-tier" data-e="'+ed+'" data-t="'+x.tier+'" aria-pressed="'+(x.tier===t.tier)+'" title="'+esc(PLAN_N[x.tier-1])+' · '+x.min+'–'+x.max+' users">'+
+        (mine&&o.user_tier===x.tier?'<i class="upl2-dot" aria-hidden="true"></i>':'')+x.min+'–'+x.max+'</button>';}).join('')+'</div>';
+    return '<article class="upl2-card '+ed+(mine?' mine':'')+'">'+
+      '<div class="upl2-top">'+
+        '<div class="upl2-row"><h2 class="upl2-n">'+INFO[ed].n+'</h2>'+(ed==='pro'?'<span class="upl2-chip">✦ Most popular</span>':'')+pills+'</div>'+
+        '<div class="upl2-sub">'+esc(INFO[ed].sub)+(mine?' · <b>your plan</b>':'')+'</div>'+
+        '<div class="upl2-price">'+(p==null?'<span class="upl2-ns">Price not set yet</span>':'<b>'+esc(planMoney(p,cur))+'</b><span>/month · '+esc(PLAN_N[t.tier-1])+'</span>')+'</div>'+
+        btn+
+      '</div>'+
+      '<div class="upl2-body">'+
+        '<div class="upl2-lim"><span class="upl2-plus" aria-hidden="true">+</span><b>Up to '+t.max+' logins</b><span class="muted"> / month</span></div>'+
+        '<div class="upl2-tree"><div><b>'+t.min+'–'+t.max+'</b> people: '+(ed==='pro'?'admin, accountant, dispatchers, sales agents':'admin and dispatchers')+'</div><div><b>Unlimited</b> drivers and brokers, never counted</div></div>'+
+        '<div class="upl2-h">'+(ed==='pro'?'Everything in Basic, plus:':'What you get')+'</div>'+
+        '<ul class="upl2-f">'+FEAT[ed].map(function(f){return '<li class="on"><span class="upl2-ic">'+CK+'</span><span>'+esc(f)+'</span></li>';}).join('')+'</ul>'+
+      '</div></article>';
+  };
   var q=d.query,qb;
   if(o.own)qb='';
-  else if(q&&q.status==='offer')qb='<p class="small" style="margin:0 0 10px">HQ\'s offer: up to <b>'+esc(q.offer_max)+'</b> logins for <b>'+esc(planMoney(q.offer_price,cur))+'</b> a month.</p><button class="btn" type="button" data-action="plan-query">Send a new request</button>';
-  else if(q&&(q.status==='new'||q.status==='contacted'))qb='<button class="btn" type="button" disabled>Request sent ✓</button><p class="muted small" style="margin:8px 0 0">For about '+esc(q.users)+' logins. HQ will contact you.</p>';
+  else if(q&&q.status==='offer')qb='<div><p class="small" style="margin:0 0 8px">HQ\'s offer: up to <b>'+esc(q.offer_max)+'</b> logins for <b>'+esc(planMoney(q.offer_price,cur))+'</b> a month.</p><button class="btn" type="button" data-action="plan-query">Send a new request</button></div>';
+  else if(q&&(q.status==='new'||q.status==='contacted'))qb='<div><button class="btn" type="button" disabled>Request sent ✓</button><p class="muted small" style="margin:6px 0 0">For about '+esc(q.users)+' logins. HQ will contact you.</p></div>';
   else qb='<button class="btn primary" type="button" data-action="plan-query">Send us a query</button>';
-  cards+='<div class="upl-card"><div class="upl-n">Enterprise</div><div class="upl-u">50+ users</div><div class="upl-p" style="font-size:20px">Let\'s talk</div>'+
-    '<ul><li>Everything in Pro</li><li>Many branches</li><li>A price made for your office</li></ul>'+qb+'</div>';
-  h+='<div class="upl-cards">'+cards+'</div>'+
+  h+='<div class="upl2">'+card('basic')+card('pro')+'</div>'+
+    '<section class="upl2-ent"><div class="upl2-ent-t"><div class="upl2-ent-n">Enterprise <span>50+ users</span></div>'+
+      '<div class="muted">Everything in Pro · many branches · a price made for your office</div></div>'+qb+'</section>'+
     '<p class="muted small" style="margin:12px 2px 0">Every login counts (admin, accountant, dispatchers, sales agents). Drivers and brokers never count. Removing a login on Settings → Logins frees its place. A new plan works at once; your monthly price changes to the new plan\'s price.</p>';
   return h;
 }
@@ -9532,6 +9609,7 @@ actions['plan-reload']=function(){plan.d=null;plan.err='';render();planLoad(true
 actions['plan-open']=function(){closeModal();ui.page='plans';plan.d=null;plan.err='';render();};
 actions['plan-logins']=function(){closeModal();ui.page='settings';render();window.scrollTo(0,0);};
 actions['plan-ed']=function(el){plan.ed=el.dataset.e==='basic'?'basic':'pro';render();};
+actions['plan-tier']=function(el){if(!plan.sel)plan.sel={};var t=Number(el.dataset.t);if(t>=1&&t<=4){plan.sel[el.dataset.e==='basic'?'basic':'pro']=t;render();}};
 actions['plan-pick']=function(el){
   var d=plan.d;if(!d||session.role!=='admin')return;
   var t=(d.tiers||[])[Number(el.dataset.t)-1],ed=el.dataset.e==='basic'?'basic':'pro',o=d.office||{};if(!t||t[ed]==null)return;
