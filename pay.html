@@ -42,6 +42,7 @@ details[open] summary::after{content:"Hide"}
 .mic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
 .zelle{background:#6d1ed4}.cash{background:#00c244}
 .method b{display:block}.method small{color:var(--muted);font-size:12.5px}
+.mic.xmic{background:#eef2f7;color:#14305a}
 .method .chev{margin-left:auto;color:var(--muted);font-size:20px}
 .back{background:none;border:0;color:var(--blue);cursor:pointer;padding:0;margin-bottom:10px;font-weight:600}
 .steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
@@ -79,7 +80,8 @@ label.f input,label.f select{display:block;width:100%;margin-top:5px;border:1px 
 (function(){
 var SB_URL='https://ppwhvoemfkuiwckudlhm.supabase.co',SB_KEY='sb_publishable_5sgHPnVLB8R6xtEyjCZggQ_hIZ88-DZ';
 var token=(new URLSearchParams(location.search).get('t')||'').replace(/[^A-Za-z0-9]/g,'');
-var D=null,S={screen:'choose',method:'Zelle',sending:false,err:'',sent:false};
+var D=null,S={screen:'choose',method:'Zelle',sending:false,err:'',sent:false,xi:0};
+var XKIND={app:'Payment app',bank:'Bank transfer',cash:'Cash',card:'Card',check:'Check',other:'Other payment method'};
 function $(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function money(n){var v=Number(n)||0;return (v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -114,13 +116,15 @@ function render(){
     app.innerHTML=shell('<div class="big"><div class="ic" style="background:var(--blue-soft);color:var(--blue)">&#9203;</div><h2>Thanks, we got your message</h2><p>'+co+' will check the payment and mark this invoice paid. This page will then show <b>Paid</b>.</p>'+
       '<div class="note n-info" style="text-align:left">Please also reply to the invoice email with a screenshot of the payment'+(contact?', or contact us: '+contact:'')+'.</div>'+
       '<button class="btn ghost" type="button" data-go="choose" data-reset>See the payment details again</button></div>','wait');return;}
-  var inner='',p=S.screen,hasZ=!!D.zelle,hasC=!!D.cashtag;
-  if(!hasZ&&!hasC)p='none';
+  var inner='',p=S.screen,hasZ=!!D.zelle,hasC=!!D.cashtag,XM=Array.isArray(D.methods)?D.methods:[],xm=XM[S.xi||0];
+  if(!hasZ&&!hasC&&!XM.length)p='none';
+  if(p==='xm'&&!xm)p='choose';
   var nf=c&&c.status==='not_received'?'<div class="note n-bad">We could not find your payment yet. Please check it went to the account below'+(contact?', or contact us: '+contact:'')+'.</div>':'';
   if(p==='none')inner='<div class="sec">'+nf+'<div class="note n-info">Payment details are not set up yet. Please contact '+co+(contact?': '+contact:'')+'.</div></div>';
   else if(p==='choose')inner='<div class="sec">'+nf+'<h2>Choose payment method</h2>'+
       (hasZ?'<button class="method" type="button" data-go="zelle"><span class="mic zelle">Z</span><span><b>Zelle</b><small>From your bank app</small></span><span class="chev">&#8250;</span></button>':'')+
       (hasC?'<button class="method" type="button" data-go="cash"><span class="mic cash">$</span><span><b>Cash App</b><small>Opens Cash App with the amount filled in</small></span><span class="chev">&#8250;</span></button>':'')+
+      XM.map(function(m,i){return '<button class="method" type="button" data-go="xm" data-i="'+i+'"><span class="mic xmic">'+esc(String(m.name||'?').charAt(0).toUpperCase())+'</span><span><b>'+esc(m.name)+'</b><small>'+esc(XKIND[m.kind]||'Other payment method')+'</small></span><span class="chev">&#8250;</span></button>';}).join('')+
       '<div class="note n-warn">&#9888; '+co+' only takes payment to the accounts on this page. If anyone asks you to pay a different account, call us first'+(D.phone?' at '+esc(D.phone):'')+'.</div></div>';
   else if(p==='zelle'){var all='Zelle: '+D.zelle+(D.zelleName?'\nName: '+D.zelleName:'')+'\nAmount: '+Number(D.total).toFixed(2)+'\nMemo: '+D.no;
     inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Other payment methods</button><h2>Pay with Zelle</h2>'+
@@ -137,8 +141,16 @@ function render(){
       '<li><div>Or send it yourself to'+cp(tag)+'</div></li>'+
       '<li><div>In <b>For</b>, write the invoice number'+cp(D.no)+'</div></li></ol>'+
       '<button class="btn primary" type="button" data-go="confirm" data-m="Cash App">I have sent the payment</button></div>';}
-  else if(p==='confirm')inner='<div class="sec"><button class="back" type="button" data-go="'+(S.method==='Cash App'?'cash':'zelle')+'">&#8249; Back</button><h2>Tell us you paid</h2>'+
-      '<label class="f">Paid with<select id="pm">'+(hasZ?'<option'+(S.method==='Zelle'?' selected':'')+'>Zelle</option>':'')+(hasC?'<option'+(S.method==='Cash App'?' selected':'')+'>Cash App</option>':'')+'</select></label>'+
+  else if(p==='xm'){
+    inner='<div class="sec"><button class="back" type="button" data-go="choose">&#8249; Other payment methods</button><h2>Pay with '+esc(xm.name)+'</h2><ol class="steps">'+
+      (xm.details?'<li><div>Send to'+cp(xm.details)+'</div></li>':'')+
+      '<li><div>Amount'+cp(Number(D.total).toFixed(2))+'</div></li>'+
+      '<li><div>Write the invoice number with the payment'+cp(D.no)+'</div></li></ol>'+
+      (xm.note?'<div class="note n-info">'+esc(xm.note)+'</div>':'')+
+      '<button class="btn primary" type="button" data-go="confirm" data-m="'+esc(xm.name)+'">I have sent the payment</button></div>';}
+  else if(p==='confirm')inner='<div class="sec"><button class="back" type="button" data-go="'+(S.method==='Cash App'?'cash':S.method==='Zelle'?'zelle':'xm')+'">&#8249; Back</button><h2>Tell us you paid</h2>'+
+      '<label class="f">Paid with<select id="pm">'+(hasZ?'<option'+(S.method==='Zelle'?' selected':'')+'>Zelle</option>':'')+(hasC?'<option'+(S.method==='Cash App'?' selected':'')+'>Cash App</option>':'')+
+        XM.map(function(m){return '<option'+(S.method===m.name?' selected':'')+'>'+esc(m.name)+'</option>';}).join('')+'</select></label>'+
       '<label class="f">Confirmation / transaction number <span style="font-weight:400;color:var(--muted)">(optional)</span><input id="pc" maxlength="40" autocomplete="off" placeholder="e.g. 7HG3K2M9"></label>'+
       '<button class="btn primary" type="button" data-claim'+(S.sending?' disabled':'')+'>'+(S.sending?'Sending…':'Send to '+co)+'</button>'+
       (S.err?'<div class="err">'+esc(S.err)+'</div>':'')+
@@ -157,7 +169,7 @@ document.addEventListener('click',function(e){
   if(t=e.target.closest('[data-copy]')){var v=t.dataset.copy,lab=t.dataset.label||'Copy';var ok=function(){t.textContent=lab==='Copy'?'Copied':'Copied ✓';t.classList.add('ok');setTimeout(function(){t.textContent=lab;t.classList.remove('ok');},1600);};
     try{navigator.clipboard.writeText(v).then(ok,function(){fallback(v);ok();});}catch(x){fallback(v);ok();}return;}
   if(e.target.closest('[data-retry]')){load();return;}
-  if(t=e.target.closest('[data-go]')){S.screen=t.dataset.go;if(t.dataset.m)S.method=t.dataset.m;if(t.hasAttribute('data-reset')){S.sent=false;if(D.claim)D.claim.status='seen';}S.err='';render();window.scrollTo(0,0);return;}
+  if(t=e.target.closest('[data-go]')){S.screen=t.dataset.go;if(t.dataset.m)S.method=t.dataset.m;if(t.dataset.i)S.xi=Number(t.dataset.i)||0;if(t.hasAttribute('data-reset')){S.sent=false;if(D.claim)D.claim.status='seen';}S.err='';render();window.scrollTo(0,0);return;}
   if(e.target.closest('[data-claim]')){if(S.sending)return;S.method=$('pm')?$('pm').value:S.method;var conf=$('pc')?$('pc').value:'';S.sending=true;S.err='';render();
     rpc('zulu_pay_claim',{p_token:token,p_method:S.method,p_conf:conf}).then(function(j){
       S.sending=false;
