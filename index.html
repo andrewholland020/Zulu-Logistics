@@ -332,7 +332,7 @@ html[data-mode="dark"] .stc.bad{color:#ff8d84}html[data-mode="dark"] .stc.new{co
 <div class="sc sb" aria-hidden="true"><div class="card"><div class="rl"><div class="bx">ZULU LOGISTICS</div><i class="on">Overview</i><i>Loads</i><i>Drivers</i><i>Brokers</i><i>Invoices</i><i>Payroll</i><i>Team</i></div><div class="mn"><h4>Overview</h4><div class="tl"><div><small>Loads this week</small><strong data-n="12">0</strong></div><div><small>Delivered</small><strong data-n="9">0</strong></div><div><small>Invoices sent</small><strong data-n="7">0</strong></div><div><small>Dispatch fees</small><strong data-n="1240" data-p="$">$0</strong></div></div><div class="pn"><div><h5>Loads</h5><p class="rw" style="margin:0"><span>L-10024 · Atlanta to Miami</span><em class="pd">Delivered</em></p><p class="rw" style="margin:0"><span>L-10025 · Dallas to Memphis</span><em class="pt">In transit</em></p><p class="rw" style="margin:0"><span>L-10026 · Denver to Phoenix</span><em class="pb">Booked</em></p><p class="rw" style="margin:0"><span>L-10027 · Chicago to Detroit</span><em class="pd">Delivered</em></p></div><div><h5>Weekly dispatch fees</h5><div class="br"><u style="height:38%;animation-delay:2.62s"></u><u style="height:52%;animation-delay:2.73s"></u><u style="height:44%;animation-delay:2.83s"></u><u style="height:68%;animation-delay:2.94s"></u><u style="height:61%;animation-delay:3.04s"></u><u style="height:82%;animation-delay:3.15s"></u><u style="height:74%;animation-delay:3.25s"></u></div></div></div></div></div><div class="tg">Loads · Drivers · Invoices · Payroll · All in one place</div></div>
 <div class="pg"><i></i></div>
 </div>
-<script>(function(){var s=document.getElementById('splash');if(!s)return;
+<script>try{if(localStorage.getItem('zuluRailOff')==='1')document.documentElement.classList.add('railoff');}catch(e){}</script><script>(function(){var s=document.getElementById('splash');if(!s)return;
 var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(rm)s.classList.add('rm');
 function count(){var els=s.querySelectorAll('[data-n]'),t0=null;function f(t){if(!t0)t0=t;var k=Math.min(1,(t-t0)/975),e=1-Math.pow(1-k,3);
   for(var i=0;i<els.length;i++){var n=Number(els[i].getAttribute('data-n')),p=els[i].getAttribute('data-p')||'';els[i].textContent=p+Math.round(n*e).toLocaleString('en-US');}
@@ -1379,6 +1379,13 @@ html[data-font] button,html[data-font] input,html[data-font] select,html[data-fo
 .tbi.on{border-color:var(--ink)}
 .tbi .badge{position:absolute;top:-6px;right:-6px;font-size:.68rem;box-shadow:0 0 0 2px var(--bg)}
 #tbNudge .desknudge{margin:0}
+/* side menu show / hide button (desktop) */
+.tbleft{display:flex;align-items:center;gap:12px;min-width:0}
+@media screen and (min-width:761px){html.railoff .app{grid-template-columns:minmax(0,1fr)!important}html.railoff .app>.rail{display:none}}
+/* greeting on each login's home page: changes with the time on the user's own device */
+.greet{display:grid;gap:2px;margin:2px 0 6px}
+.greet .gdate{margin:0;font-size:.84rem;color:var(--muted);font-weight:500}
+.greet .ghi{margin:0;font-size:clamp(1.55rem,2.3vw,2.05rem);line-height:1.15;font-weight:800;letter-spacing:-.015em;color:var(--ink)}
 .xbtn{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 .xbtn svg{width:18px;height:18px}
 .xbtn:hover{background:var(--surface2)}
@@ -2924,6 +2931,7 @@ var MTABS={admin:['overview','inbox','loads','drivers','invoices'],accountant:['
 var MSHORT={overview:'Home',salesdash:'My drivers',inbox:'Inbox',loads:'Loads',dailyreport:'Report',drivers:'Drivers',invoices:'Invoices',payroll:'Payroll',followups:'Follow-ups',myreport:'My report'};
 function ic(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';}
 var ICONS={
+  railtog:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16M5.8 8h1.4M5.8 11h1.4"/>',
   theme:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.4-.9.2-2.2 1.4-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
   attendance:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
   myattendance:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
@@ -4172,7 +4180,7 @@ function renderNow(){
   '</aside>'+mTopHtml()+'<main class="main">'+topBarHtml()+
     (false?'<div class="banner"><span>You are looking at example data. Clear it to start with your own drivers, loads and staff.</span>'+(session.role==='admin'?'<button class="btn sm" type="button" data-action="clear-examples">Clear example data</button>':'')+'</div>':'')+
     (!storageOk?'<div class="banner"><span>This browser is blocking storage, so changes will be lost when you close the page.</span></div>':'')+
-    pageHtml()+
+    (ui.page===pages[0]?greetHtml():'')+pageHtml()+
   '</main>'+mTabsHtml()+mMenuHtml()+'</div>';
   $('root').innerHTML=html;
   mAfterRender();
@@ -10152,10 +10160,26 @@ actions['pref-notify']=function(){
 function topBarHtml(){
   var gk=navGroupOf(ui.page),g=NAV.filter(function(x){return x.k===gk;})[0],crumb=gk==='profile'?'My Profile':(g?g.label:'');
   var t=ui.page==='inbox'||ui.page==='notes'?'':(crumb&&crumb!==LABELS[ui.page]&&!(g&&navGroupPages(g,rolePages()).length===1)?'<span>'+esc(crumb)+'</span><span class="tbsep" aria-hidden="true">›</span><b>'+esc(gk==='profile'?PROFILE_SUB[ui.page]:navSubLabel(ui.page))+'</b>':'');
-  return '<div class="topbar"><div class="tbcrumb">'+t+'</div><div class="tbicons"><span id="tbNudge">'+deskNudgeHtml()+'</span>'+
+  var off=document.documentElement.classList.contains('railoff');
+  return '<div class="topbar"><div class="tbleft"><button class="tbi railtog" type="button" data-action="rail-toggle" aria-expanded="'+(off?'false':'true')+'" aria-label="'+(off?'Show menu':'Hide menu')+'" title="'+(off?'Show menu':'Hide menu')+'">'+ic(ICONS.railtog)+'</button><div class="tbcrumb">'+t+'</div></div><div class="tbicons"><span id="tbNudge">'+deskNudgeHtml()+'</span>'+
     '<button class="tbi'+(ui.page==='inbox'?' on':'')+'" type="button" data-action="open-inbox" aria-label="Inbox" title="Inbox">'+ic(ICONS.inbox)+'<span class="js-inbox-badge">'+mInboxBadge()+'</span></button>'+
     '<span id="bellWrap">'+bellHtml()+'</span></div></div>';
 }
+actions['rail-toggle']=function(){
+  var d=document.documentElement,off=!d.classList.contains('railoff');
+  d.classList.toggle('railoff',off);
+  try{localStorage.setItem('zuluRailOff',off?'1':'0');}catch(e){}
+  document.querySelectorAll('.railtog').forEach(function(b){b.setAttribute('aria-expanded',off?'false':'true');b.setAttribute('aria-label',off?'Show menu':'Hide menu');b.title=off?'Show menu':'Hide menu';});
+};
+/* "Good morning / afternoon / evening, <name>" — uses the clock on the user's own device */
+function greetWords(){
+  var d=new Date(),h=d.getHours(),w=h>=5&&h<12?'Good morning':h>=12&&h<17?'Good afternoon':h>=17&&h<21?'Good evening':'Good night';
+  var n=String(session&&session.name||'').trim().split(/\s+/)[0]||(session&&ROLES[session.role]?ROLES[session.role].label:'');
+  var dt='';try{dt=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}catch(e){dt=d.toDateString();}
+  return {date:dt,hi:w+(n?', '+n:'')};
+}
+function greetHtml(){var g=greetWords();return '<div class="greet"><p class="gdate js-gdate">'+esc(g.date)+'</p><p class="ghi js-ghi">'+esc(g.hi)+'</p></div>';}
+setInterval(function(){if(!session)return;var g=greetWords();document.querySelectorAll('.js-gdate').forEach(function(e){if(e.textContent!==g.date)e.textContent=g.date;});document.querySelectorAll('.js-ghi').forEach(function(e){if(e.textContent!==g.hi)e.textContent=g.hi;});},30000);
 function overlayClose(){return '<button class="xbtn" type="button" data-action="overlay-close" aria-label="Close and go back" title="Close">'+ic(ICONS.close)+'</button>';}
 function goOverlay(pg){
   closeModal();
