@@ -9558,6 +9558,7 @@ function pPlans(){
     pro:['Sales agent and accountant logins','Commission on paid loads','Attendance and late fines','Profit/loss and daily reports','Your own logo and portal name']};
   var INFO={basic:{n:'Basic',sub:'Ideal for small or new offices'},pro:{n:'Pro',sub:'Everything in Basic, plus more'}};
   var CK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var XK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
   var card=function(ed){
     var ti=plan.sel[ed]||defT,t=tiers.filter(function(x){return x.tier===ti;})[0]||tiers[0]||{tier:1,min:1,max:5};
     var p=t[ed],mine=!o.own&&o.plan===ed&&o.user_tier>=1&&o.user_tier<=4,cur1=mine&&o.user_tier===t.tier,canAct=!o.own&&o.status!=='cancelled';
@@ -9581,8 +9582,8 @@ function pPlans(){
       '<div class="upl2-body">'+
         '<div class="upl2-lim"><span class="upl2-plus" aria-hidden="true">+</span><b>Up to '+t.max+' logins</b><span class="muted"> / month</span></div>'+
         '<div class="upl2-tree"><div><b>'+t.min+'–'+t.max+'</b> people: '+(ed==='pro'?'admin, accountant, dispatchers, sales agents':'admin and dispatchers')+'</div><div><b>Unlimited</b> drivers and brokers, never counted</div></div>'+
-        '<div class="upl2-h">'+(ed==='pro'?'Everything in Basic, plus:':'What you get')+'</div>'+
-        '<ul class="upl2-f">'+FEAT[ed].map(function(f){return '<li class="on"><span class="upl2-ic">'+CK+'</span><span>'+esc(f)+'</span></li>';}).join('')+'</ul>'+
+        '<div class="upl2-h">'+(ed==='pro'?'Everything in the portal':'What you get')+'</div>'+
+        '<ul class="upl2-f">'+FEAT.basic.map(function(f){return [f,1];}).concat(FEAT.pro.map(function(f){return [f,0];})).map(function(f){var on=ed==='pro'||f[1];return '<li class="'+(on?'on':'off')+'"><span class="upl2-ic">'+(on?CK:XK)+'</span><span>'+esc(f[0])+'</span></li>';}).join('')+'</ul>'+
       '</div></article>';
   };
   var q=d.query,qb;
