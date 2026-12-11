@@ -594,6 +594,8 @@ td:has(>.ract){text-align:right}
 .rmenu .rm-bad{color:var(--bad)}
 .rmenu .rm-bad:hover{background:rgba(220,38,38,.08)}
 .rmenu-sep{height:1px;background:var(--line);margin:4px 2px}
+.btn.fu-dots{padding-left:.55rem;padding-right:.55rem;font-size:1.1rem;line-height:1;color:var(--muted)}
+.btn.fu-dots:hover,.btn.fu-dots[aria-expanded="true"]{color:var(--ink)}
 
 /* pills */
 .pill{display:inline-block;padding:.12rem .55rem;border-radius:99px;font-size:.78rem;font-weight:600;white-space:nowrap}
@@ -2303,16 +2305,40 @@ function pFollowups(){
   var cut=function(v){v=String(v||'');return v.length>80?esc(v.slice(0,80))+'…':(esc(v)||'<span class="muted">—</span>');};
   return head('Follow-ups','Drivers you are following up with. Only you can see this list.','<button class="btn primary" type="button" data-action="fu-new">Add follow-up</button>')+
   '<section class="panel"><div class="toolbar"><input class="searchbox" id="fuSearch" type="search" placeholder="Search follow-ups" aria-label="Search follow-ups" value="'+esc(ui.fuQ||'')+'"><span class="muted small">'+(q?list.length+' of '+all.length:plural(all.length,'follow-up'))+'</span></div>'+
-  (list.length?'<div class="tablewrap"><table style="min-width:1080px"><thead><tr><th>MC</th><th>Name</th><th>Number</th><th>Mail</th><th>Truck type</th><th>Note</th><th>Updated</th><th></th></tr></thead><tbody>'+
+  (list.length?'<div class="tablewrap"><table style="min-width:900px"><thead><tr><th>MC</th><th>Name</th><th>Number</th><th>Mail</th><th>Truck type</th><th>Note</th><th>Updated</th><th style="width:1%" aria-label="Actions"></th></tr></thead><tbody>'+
     list.map(function(x){
       return '<tr><td style="white-space:nowrap"><span class="mono">'+esc(x.mc||'—')+'</span></td><td style="white-space:nowrap"><b>'+esc(x.name||'')+'</b></td>'+
         '<td style="white-space:nowrap">'+(x.phone?'<a href="tel:'+esc(String(x.phone).replace(/[^0-9+]/g,''))+'">'+esc(x.phone)+'</a>':'—')+'</td>'+
         '<td>'+(x.email?'<a href="mailto:'+esc(x.email)+'">'+esc(x.email)+'</a>':'—')+'</td>'+
         '<td>'+esc(x.truckType||'—')+'</td><td class="small" style="white-space:pre-wrap;max-width:280px">'+cut(x.note)+'</td>'+
         '<td class="small">'+esc(fmtStamp(x.updatedAt||x.createdAt))+'</td>'+
-        '<td><div class="rowact"><button class="btn sm" type="button" data-action="fu-edit" data-id="'+esc(x.id)+'">Edit</button><button class="btn sm" type="button" data-action="fu-convert" data-id="'+esc(x.id)+'" title="Open Add driver with these details">Add as driver</button><button class="btn sm danger" type="button" data-action="fu-delete" data-id="'+esc(x.id)+'">Delete</button></div></td></tr>';}).join('')+
+        '<td style="text-align:right"><button class="btn sm ract-more fu-dots" type="button" data-action="fu-more" data-id="'+esc(x.id)+'" aria-label="Actions for '+esc(x.name||'this follow-up')+'" aria-haspopup="menu" title="Actions"><span aria-hidden="true">&#8942;</span></button></td></tr>';}).join('')+
     '</tbody></table></div>':'<div class="empty">'+(all.length?'No follow-ups match your search.':'No follow-ups yet. Click Add follow-up to save a driver you want to call back.')+'</div>')+'</section>'+
   '<p class="muted small" style="margin:0">Follow-ups are private: the admin, accountant, dispatchers and other sales agents cannot see them. When a driver signs up, use Add as driver; the follow-up is removed once the driver is saved.</p>';
+}
+function fuMenuItems(x){
+  var id=esc(x.id);
+  return '<button type="button" role="menuitem" data-action="fu-view" data-id="'+id+'">View</button>'+
+    '<button type="button" role="menuitem" data-action="fu-edit" data-id="'+id+'">Edit</button>'+
+    '<button type="button" role="menuitem" data-action="fu-convert" data-id="'+id+'">Add as driver</button>'+
+    '<div class="rmenu-sep" role="separator"></div><button type="button" role="menuitem" class="rm-bad" data-action="fu-delete" data-id="'+id+'">Delete</button>';
+}
+function viewFollowup(id){
+  var x=getFu(id);if(!x)return toast('That follow-up is no longer available.');
+  var tel=x.phone?String(x.phone).replace(/[^0-9+]/g,''):'';
+  var row=function(k,v){return '<div><b>'+esc(k)+'</b><span>'+v+'</span></div>';},dash='<span class="muted">—</span>';
+  openModal(sheetHead('Follow-up')+
+  '<div class="ld">'+
+    '<div class="ld-hero"><div class="ld-top"><div><span class="ld-kicker">Follow-up</span><div class="ld-ref">'+esc(x.name||'')+'</div>'+
+      '<div class="ld-when" style="margin-top:4px">'+(/^\s*mc/i.test(x.mc||'')?'':'MC ')+'<span class="mono">'+esc(x.mc||'—')+'</span>'+(x.truckType?' · '+esc(x.truckType):'')+'</div></div></div>'+
+      '</div>'+
+    '<div class="doc nowm" style="padding:14px"><div class="meta" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">'+
+      row('Number',x.phone?'<a href="tel:'+esc(tel)+'">'+esc(x.phone)+'</a>':dash)+row('Mail',x.email?'<a href="mailto:'+esc(x.email)+'" style="overflow-wrap:anywhere">'+esc(x.email)+'</a>':dash)+
+      row('Added',esc(fmtStamp(x.createdAt))||dash)+row('Last updated',esc(fmtStamp(x.updatedAt||x.createdAt))||dash)+
+    '</div></div>'+
+    '<div class="ld-card"><h3>Note</h3>'+(x.note?'<div style="white-space:pre-wrap;line-height:1.5">'+esc(x.note)+'</div>':'<p class="muted small" style="margin:0">Nothing written.</p>')+'</div>'+
+    '<div class="ld-foot"><button class="btn danger" type="button" data-action="fu-delete" data-id="'+esc(x.id)+'">Delete</button><button class="btn" type="button" data-action="fu-convert" data-id="'+esc(x.id)+'">Add as driver</button><button class="btn primary" type="button" data-action="fu-edit" data-id="'+esc(x.id)+'">Edit</button></div>'+
+  '</div>',true);
 }
 function followupForm(x){
   var isNew=!x;x=x||{mc:'',name:'',phone:'',email:'',truckType:'',note:''};
@@ -2359,6 +2385,8 @@ function srcCell(r){
   var b=hasMcAge(r)?'MC age '+esc(mcAgeTxt(r)):'';
   return a||b?(a?a:'')+(b?(a?'<div class="muted small">':'<span class="small">')+b+(a?'</div>':'</span>'):''):'<span class="muted">—</span>';
 }
+/* only the admin and the accountant may delete a daily report (sales agents can view and edit their own) */
+function drCanDelete(){return !!session&&(session.role==='admin'||session.role==='accountant');}
 function pickRate(r){var c=Number(r.calls)||0,p=Number(r.pickups)||0;return c?Math.round(p/c*100)+'%':'—';}
 function drFormHtml(r,date){
   r=r||{};
@@ -2398,7 +2426,7 @@ function pDailyReport(){
   '<div class="stats" id="myDrTotals" style="border:0;border-radius:0;border-bottom:1px solid var(--line)">'+statTile('Total calls',NUM.format(T.calls),plural(T.sheets,'sheet')+' worked')+statTile('Total pickups',NUM.format(T.pickups),T.calls?Math.round(T.pickups/T.calls*100)+'% of calls answered':'—')+statTile('Total sales',NUM.format(T.sales),T.pickups?Math.round(T.sales/T.pickups*100)+'% of pickups':'—')+statTile('Reports',String(list.length),esc(rg.label))+'</div>'+
   (list.length?'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Date</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Pickup rate</th><th class="num">Sales</th><th>Submitted</th><th></th></tr></thead><tbody>'+
     list.map(function(r){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(r.id)+'"><td><b>'+fmtD(r.date)+'</b></td><td class="num">'+srcCell(r)+'</td><td class="num">'+NUM.format(r.calls||0)+'</td><td class="num">'+NUM.format(r.pickups||0)+'</td><td class="num">'+pickRate(r)+'</td><td class="num"><b>'+NUM.format(r.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(r.submittedAt))+(r.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
-      '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(r.id)+'">View</button><button class="btn sm" type="button" data-action="dr-edit" data-date="'+esc(r.date)+'">Edit</button><button class="btn sm danger" type="button" data-action="dr-delete" data-id="'+esc(r.id)+'">Delete</button></div></td></tr>';}).join('')+
+      '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(r.id)+'">View</button><button class="btn sm" type="button" data-action="dr-edit" data-date="'+esc(r.date)+'">Edit</button></div></td></tr>';}).join('')+
     (list.length>1?'<tr class="total"><td>Total</td><td class="num">'+T.sheets+'</td><td class="num">'+NUM.format(T.calls)+'</td><td class="num">'+NUM.format(T.pickups)+'</td><td class="num">'+(T.calls?Math.round(T.pickups/T.calls*100)+'%':'—')+'</td><td class="num">'+NUM.format(T.sales)+'</td><td colspan="2"></td></tr>':'')+
     '</tbody></table></div>':'<div class="empty">'+(myReports().length?'No reports in this period.':'No reports yet.')+'</div>')+'</section>';
 }
@@ -2460,6 +2488,7 @@ function viewDailyReport(id){
       '<div class="ld-card"><h3>Today\'s learning</h3>'+txt(r.learning)+'</div>'+
     '</div>'+
     (mine?'<div class="ld-foot"><button class="btn primary" type="button" data-action="dr-edit" data-close="1" data-date="'+esc(r.date)+'">Edit report</button></div>':'')+
+    (drCanDelete()?'<div class="ld-foot"><button class="btn danger" type="button" data-action="dr-delete" data-close="1" data-id="'+esc(r.id)+'">Delete report</button></div>':'')+
   '</div>',true);
 }
 function sdRange(){
@@ -2485,7 +2514,7 @@ function pSalesDaily(){
   '<section class="panel">'+(list.length?'<div class="tablewrap"><table style="min-width:980px"><thead><tr><th>Date</th><th>Sales agent</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th>Difficulty faced</th><th>Today\'s learning</th><th></th></tr></thead><tbody>'+
     list.map(function(x){var cut=function(v){v=String(v||'');return v.length>70?esc(v.slice(0,70))+'…':esc(v)||'<span class="muted">—</span>';};
       return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+fmtD(x.date)+'</b>'+(x.editedAt?'<div class="muted small">edited</div>':'')+'</td><td>'+esc(nm(getEmp(x.empId)))+'</td><td class="num">'+srcCell(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+'<div class="muted small">'+pickRate(x)+'</div></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small">'+cut(x.difficulty)+'</td><td class="small">'+cut(x.learning)+'</td>'+
-        '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button></div></td></tr>';}).join('')+
+        '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button>'+(drCanDelete()?'<button class="btn sm danger" type="button" data-action="dr-delete" data-id="'+esc(x.id)+'">Delete</button>':'')+'</div></td></tr>';}).join('')+
     (list.length>1?'<tr class="total"><td colspan="2">Total</td><td class="num">'+T.sheets+'</td><td class="num">'+NUM.format(T.calls)+'</td><td class="num">'+NUM.format(T.pickups)+'</td><td class="num">'+NUM.format(T.sales)+'</td><td colspan="3"></td></tr>':'')+
     '</tbody></table></div>':'<div class="empty">No daily reports in this period.</div>')+'</section>';
 }
@@ -7657,12 +7686,14 @@ var actions={
   'dr-view':function(el){viewDailyReport(el.dataset.id);},
   'dr-edit':function(el){ui.drDate=el.dataset.date;if(el.dataset.close)closeModal();render();window.scrollTo(0,0);},
   'dr-delete':function(el){
-    if(session.role!=='sales')return;
-    var r=db.salesreports.find(function(x){return x.id===el.dataset.id&&x.empId===session.empId;});if(!r)return;
+    if(!drCanDelete())return;
+    var r=db.salesreports.find(function(x){return x.id===el.dataset.id;});if(!r)return;
     if(!confirmTwice(el,'Click again to delete'))return;
+    var who=nm(getEmp(r.empId));
     db.salesreports=db.salesreports.filter(function(x){return x.id!==r.id;});
-    persist();
-    waitSaved().then(function(ok){if(!ok){toast('Not deleted yet because of a connection problem. The portal keeps trying in the background.');return;}render();toast('Daily report for '+fmtD(r.date)+' deleted');},function(){});
+    if(el.dataset.close)closeModal();
+    persist();render();
+    waitSaved().then(function(ok){if(!ok){toast('Not deleted yet because of a connection problem. The portal keeps trying in the background.');return;}render();toast('Daily report of '+who+' for '+fmtD(r.date)+' deleted');},function(){});
   },
   'sd-period':function(el){ui.sdPeriod=el.dataset.p;render();},
   'md-period':function(el){ui.mdPeriod=el.dataset.p;render();},
@@ -7672,6 +7703,8 @@ var actions={
   'sales-new-driver':function(){salesDriverForm();},
   'fu-new':function(){followupForm();},
   'fu-edit':function(el){var x=getFu(el.dataset.id);if(x)followupForm(x);},
+  'fu-view':function(el){viewFollowup(el.dataset.id);},
+  'fu-more':function(el){var x=getFu(el.dataset.id);if(!x)return;if(el.getAttribute('aria-expanded')==='true'){closeRowMenu();return;}openRowMenu(el,fuMenuItems(x));},
   'fu-delete':function(el){var x=getFu(el.dataset.id);if(!x)return;if(!confirmTwice(el,'Click again to delete'))return;
     db.followups=db.followups.filter(function(f){return f.id!==x.id;});closeModal();persist();render();toast('Follow-up deleted');},
   'fu-convert':function(el){var x=getFu(el.dataset.id);if(!x)return;
@@ -8469,7 +8502,7 @@ var forms={
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-action]');
   var inMenu=!!e.target.closest('#rowMenu');
-  if(!inMenu&&!(el&&el.dataset.action==='row-more'))closeRowMenu();
+  if(!inMenu&&!(el&&(el.dataset.action==='row-more'||el.dataset.action==='fu-more')))closeRowMenu();
   if(!el||el.tagName==='INPUT')return;
   if(el.tagName==='TR'&&e.target.closest('select,input,textarea,a,label'))return;
   var fn=actions[el.dataset.action];
