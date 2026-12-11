@@ -479,6 +479,7 @@ async function load(quiet){
   if(st.busy)return;st.busy=true;
   try{var rr=await Promise.all([sb.rpc('zulu_hq_overview'),sb.rpc('zulu_hq_tickets'),sb.rpc('zulu_hq_payments'),sb.rpc('zulu_hq_users'),sb.rpc('zulu_hq_plans')]);var r=rr[0];st.busy=false;
     if(rr[4]&&!rr[4].error&&rr[4].data){st.up=rr[4].data;st.upErr='';}else if(rr[4]&&rr[4].error)st.upErr=upErrTxt(rr[4].error);
+    maintReload().then(function(){if(st.tab==='userplans'&&$('modal').hidden)viewApp();});
     var arr=function(x){return x&&!x.error&&Array.isArray(x.data)?x.data:null;};
     st.tk=arr(rr[1]);st.pays=arr(rr[2]);st.us=arr(rr[3]);
     if(r.error){if(/only for the owner|JWT|session/i.test(errMsg(r.error))){viewLogin('Please sign in again.');return;}st.err=errMsg(r.error);}else{st.err='';st.o=r.data;}
@@ -759,6 +760,18 @@ function viewUserPlans(){
       '<td class="actc">'+(x.own?'':'<button class="btn sm" type="button" data-act="up-office" data-id="'+x.id+'">Change plan</button>')+'</td></tr>';}).join('');
   h+='<section class="panel"><header><div><h2>Offices and their logins</h2><div class="muted">A new login is refused when an office has used every login of its plan. The office can upgrade itself on its Plans &amp; pricing page.</div></div></header>'+
     (rows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th>Plan</th><th>Logins</th><th class="num">Price / month</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
+  /* 12u Part 3: maintenance fee per office (paid each time the office asks for a change or a fix) */
+  var mt=st.maint;
+  var mrows=mt&&!mt.err?mt.list.map(function(x){
+    var shown=x.usd!=null?money(x.usd,'USD'):x.pkr!=null?money(x.pkr,'PKR'):'';
+    return '<tr><td data-l="Office"><b>'+esc(x.name)+'</b><div class="small2">'+esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status||'')+'</div></td>'+
+      '<td data-l="$" class="num">'+(x.usd!=null?esc(money(x.usd,'USD')):'<span class="muted">—</span>')+'</td>'+
+      '<td data-l="Rs" class="num">'+(x.pkr!=null?esc(money(x.pkr,'PKR')):'<span class="muted">—</span>')+'</td>'+
+      '<td data-l="Office sees">'+(x.own?'<span class="pill p-grey">our office</span>':shown?'<b>'+esc(shown)+'</b> / request':'<span class="muted">not set</span>')+(x.note?'<div class="small2">'+esc(x.note)+'</div>':'')+'</td>'+
+      '<td class="actc">'+(x.own?'':'<button class="btn sm" type="button" data-act="up-maint" data-id="'+x.id+'">Set fee</button>')+'</td></tr>';}).join(''):'';
+  h+='<section class="panel"><header><div><h2>Maintenance fee per office</h2><div class="muted">What an office pays each time it asks you for maintenance (a change or a fix to its portal). Each office has its own fee. Only $ set → $, only Rs → Rs, both set → the office sees the $ amount. The office sees only its own fee, on its own card in Plans &amp; pricing.</div></div></header>'+
+    (!mt?'<div class="empty">Loading…</div>':mt.err?'<div class="empty">'+esc(mt.err)+'</div>':
+     mrows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th class="num">$</th><th class="num">Rs</th><th>Office sees</th><th></th></tr></thead><tbody>'+mrows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
   /* price list */
   var inp=function(t,k){var v=t[k];return '<input name="'+k+'_'+t.tier+'" inputmode="decimal" placeholder="not set" value="'+esc(v==null?'':v)+'" aria-label="'+esc(k)+' '+esc(upRange(t))+'">';};
   h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">Monthly price of each plan. Offices see the price you set here: only Rs set → Rs, only $ set → $, both set → the $ price. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
@@ -790,6 +803,20 @@ function upOfferForm(q){
     '<label class="field"><span>Price a month ('+(q.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" required value="'+esc(q.offer_price==null?'':q.offer_price)+'"></label>'+
     '<p class="muted" style="font-size:13px">The office gets this custom plan at once and sees it on its Plans &amp; pricing page. Tell them by email or WhatsApp too.</p>'+
     '<button class="btn primary" type="submit">Send offer</button></form>');
+}
+async function maintReload(){
+  var r;try{r=await sb.rpc('zulu_hq_maint');}catch(e){r={error:e};}
+  if(r.error){var m=errMsg(r.error);st.maint={err:/zulu_hq_maint|does not exist|schema cache/i.test(m)?'Maintenance fees are not switched on yet (database update 2026-12w).':m,list:[]};}
+  else st.maint={list:Array.isArray(r.data)?r.data:[]};
+}
+function maintForm(x){
+  openModal(sheetHead('Maintenance fee · '+x.name)+'<form data-form="up-maint" autocomplete="off"><input type="hidden" name="id" value="'+x.id+'">'+
+    '<p class="muted" style="font-size:13px;margin:0">Paid by this office each time it asks for maintenance (a change or a fix). Leave both empty for no fee.</p>'+
+    '<label class="field"><span>Fee in $ (per request)</span><input name="usd" type="number" min="0" max="10000000" step="0.01" placeholder="not set" value="'+esc(x.usd==null?'':x.usd)+'"></label>'+
+    '<label class="field"><span>Fee in Rs (per request)</span><input name="pkr" type="number" min="0" max="10000000" step="1" placeholder="not set" value="'+esc(x.pkr==null?'':x.pkr)+'"></label>'+
+    '<label class="field"><span>Note for the office (optional)</span><textarea name="note" maxlength="300" rows="3" placeholder="For example: Includes up to 2 hours of changes">'+esc(x.note||'')+'</textarea></label>'+
+    '<p class="muted" style="font-size:13px">If both are set, the office sees the $ amount.</p>'+
+    '<button class="btn primary" type="submit">Save fee</button></form>');
 }
 async function upReload(){var r=await sb.rpc('zulu_hq_plans');if(!r.error){st.up=r.data;st.upErr='';}else st.upErr=upErrTxt(r.error);}
 function upErrTxt(e){var m=errMsg(e);return /zulu_hq_plans|does not exist|schema cache/i.test(m)?'User plans are not switched on yet (database update 2026-12l).':m;}
@@ -1242,6 +1269,7 @@ document.addEventListener('click',function(e){
   else if(a==='u-f'){st.uF=b.getAttribute('data-f');viewApp();}
   else if(a==='u-o'){st.uO=b.getAttribute('data-o');viewApp();}
   else if(a==='tk-fixed-text'){var ta=$('tkBody');if(ta){ta.value=FIXED_TEXT;st.draft[st.tkSel]=FIXED_TEXT;ta.focus();}var cb=document.querySelector('form[data-form=tk-answer] [name=fixed]');if(cb){cb.checked=true;st.fixChk[st.tkSel]=true;}}
+  else if(a==='up-maint'){var mx=st.maint&&(st.maint.list||[]).find(function(o){return String(o.id)===b.getAttribute('data-id');});if(mx)maintForm(mx);}
   else if(a==='up-office'){var ux=st.up&&(st.up.offices||[]).find(function(o){return String(o.id)===b.getAttribute('data-id');});if(ux)upOfficeForm(ux);}
   else if(a==='up-offer'){var uq=st.up&&(st.up.queries||[]).find(function(q){return String(q.id)===b.getAttribute('data-id');});if(uq)upOfferForm(uq);}
   else if(a==='up-q'){var qs2=b.getAttribute('data-s');b.disabled=true;
@@ -1319,6 +1347,13 @@ document.addEventListener('submit',async function(e){
       var r7=await sb.rpc('zulu_hq_prices_set',{p:pl});
       if(r7.error){toast('Not saved: '+errMsg(r7.error));return;}
       await upReload();viewApp();toast('Prices saved.');return;
+    }
+    if(k==='up-maint'){
+      var mu=String(d.usd||'').trim(),mp=String(d.pkr||'').trim(),nu=mu===''?null:Number(mu),np=mp===''?null:Number(mp);
+      if((nu!=null&&!(nu>=0&&nu<=10000000))||(np!=null&&!(np>=0&&np<=10000000))){toast('Enter an amount from 0 to 10,000,000 (or leave it empty).');return;}
+      var rm=await sb.rpc('zulu_hq_office_maint_set',{p_id:Number(d.id),p_usd:nu,p_pkr:np,p_note:String(d.note||'').trim()});
+      if(rm.error){toast('Not saved: '+errMsg(rm.error));return;}
+      closeModal();await maintReload();viewApp();toast('Maintenance fee saved.');return;
     }
     if(k==='up-office'){
       var tv=Number(d.tier),args={p_id:Number(d.id),p_tier:tv===0?null:tv,p_max:null,p_price:null,p_use_list:!!d.uselist};
