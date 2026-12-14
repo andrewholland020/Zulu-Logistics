@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://ppwhvoemfkuiwckudlhm.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: blob: https://ppwhvoemfkuiwckudlhm.supabase.co; media-src 'self' blob: https://ppwhvoemfkuiwckudlhm.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://ppwhvoemfkuiwckudlhm.supabase.co https://tjrmfgaknoabduajlvrq.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: blob: https://ppwhvoemfkuiwckudlhm.supabase.co; media-src 'self' blob: https://ppwhvoemfkuiwckudlhm.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'">
 <title>ZULU HQ</title>
 <script>try{var t=localStorage.getItem('zuluHqTheme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
 <link rel="icon" href="hq-icon-192.png">
@@ -590,6 +590,7 @@ function newTk(){return (st.tk||[]).filter(function(t){return t.unread;}).length
 function onlineU(u){return !!u.last_seen&&Date.now()-new Date(u.last_seen).getTime()<150000;}
 function allOnline(){var n=(st.us||[]).filter(onlineU).length;projs().forEach(function(p){if(p.kind!=='portal'&&p.stats)n+=p.stats.online||0;});return n;}
 var ICO={
+  leads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7h12v9H2zM14 10h4l3 3v3h-7"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>',
   overview:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
   messages:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>',
   payments:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg>',
@@ -609,11 +610,11 @@ function themeBtn(){return isDark()?SUN+'Light mode':MOON+'Dark mode';}
 function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('zuluHqTheme',t);}catch(e){}
   document.querySelectorAll('[data-act=theme]').forEach(function(b){b.innerHTML=themeBtn();b.setAttribute('aria-pressed',String(isDark()));});}
 /* sections that are not about one project: clicking a project there goes to Overview */
-var NOPROJ={messages:1,projects:1,paymethod:1,emailalerts:1,userplans:1};
+var NOPROJ={messages:1,projects:1,paymethod:1,emailalerts:1,userplans:1,leads:1};
 function viewApp(){
   var o=st.o;
   if(o&&st.proj!=='all'&&!projs().some(function(p){return p.id===st.proj;}))st.proj='all';
-  var secs=[['overview','Overview',''],['customers','Customers',''],['userplans','User plans',upNewQ()?'<span class="cnt bad">'+upNewQ()+'</span>':''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['paymethod','Payment method','']];
+  var secs=[['overview','Overview',''],['customers','Customers',''],['userplans','User plans',upNewQ()?'<span class="cnt bad">'+upNewQ()+'</span>':''],['messages','Messages',newTk()?'<span class="cnt bad">'+newTk()+'</span>':''],['payments','Payments',''],['leads','Leads Hunter plans',lhPending()?'<span class="cnt bad">'+lhPending()+'</span>':''],['users','Users',o?'<span class="cnt good">'+allOnline()+' online</span>':''],['projects','Manage projects',''],['paymethod','Payment method','']];
   var side='<aside class="side"><div class="brand"><b>ZULU</b><span>HQ</span></div>'+
     '<nav class="navg" aria-label="Sections"><h4>Sections</h4>'+secs.map(function(t){return '<button type="button" data-act="tab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+ICO[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>'+
     (o&&projs().length?'<nav class="navg projects" aria-label="Projects"><h4>Projects</h4>'+[{id:'all',name:'All projects'}].concat(projs()).map(function(p){var h=p.id==='all'?null:projHealth(p);
@@ -622,9 +623,10 @@ function viewApp(){
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button>'+instBtn('btn sm inst')+'</div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
-  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
+  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='leads'?viewLeads():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
   $('root').innerHTML='<div class="app'+(o&&st.tab==='messages'?' msgs':'')+'">'+side+'<div class="work"><main'+(o&&st.tab==='messages'?' class="wide"':'')+'>'+body+'</main></div></div>';
   if(o&&st.tab==='messages'){var tb=$('tbody');if(tb)tb.scrollTop=tb.scrollHeight;stick=true;loadShot();CM.hydrate($('thread'));watchThread();}
+  if(o&&!LHQ.tried){LHQ.tried=true;lhqLoad(true);}
 }
 function custWord(n){var p=st.proj==='all'?null:projOf(st.proj);var w=p&&p.kind==='portal'?['office','offices']:['customer','customers'];return n===1?w[0]:w[1];}
 function viewOverview(){
@@ -1751,6 +1753,120 @@ sb.auth.getSession().then(function(r){
   else viewLogin('');
 });
 })();
+
+/* ---------- Leads Hunter: plans, payment info and subscribers (data lives in the leads-hunter project) ---------- */
+var LH_URL='https://tjrmfgaknoabduajlvrq.supabase.co/functions/v1/hq-leads',LH_KEY='sb_publishable_HK-4vJd2SdqROZyH8dCDYQ_DGSN-pAa';
+var LHQ={d:null,err:'',busy:false,q:'',f:'all',tried:false};
+(function(){var c=document.createElement('style');c.textContent='.lhb{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:rgba(127,127,127,.15)}.lhb.good{background:rgba(46,180,120,.18);color:#1f8a5a}.lhb.bad{background:#d23a2c;color:#fff}.lhb.muted{opacity:.75}';document.head.appendChild(c);})();
+async function lhq(op,extra){var s=await sb.auth.getSession();var t=s&&s.data&&s.data.session&&s.data.session.access_token;if(!t)throw new Error('Sign in to HQ again.');
+  var r=await fetch(LH_URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:LH_KEY,Authorization:'Bearer '+t},body:JSON.stringify(Object.assign({op:op},extra||{}))});
+  var j=await r.json().catch(function(){return {};});if(!r.ok||j.error)throw new Error(j.error||('Leads Hunter answered '+r.status));return j;}
+async function lhqLoad(quiet){if(LHQ.busy)return;LHQ.busy=true;try{LHQ.d=await lhq('load');LHQ.err='';}catch(e){LHQ.err=e.message||String(e);}LHQ.busy=false;var ae=document.activeElement;if(!quiet||($('modal').hidden&&!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))))viewApp();}
+setInterval(function(){if(st.o&&!document.hidden)lhqLoad(true);},300000);
+function lhPending(){return LHQ.d?LHQ.d.requests.filter(function(r){return r.status==='pending';}).length:0;}
+function lhMoney(v){return v==null||v===''?'—':'$'+Number(v).toLocaleString('en-US',{maximumFractionDigits:2});}
+function lhSt(s){var m={free:['Free','muted'],active:['Active','good'],expiring:['Ends soon','bad'],expired:['Expired','bad']}[s&&s.status]||['—','muted'];return '<span class="lhb '+m[1]+'">'+m[0]+'</span>';}
+function lhUser(id){return LHQ.d&&LHQ.d.users.find(function(u){return u.id===id;});}
+function lhPlan(id){return LHQ.d&&LHQ.d.plans.find(function(p){return p.id===id;});}
+function viewLeads(){
+  if(!LHQ.d){if(!LHQ.busy&&!LHQ.err)setTimeout(function(){lhqLoad();},0);
+    return '<div class="head"><div><h1>Leads Hunter plans</h1><div class="sub">Plans, payments and subscribers of leadhunter.zululogisticshub.com</div></div></div>'+(LHQ.err?'<div class="err">Could not load Leads Hunter: '+esc(LHQ.err)+' <button class="btn sm" type="button" data-act="lh-reload">Try again</button></div>':'<div class="empty">Loading…</div>');}
+  var D=LHQ.d,S=D.settings||{},pend=D.requests.filter(function(r){return r.status==='pending';});
+  var paid=D.users.filter(function(u){return u.sub&&(u.sub.status==='active'||u.sub.status==='expiring');}),soon=D.users.filter(function(u){return u.sub&&u.sub.status==='expiring';});
+  var plans='<section class="panel"><header><div><h2>Plans</h2><div class="muted">What users see on the Leads Hunter plans page. Lead searches per day; look ups are always unlimited for signed-in users.</div></div><button class="btn sm primary" type="button" data-act="lh-plan" data-id="">Add plan</button></header>'+
+    '<div class="tw"><table class="cards"><thead><tr><th>Plan</th><th class="num">Monthly</th><th class="num">Yearly</th><th class="num">Lead searches / day</th><th>Shown</th><th></th></tr></thead><tbody>'+
+    D.plans.map(function(p){return '<tr><td data-l="Plan"><b>'+esc(p.name)+'</b> <span class="muted">· '+esc(p.id)+'</span>'+(p.highlight?' <span class="lhb good">Most popular</span>':'')+'<div class="muted" style="font-size:12.5px">'+esc((p.features||[]).slice(0,3).join(' · '))+'</div></td>'+
+      '<td class="num" data-l="Monthly">'+(p.id==='free'?'Free':lhMoney(p.price_month))+'</td><td class="num" data-l="Yearly">'+(p.id==='free'?'Free':lhMoney(p.price_year))+'</td>'+
+      '<td class="num" data-l="Lead searches / day">'+(p.searches_per_day==null?'Unlimited':p.searches_per_day)+'</td><td data-l="Shown">'+(p.active?'Yes':'<span class="muted">Hidden</span>')+'</td>'+
+      '<td data-l=""><button class="btn sm" type="button" data-act="lh-plan" data-id="'+esc(p.id)+'">Edit</button></td></tr>';}).join('')+'</tbody></table></div></section>';
+  var pay='<section class="panel"><header><div><h2>How users pay, and free guest look ups</h2><div class="muted">Shown on the Leads Hunter plans page and when a user picks a plan.</div></div><button class="btn sm" type="button" data-act="lh-settings">Edit</button></header>'+
+    '<div style="padding:4px 18px 16px;display:grid;gap:8px"><div><b>Free look ups for guests (not signed in):</b> '+esc(S.guest_lookups)+'</div><div><b>How to pay:</b> '+(S.pay_info?'<div style="white-space:pre-wrap;margin-top:4px">'+esc(S.pay_info)+'</div>':'<span class="muted">not set: users are told you will contact them by email</span>')+'</div><div><b>Contact line:</b> '+(S.contact?esc(S.contact):'<span class="muted">not set</span>')+'</div></div></section>';
+  var reqs='<section class="panel"><header><div><h2>Plan requests'+(pend.length?' <span class="lhb bad">'+pend.length+' waiting</span>':'')+'</h2><div class="muted">A user picked a plan. When the payment arrives, press Activate.</div></div></header>'+
+    (pend.length?'<div class="tw"><table class="cards"><thead><tr><th>User</th><th>Plan</th><th>Message</th><th>Asked</th><th></th></tr></thead><tbody>'+pend.map(function(r){var u=lhUser(r.user_id)||{},p=lhPlan(r.plan_id)||{};
+      return '<tr><td data-l="User"><b>'+esc(u.name||'—')+'</b><div class="muted">'+esc(u.email||r.user_id)+'</div></td><td data-l="Plan">'+esc(p.name||r.plan_id)+' · '+(r.billing==='year'?'yearly '+lhMoney(p.price_year):'monthly '+lhMoney(p.price_month))+'</td>'+
+        '<td data-l="Message">'+(r.message?esc(r.message):'<span class="muted">—</span>')+'</td><td data-l="Asked">'+esc(ago(r.created_at))+'</td>'+
+        '<td data-l=""><button class="btn sm primary" type="button" data-act="lh-activate" data-user="'+esc(r.user_id)+'" data-req="'+r.id+'">Activate</button> <button class="btn sm" type="button" data-act="lh-reject" data-req="'+r.id+'">Decline</button></td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty" style="padding:18px">No requests waiting.</div>')+'</section>';
+  var q=LHQ.q.toLowerCase(),f=LHQ.f;
+  var us=D.users.filter(function(u){var s=u.sub||{};if(f==='paid'&&!(s.status==='active'||s.status==='expiring'))return false;if(f==='soon'&&s.status!=='expiring')return false;if(f==='expired'&&s.status!=='expired')return false;
+    return !q||(u.email+' '+u.name).toLowerCase().indexOf(q)>=0;});
+  var users='<section class="panel"><header><div><h2>Users</h2><div class="muted">'+D.users.length+' accounts · '+paid.length+' on a paid plan'+(soon.length?' · <b style="color:var(--bad,#b91c1c)">'+soon.length+' ending within 7 days</b>':'')+'</div></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lhQ" placeholder="Search name or email" value="'+esc(LHQ.q)+'" style="min-width:200px"><select id="lhF">'+[['all','All'],['paid','Paid'],['soon','Ending soon'],['expired','Expired']].map(function(o){return '<option value="'+o[0]+'"'+(f===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div></header>'+
+    '<div class="tw"><table class="cards"><thead><tr><th>User</th><th>Plan</th><th>Status</th><th class="num">Searches today</th><th>Ends</th><th></th></tr></thead><tbody>'+
+    (us.length?us.map(function(u){var s=u.sub||{};var pd=s.status==='active'||s.status==='expiring';
+      return '<tr><td data-l="User"><b>'+esc(u.name||'—')+'</b><div class="muted">'+esc(u.email)+'</div></td><td data-l="Plan">'+esc(s.plan_name||'Free')+(s.billing?' <span class="muted">· '+(s.billing==='year'?'yearly':s.billing==='month'?'monthly':'custom')+'</span>':'')+(s.pending?'<div class="muted" style="font-size:12px">asked for '+esc(s.pending.plan_name)+'</div>':'')+'</td>'+
+        '<td data-l="Status">'+lhSt(s)+'</td><td class="num" data-l="Searches today">'+(s.used||0)+' / '+(s.limit==null?'∞':s.limit)+'</td>'+
+        '<td data-l="Ends">'+(pd?esc(fmtD(s.expires_at))+' <span class="muted">('+s.days_left+' d)</span>':s.status==='expired'?'<span class="muted">ended '+esc(fmtD(s.expires_at))+'</span>':'<span class="muted">—</span>')+'</td>'+
+        '<td data-l=""><button class="btn sm'+(pd?'':' primary')+'" type="button" data-act="lh-activate" data-user="'+esc(u.id)+'">'+(pd?'Renew':'Give plan')+'</button> <button class="btn sm" type="button" data-act="lh-subs" data-user="'+esc(u.id)+'">History</button></td></tr>';}).join(''):'<tr><td colspan="6" class="muted">No users match.</td></tr>')+'</tbody></table></div></section>';
+  return '<div class="head"><div><h1>Leads Hunter plans</h1><div class="sub">Plans, payments and subscribers of <a href="https://leadhunter.zululogisticshub.com" target="_blank" rel="noopener">leadhunter.zululogisticshub.com</a></div></div><button class="btn sm" type="button" data-act="lh-reload">Refresh</button></div>'+
+    (LHQ.err?'<div class="err" style="margin-bottom:14px">'+esc(LHQ.err)+'</div>':'')+reqs+users+plans+pay;}
+function lhPlanForm(id){var p=lhPlan(id)||{id:'',name:'',tagline:'',price_month:'',price_year:'',searches_per_day:'',features:[],benefits:[],highlight:false,active:true,sort:10},isNew=!id,free=id==='free';
+  openModal(sheetHead(isNew?'Add a Leads Hunter plan':'Edit plan: '+p.name)+'<form data-form="lh-plan" autocomplete="off">'+
+    '<div class="grid2"><label class="field"><span>Plan name</span><input name="name" maxlength="60" required value="'+esc(p.name)+'" placeholder="e.g. Pro"></label>'+
+    '<label class="field"><span>Plan code (cannot change later)</span><input name="id" maxlength="30" required pattern="[a-z0-9_\\-]{2,30}" value="'+esc(p.id)+'"'+(isNew?'':' readonly')+' placeholder="e.g. pro"></label>'+
+    (free?'':'<label class="field"><span>Monthly price $ (empty = not sold monthly)</span><input name="price_month" type="number" min="0" step="0.01" value="'+esc(p.price_month==null?'':p.price_month)+'"></label>'+
+    '<label class="field"><span>Yearly price $ (empty = not sold yearly)</span><input name="price_year" type="number" min="0" step="0.01" value="'+esc(p.price_year==null?'':p.price_year)+'"></label>')+
+    '<label class="field"><span>Lead searches per day (empty = unlimited)</span><input name="searches_per_day" type="number" min="0" step="1" value="'+esc(p.searches_per_day==null?'':p.searches_per_day)+'"></label>'+
+    '<label class="field"><span>Order on the page (small first)</span><input name="sort" type="number" step="1" value="'+esc(p.sort)+'"></label></div>'+
+    '<label class="field"><span>Short line under the name</span><input name="tagline" maxlength="120" value="'+esc(p.tagline)+'" placeholder="e.g. For busy dispatchers"></label>'+
+    '<label class="field"><span>Features (one per line)</span><textarea name="features" rows="5" maxlength="3000">'+esc((p.features||[]).join('\n'))+'</textarea></label>'+
+    '<label class="field"><span>Benefits (one per line)</span><textarea name="benefits" rows="3" maxlength="2000">'+esc((p.benefits||[]).join('\n'))+'</textarea></label>'+
+    '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="highlight"'+(p.highlight?' checked':'')+'> Mark as "Most popular"</label>'+
+    (free?'':'<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" name="active"'+(p.active!==false?' checked':'')+'> Show this plan to users</label>')+
+    '<div class="ntfoot">'+(isNew||free?'':'<button class="btn" type="button" data-act="lh-plan-del" data-id="'+esc(p.id)+'">Remove plan</button>')+'<span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');}
+function lhSettingsForm(){var S=(LHQ.d&&LHQ.d.settings)||{},c=(st.o&&st.o.config)||{};
+  var fromHQ=[c.pay_zelle?'Zelle: '+c.pay_zelle+(c.pay_zelle_name?' ('+c.pay_zelle_name+')':''):'',c.pay_cashtag?'Cash App: $'+c.pay_cashtag:'',c.pay_to_usd?c.pay_to_usd:''].filter(Boolean).join('\n');
+  openModal(sheetHead('How Leads Hunter users pay')+'<form data-form="lh-settings" autocomplete="off">'+
+    '<label class="field"><span>How to pay (shown on the plans page)</span><textarea name="pay_info" id="lhPay" rows="5" maxlength="2000" placeholder="e.g. Zelle: payments@zululogistics.com (ZULU Logistics LLC)\nWrite your email in the Zelle note.">'+esc(S.pay_info||'')+'</textarea></label>'+
+    (fromHQ?'<button class="btn sm" type="button" data-act="lh-payfill" data-v="'+esc(fromHQ)+'" style="margin:-4px 0 10px">Use my HQ payment method ($)</button>':'')+
+    '<label class="field"><span>Contact line (optional)</span><input name="contact" maxlength="300" value="'+esc(S.contact||'')+'" placeholder="e.g. Questions? WhatsApp +1 555 123 4567"></label>'+
+    '<label class="field"><span>Free look ups for guests who are not signed in</span><input name="guest_lookups" type="number" min="0" max="1000" step="1" required value="'+esc(S.guest_lookups==null?5:S.guest_lookups)+'"></label>'+
+    '<div class="ntfoot"><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');}
+function lhActivateForm(uid,reqId){var u=lhUser(uid)||{},r=reqId&&LHQ.d.requests.find(function(x){return String(x.id)===String(reqId);}),paidPlans=LHQ.d.plans.filter(function(p){return p.id!=='free';});
+  if(!paidPlans.length){toast('Add a paid plan first (Plans → Add plan).');return;}
+  var s=u.sub||{},renew=s.status==='active'||s.status==='expiring',pid=r?r.plan_id:(renew?s.plan_id:paidPlans[0].id),bill=r?r.billing:(s.billing==='year'?'year':'month');
+  var p0=lhPlan(pid)||paidPlans[0];
+  openModal(sheetHead((renew?'Renew':'Give a plan to')+' '+(u.name||u.email||''))+'<form data-form="lh-activate" autocomplete="off"><input type="hidden" name="user_id" value="'+esc(uid)+'"><input type="hidden" name="request_id" value="'+esc(reqId||'')+'">'+
+    '<p class="muted" style="margin:0 0 10px">'+esc(u.email||'')+(renew?' · now on '+esc(s.plan_name)+' until '+esc(fmtD(s.expires_at))+'. The new period starts when that one ends.':'')+'</p>'+
+    '<div class="grid2"><label class="field"><span>Plan</span><select name="plan_id" id="lhPl">'+paidPlans.map(function(p){return '<option value="'+esc(p.id)+'"'+(p.id===p0.id?' selected':'')+'>'+esc(p.name)+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>Billing</span><select name="billing" id="lhBill"><option value="month"'+(bill==='month'?' selected':'')+'>Monthly</option><option value="year"'+(bill==='year'?' selected':'')+'>Yearly</option><option value="custom">Custom dates</option></select></label>'+
+    '<label class="field"><span>How many months / years</span><input name="count" type="number" min="1" max="60" step="1" value="1"></label>'+
+    '<label class="field"><span>Amount received $</span><input name="amount" id="lhAmt" type="number" min="0" step="0.01" value="'+esc(bill==='year'?(p0.price_year==null?'':p0.price_year):(p0.price_month==null?'':p0.price_month))+'"></label>'+
+    '<label class="field" id="lhEndF" hidden><span>Ends on (custom)</span><input name="expires_at" type="date"></label></div>'+
+    '<label class="field"><span>Note (optional, e.g. Zelle ref)</span><input name="note" maxlength="300" value="'+esc(r&&r.message?r.message.slice(0,300):'')+'"></label>'+
+    '<div class="ntfoot"><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">'+(renew?'Renew plan':'Activate plan')+'</button></div></form>');
+  var upd=function(){var p=lhPlan($('lhPl').value)||{},b=$('lhBill').value;$('lhEndF').hidden=b!=='custom';if(b!=='custom')$('lhAmt').value=b==='year'?(p.price_year==null?'':p.price_year):(p.price_month==null?'':p.price_month);};
+  $('lhPl').onchange=upd;$('lhBill').onchange=upd;}
+function lhSubsView(uid){var u=lhUser(uid)||{},subs=LHQ.d.subs.filter(function(x){return x.user_id===uid;});
+  openModal(sheetHead('Subscriptions of '+(u.name||u.email||''))+'<p class="muted" style="margin:0 0 10px">'+esc(u.email||'')+' · joined '+esc(fmtD(u.created_at))+(u.last_seen?' · last seen '+esc(ago(u.last_seen)):'')+'</p>'+
+    (subs.length?'<div class="tw"><table class="cards"><thead><tr><th>Plan</th><th>From</th><th>Until</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>'+subs.map(function(x){var p=lhPlan(x.plan_id)||{};var live=x.status==='active'&&new Date(x.expires_at)>new Date();
+      return '<tr><td data-l="Plan">'+esc(p.name||x.plan_id)+' <span class="muted">· '+esc(x.billing)+'</span>'+(x.note?'<div class="muted" style="font-size:12px">'+esc(x.note)+'</div>':'')+'</td><td data-l="From">'+esc(fmtD(x.starts_at))+'</td><td data-l="Until">'+esc(fmtD(x.expires_at))+'</td><td class="num" data-l="Amount">'+lhMoney(x.amount)+'</td>'+
+        '<td data-l="Status">'+(x.status==='cancelled'?'<span class="lhb muted">Cancelled</span>':live?'<span class="lhb good">Active</span>':new Date(x.starts_at)>new Date()?'<span class="lhb">Starts later</span>':'<span class="lhb muted">Ended</span>')+'</td>'+
+        '<td data-l="">'+(x.status==='active'?'<button class="btn sm" type="button" data-act="lh-sub-end" data-id="'+x.id+'" data-user="'+esc(uid)+'">Change end date</button> <button class="btn sm" type="button" data-act="lh-sub-cancel" data-id="'+x.id+'" data-user="'+esc(uid)+'">Cancel</button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<div class="empty">No subscriptions yet.</div>')+
+    '<div class="ntfoot"><span style="flex:1"></span><button class="btn primary" type="button" data-act="lh-activate" data-user="'+esc(uid)+'">Give or renew plan</button></div>');}
+async function lhDo(op,extra,okMsg){try{LHQ.d=await lhq(op,extra);LHQ.err='';closeModal();toast(okMsg);viewApp();return true;}catch(e){toast('Not saved: '+(e.message||e));return false;}}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act^="lh-"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();var a=b.getAttribute('data-act');
+  if(a==='lh-reload'){LHQ.err='';lhqLoad().then(function(){toast('Updated.');});}
+  else if(a==='lh-plan')lhPlanForm(b.getAttribute('data-id'));
+  else if(a==='lh-plan-del'){if(confirm('Remove this plan? If anyone has used it, it is only hidden.'))lhDo('plan_delete',{id:b.getAttribute('data-id')},'Plan removed.');}
+  else if(a==='lh-settings')lhSettingsForm();
+  else if(a==='lh-payfill'){$('lhPay').value=b.getAttribute('data-v');}
+  else if(a==='lh-activate')lhActivateForm(b.getAttribute('data-user'),b.getAttribute('data-req'));
+  else if(a==='lh-reject'){var n=prompt('Decline this request? You can add a short reason (optional).','');if(n!==null)lhDo('reject',{request_id:Number(b.getAttribute('data-req')),note:n},'Request declined.');}
+  else if(a==='lh-subs')lhSubsView(b.getAttribute('data-user'));
+  else if(a==='lh-sub-cancel'){if(confirm('Cancel this subscription now? The user goes back to the Free plan.'))lhDo('sub_update',{id:Number(b.getAttribute('data-id')),status:'cancelled'},'Subscription cancelled.');}
+  else if(a==='lh-sub-end'){var d=prompt('New end date (YYYY-MM-DD):','');if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d.trim()))lhDo('sub_update',{id:Number(b.getAttribute('data-id')),expires_at:d.trim()+'T23:59:00-05:00'},'End date changed.');else if(d)toast('Use the format 2027-01-31.');}
+},true);
+document.addEventListener('input',function(e){if(e.target.id==='lhQ'){LHQ.q=e.target.value;var p=e.target.selectionStart;viewApp();var i=$('lhQ');if(i){i.focus();i.setSelectionRange(p,p);}}});
+document.addEventListener('change',function(e){if(e.target.id==='lhF'){LHQ.f=e.target.value;viewApp();}});
+document.addEventListener('submit',async function(e){var f=e.target.closest('form[data-form^="lh-"]');if(!f)return;e.preventDefault();e.stopImmediatePropagation();
+  var k=f.getAttribute('data-form'),d=fd(f),btn=f.querySelector('button[type=submit]');if(btn)btn.disabled=true;var ok=false;
+  if(k==='lh-plan')ok=await lhDo('plan_save',{plan:{id:d.id,name:d.name,tagline:d.tagline,price_month:d.price_month,price_year:d.price_year,searches_per_day:d.searches_per_day,features:d.features,benefits:d.benefits,highlight:!!d.highlight,active:d.id==='free'?true:!!d.active,sort:d.sort}},'Plan saved. Users see it on the plans page now.');
+  else if(k==='lh-settings')ok=await lhDo('settings_save',{settings:d},'Saved.');
+  else if(k==='lh-activate'){var c=Math.max(1,Number(d.count)||1),x={user_id:d.user_id,plan_id:d.plan_id,billing:d.billing,amount:d.amount,note:d.note,request_id:d.request_id||null};
+    if(d.billing==='custom'){if(!d.expires_at){toast('Pick the end date.');if(btn)btn.disabled=false;return;}x.expires_at=d.expires_at+'T23:59:00-05:00';}else x.months=d.billing==='year'?12*c:c;
+    ok=await lhDo('activate',x,'Plan active. The user sees it in Leads Hunter now.');}
+  if(!ok&&btn)btn.disabled=false;},true);
+
 </script>
 </body>
 </html>
