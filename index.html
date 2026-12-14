@@ -1543,6 +1543,38 @@ html[data-font] .fontcard,html[data-font] .fontprev{font-family:inherit}
 .teamtabs{margin-top:-6px}
 .atteditbtn{margin-left:6px;font-size:.8rem}
 
+/* Dispatcher reports: "Important note" button + popup (the long explanation) */
+.infonote-row{display:flex;align-items:center;margin:12px 0 4px;padding:0 16px}
+.infonote-btn{gap:6px;font-weight:700;color:var(--info);background:var(--info-soft);border-color:transparent;border-radius:999px;padding:.3rem .75rem .3rem .6rem}
+.infonote-btn:hover{filter:brightness(.97);box-shadow:0 0 0 1px var(--info) inset}
+.infonote-btn svg{width:16px;height:16px;flex:none}
+.infonote-pop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--info);border-radius:10px;background:var(--info-soft)}
+.infonote-pop p{margin:0;font-size:.93rem;line-height:1.65;color:var(--ink)}
+.infonote-ic{color:var(--info);display:flex;padding-top:2px}
+.infonote-ic svg{width:20px;height:20px}
+/* Loads table: column headings stand out (bold, darker, soft highlighted row) */
+.tablewrap>table.ldtbl thead th{color:var(--ink);font-weight:800;background:var(--surface2);background:color-mix(in srgb,var(--accent) 10%,var(--surface));border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-top:11px;padding-bottom:11px}
+.tablewrap>table.ldtbl thead th:first-child{border-left:1px solid var(--line);border-radius:8px 0 0 8px}
+.tablewrap>table.ldtbl thead th:last-child{border-right:1px solid var(--line);border-radius:0 8px 8px 0}
+/* Home page: attendance + upcoming holiday cards beside the greeting */
+.greetrow{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;margin:2px 0 8px}
+.greetrow .greet{margin:0}
+.ovcards{display:flex;gap:12px;flex-wrap:wrap}
+.ovc{display:flex;align-items:center;gap:12px;min-width:220px;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px rgba(16,24,40,.08),0 1px 2px rgba(16,24,40,.05)}
+html[data-skin="dark"] .ovc{box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.ovc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--accent-soft);color:var(--accent);flex:none}
+.ovc-ic svg{width:21px;height:21px}
+.ovc-hol .ovc-ic,.ovc.off .ovc-ic{background:var(--info-soft);color:var(--info)}
+.ovc.late .ovc-ic{background:var(--bad-soft);color:var(--bad)}
+.ovc-tx{display:grid;gap:1px;min-width:0}
+.ovc-k{font-size:.78rem;font-weight:600;color:var(--muted)}
+.ovc-v{font-size:.98rem;font-weight:800;color:var(--ink);white-space:nowrap}
+.ovc-s{font-size:.78rem;color:var(--muted)}
+.ovc.ok .ovc-s{color:var(--accent);font-weight:700}
+.ovc.late .ovc-s{color:var(--bad);font-weight:700}
+.ovc .attbtn{margin-left:auto}
+@media (max-width:700px){.greetrow{align-items:stretch}.ovcards{width:100%}.ovc{flex:1 1 220px}.ovc-v{white-space:normal}}
+
 </style>
 
 <div id="root"></div>
@@ -4338,14 +4370,14 @@ function renderNow(){
 }
 function pageHtml(){
   switch(ui.page){
-    case 'overview':return attStrip()+pOverview();
+    case 'overview':return (ui.page===rolePages()[0]?'':attStrip())+pOverview();/* the home page shows the attendance cards beside the greeting instead */
     case 'attendance':return isOffice()?pAttendance():'';
     case 'myattendance':return pMyAttendance();
     case 'mreport':return session.role==='admin'?pMonthlyReport():pOverview();
     case 'inbox':return pInbox();
     case 'notes':return pNotes();
     case 'prefs':return pPrefs();
-    case 'salesdash':return attStrip()+pSalesHome();
+    case 'salesdash':return (ui.page===rolePages()[0]?'':attStrip())+pSalesHome();
     case 'salesreports':return pSalesReports();
     case 'dailyreport':return pDailyReport();
     case 'followups':return session.role==='sales'?pFollowups():'';
@@ -5108,7 +5140,7 @@ function moPaidInvRows(c){
     var mn=function(ym){return ymLabel(ym).replace(/ \d{4}$/,'')+(pm.slice(0,4)!==im.slice(0,4)?' '+ym.slice(0,4):'');};
     var moved=c.per&&c.per.mode==='month'&&moInvMoved(inv);
     var late=invMoved(inv)?'Set by admin to count in '+mn(im)+(pm>im?', paid in '+mn(pm):''):pm>im?(moved?mn(im)+' invoice paid in '+mn(pm)+' (the '+mn(im)+' report was already printed)':'Invoice is '+mn(im)+' but paid in '+mn(pm)):'';
-    return {date:inv.issued,paid:inv.paidOn||'',late:late,moved:moved,no:inv.no,driver:d.name||'Removed driver',mc:d.mc||'—',amt:invTotal(inv)};});
+    return {id:inv.id,date:inv.issued,paid:inv.paidOn||'',late:late,moved:moved,no:inv.no,driver:d.name||'Removed driver',mc:d.mc||'—',amt:invTotal(inv)};});
 }
 function moPaidInvTable(c,forPrint){
   var rows=moPaidInvRows(c),drv={};c.paid.forEach(function(i){drv[i.driverId]=1;});
@@ -5118,7 +5150,7 @@ function moPaidInvTable(c,forPrint){
     (!forPrint&&c.per&&c.per.mode==='month'?'<p class="small muted" style="margin:4px 14px 0">'+(moPrintedOn(c.per.ym)?'This report was first printed on '+esc(fmtD(moPrintedOn(c.per.ym)))+'. Invoices of this month paid after that day show in the report of the month they are paid in. <button class="btn sm" type="button" data-action="mo-unprint" data-ym="'+esc(c.per.ym)+'">Clear print record</button>':'Not printed yet. Once you print it, invoices of this month that are paid later will show in the report of the month they are paid in.')+'</p>':'');
   if(!rows.length)return head;
   return head+'<div class="tablewrap"'+(forPrint?'':' style="margin:0 14px"')+'><table style="min-width:640px"><thead><tr><th>Issued</th><th>Paid on</th><th>Driver name</th><th>Invoice no.</th><th class="num">Invoice amount ($)</th></tr></thead><tbody>'+
-    rows.map(function(x){return '<tr'+(x.moved?' style="background:#fff4e0"':'')+'><td class="nw" style="white-space:nowrap'+(x.moved?';background:#fff4e0':'')+'">'+esc(fmtD(x.date))+(x.moved?'<div class="small" style="font-weight:700;color:#8a4b00">From an earlier month</div>':'')+'</td><td style="white-space:nowrap">'+(x.paid?esc(fmtD(x.paid)):'—')+(x.late?'<div class="small" style="color:var(--warn);white-space:normal;font-weight:600">'+esc(x.late)+'</div>':'')+'</td><td>'+esc(x.driver)+'</td><td class="mono">'+esc((x.no||'—'))+'</td><td class="num">'+money(x.amt)+'</td></tr>';}).join('')+
+    rows.map(function(x){return '<tr'+(!forPrint&&x.id&&getInv(x.id)?' class="rowlink" data-action="invoice-row" data-id="'+esc(x.id)+'" title="Click for invoice details"':'')+(x.moved?' style="background:#fff4e0"':'')+'><td class="nw" style="white-space:nowrap'+(x.moved?';background:#fff4e0':'')+'">'+esc(fmtD(x.date))+(x.moved?'<div class="small" style="font-weight:700;color:#8a4b00">From an earlier month</div>':'')+'</td><td style="white-space:nowrap">'+(x.paid?esc(fmtD(x.paid)):'—')+(x.late?'<div class="small" style="color:var(--warn);white-space:normal;font-weight:600">'+esc(x.late)+'</div>':'')+'</td><td>'+esc(x.driver)+'</td><td class="mono">'+esc((x.no||'—'))+'</td><td class="num">'+money(x.amt)+'</td></tr>';}).join('')+
     '<tr class="total"><td colspan="4">Total</td><td class="num">'+money(tot)+'</td></tr></tbody></table></div>';
 }
 /* the printable report */
@@ -5291,7 +5323,7 @@ function loadsTableHtml(){
   }
   if(!rows.length)return sum+'<div class="empty">'+(ui.loadsYm?'No loads in '+esc(dmLabel(ui.loadsYm))+'.':'No loads match. Add one with the button above.')+'</div>';
   var edit=can('editLoads');
-  return sum+'<div class="tablewrap"><table><thead><tr><th>Load</th><th>Driver</th><th>Dispatcher</th><th>Broker</th><th>Route</th><th>Pickup / Drop-off</th><th class="num">Miles</th><th class="num">Load rate</th><th>Status / paperwork</th>'+(edit?'<th></th>':'')+'</tr></thead><tbody>'+
+  return sum+'<div class="tablewrap"><table class="ldtbl"><thead><tr><th>Load</th><th>Driver</th><th>Dispatcher</th><th>Broker</th><th>Route</th><th>Pickup / Drop-off</th><th class="num">Miles</th><th class="num">Load rate</th><th>Status / paperwork</th>'+(edit?'<th></th>':'')+'</tr></thead><tbody>'+
   rows.map(function(l){
     var locked=l.status==='Invoiced'||l.status==='Paid';
     return '<tr class="rowlink" data-action="load-detail" data-id="'+l.id+'" title="Click for full load details"><td><span class="mono">'+esc(l.ref)+'</span></td>'+
@@ -7340,9 +7372,13 @@ function pDispReports(){
     '<label class="field" style="grid-template-columns:auto 170px;align-items:center;gap:10px"><span>From</span>'+dateInput('drFrom','',ui.drFrom,'date')+'</label>'+
     '<label class="field" style="grid-template-columns:auto 170px;align-items:center;gap:10px"><span>to</span>'+dateInput('drTo','',ui.drTo,'date')+'</label>'+
     '<button class="btn primary sm" type="button" data-action="dr-apply">Apply Filter</button><button class="btn sm" type="button" data-action="dr-reset">Reset</button><span class="muted small">Leave both dates empty to count all time.</span></div>'+
-    '<p class="muted small" style="margin:0 0 10px">Dispatch gross is counted the same way as payroll commission: a load counts once the driver has paid it, in the period payroll counts it. From November 2026 the fee is what the driver paid: the fee on the invoice with its adjustment (before that, load rate × the driver\'s dispatch fee %) (a load already paid out stays in that payment\'s period). Delivered loads the driver has not paid yet are listed but not counted. Load rate and Full fee (all loads) count every load in the period: booked, in transit, delivered or paid. Full fee = load rate × the driver\'s % (or the flat-rate share). Driver paid and Dispatch gross count only the loads the driver has paid; Discount = what the driver did not pay of those (invoice adjustments and changed fees).</p>'+
+    '<div class="infonote-row"><button class="btn sm infonote-btn" type="button" data-action="dr-note" aria-haspopup="dialog" title="How these numbers are counted">'+drInfoIc()+'Important note</button></div>'+
     (rows?'<div class="tablewrap"><table><thead><tr><th>Dispatcher</th><th class="num">Loads (all time)</th><th class="num">Loads'+(filtered?' (period)':'')+'</th><th class="num">Counted</th><th class="num">Drivers</th><th class="num">Load rate (all loads)</th><th class="num">Full fee (all loads)</th><th class="num">Discount</th><th class="num">Driver paid</th><th class="num">Dispatch gross</th><th></th></tr></thead><tbody>'+rows+totRow+'</tbody></table></div>':'<div class="empty">No dispatchers yet. Add them on the Team page.</div>')+'</section>'+detail;
 }
+
+/* Dispatcher reports: the long explanation sits behind the "Important note" button (same text as before) */
+function drNoteText(){return 'Dispatch gross is counted the same way as payroll commission: a load counts once the driver has paid it, in the period payroll counts it. From November 2026 the fee is what the driver paid: the fee on the invoice with its adjustment (before that, load rate × the driver\'s dispatch fee %) (a load already paid out stays in that payment\'s period). Delivered loads the driver has not paid yet are listed but not counted. Load rate and Full fee (all loads) count every load in the period: booked, in transit, delivered or paid. Full fee = load rate × the driver\'s % (or the flat-rate share). Driver paid and Dispatch gross count only the loads the driver has paid; Discount = what the driver did not pay of those (invoice adjustments and changed fees).';}
+function drInfoIc(){return ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.2"/>');}
 
 /* ---------- my account ---------- */
 function pAccount(){
@@ -7950,7 +7986,7 @@ var actions={
     .catch(function(){el.disabled=false;el.textContent='Send test';toast('The test was not sent. Check the internet and try again.');});},
   'invoice-row':function(el){if(Date.now()-lastBtnClick<800)return;invoiceDetail(el.dataset.id);},
   'driver-row':function(el){if(Date.now()-lastBtnClick<800)return;driverInfo(el.dataset.id);},
-  'load-detail':function(el){if(Date.now()-lastBtnClick<800)return;/* a quick second click after a button (double-click) does not open the details */loadDetail(el.dataset.id);},
+  'load-detail':function(el){if(el.tagName!=='BUTTON'&&Date.now()-lastBtnClick<800)return;/* a quick second click on a row after a button (double-click) does not open the details; the "Load details" menu button itself always opens them */loadDetail(el.dataset.id);},
   'restore-deleted':async function(el){
     if(!isOffice())return;if(!confirmTwice(el,'Click again to restore'))return;
     el.disabled=true;
@@ -8624,7 +8660,27 @@ function attStrip(){
     (up?'<div class="attholnote">Upcoming holiday: <b>'+esc(up.name)+'</b> — '+attShort(up.day)+(up.declared_by?' (declared by '+esc(up.declared_by)+')':'')+'</div>':'');
 }
 var attLastWin='';
-setInterval(function(){var c=document.getElementById('attClock');if(c)c.textContent=attNowClock();if(att.ok&&document.querySelector('.attbar')){var w=attWindow()+attToday();if(attLastWin&&w!==attLastWin)render();attLastWin=w;}},15000);
+setInterval(function(){var c=document.getElementById('attClock');if(c)c.textContent=attNowClock();if(att.ok&&document.querySelector('.attbar,.ovc-att')){var w=attWindow()+attToday();if(attLastWin&&w!==attLastWin)render();attLastWin=w;}},15000);
+/* Home page: "Your Attendance" + "Upcoming Holiday" cards beside the greeting.
+   Same data and the same check-in (att_check_in on the server, late reason window) as the attendance bar. */
+function attCalIc(){return ic('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>');}
+function attCardsHtml(){
+  if(!att.ok||!att.set||!session)return '';
+  var today=attToday(),m=attMe(),out='';
+  if(m&&m.track){
+    var r=attRow(session.uid,today),val,sub='',btn='',cls='';
+    if(r&&r.check_time){val='Checked in at '+att12(r.check_time);cls=r.status==='late'?'late':'ok';sub=r.status==='late'?'Late · '+(r.late_min||0)+' min · '+rs(r.fine):'On time';}
+    else if(r){val=r.status==='leave'?'On leave today':'Marked absent';cls='off';sub=r.marked_by?'by '+esc(r.marked_by):'';}
+    else if(attOff(today)){var hh=attHol(today);val=hh?esc(hh.name):'Weekend';cls='off';sub='Day off';}
+    else if(attWindow()==='early'){val='Not checked in yet';sub='Check-in opens at '+att12(attMinHM(attOpensMin()));}
+    else if(attWindow()==='closed'){val='Not checked in';cls='off';sub='Office hours are over';}
+    else{val='Not checked in yet';sub='Office '+attHoursLabel();btn='<button class="btn primary sm attbtn" type="button" data-action="att-checkin"'+(att.busy?' disabled':'')+'>'+ic(ICONS.attendance)+'Check in</button>';}
+    out+='<div class="ovc ovc-att'+(cls?' '+cls:'')+'"><span class="ovc-ic">'+ic(ICONS.attendance)+'</span><div class="ovc-tx"><span class="ovc-k">Your Attendance</span><b class="ovc-v">'+val+'</b>'+(sub?'<span class="ovc-s">'+sub+'</span>':'')+'</div>'+btn+'</div>';
+  }
+  var up=att.hol.filter(function(h){return h.day>today;}).sort(function(a,b){return String(a.day).localeCompare(String(b.day));})[0];
+  out+='<div class="ovc ovc-hol"><span class="ovc-ic">'+attCalIc()+'</span><div class="ovc-tx"><span class="ovc-k">Upcoming Holiday</span><b class="ovc-v">'+(up?esc(up.name):'No holiday added yet')+'</b>'+(up?'<span class="ovc-s">'+attShort(up.day)+'</span>':'')+'</div></div>';
+  return '<div class="ovcards">'+out+'</div>';
+}
 function attCheckIn(note){
   if(att.busy)return;att.busy=true;
   return sb.rpc('att_check_in',{p_note:note||''}).then(async function(r){
@@ -10504,6 +10560,7 @@ function profMenuOpen(el){
   el.setAttribute('aria-expanded','true');
   var f=d.querySelector('.pmitem');if(f)f.focus({preventScroll:true});
 }
+actions['dr-note']=function(){openModal(sheetHead('Important note')+'<div class="infonote-pop"><span class="infonote-ic">'+drInfoIc()+'</span><p>'+drNoteText()+'</p></div>');};
 actions['prof-menu']=function(el){if($('profMenu')){profMenuClose();return;}profMenuOpen(el);};
 actions['pm-go']=function(el){profMenuClose();ui.page=el.dataset.page;ui.menuOpen=false;render();window.scrollTo(0,0);};
 actions['pm-logout']=function(){profMenuClose();actions.logout();};
@@ -10515,7 +10572,8 @@ function greetWords(){
   var dt='';try{dt=d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});}catch(e){dt=d.toDateString();}
   return {date:dt,hi:w+(n?', '+n:'')};
 }
-function greetHtml(){var g=greetWords();return '<div class="greet"><p class="gdate js-gdate">'+esc(g.date)+'</p><p class="ghi js-ghi">'+esc(g.hi)+'</p></div>';}
+function greetHtml(){var g=greetWords(),gr='<div class="greet"><p class="gdate js-gdate">'+esc(g.date)+'</p><p class="ghi js-ghi">'+esc(g.hi)+'</p></div>';
+  var c=(ui.page==='overview'||ui.page==='salesdash')?attCardsHtml():'';return c?'<div class="greetrow">'+gr+c+'</div>':gr;}
 setInterval(function(){if(!session)return;var g=greetWords();document.querySelectorAll('.js-gdate').forEach(function(e){if(e.textContent!==g.date)e.textContent=g.date;});document.querySelectorAll('.js-ghi').forEach(function(e){if(e.textContent!==g.hi)e.textContent=g.hi;});},30000);
 function overlayClose(){return '<button class="xbtn" type="button" data-action="overlay-close" aria-label="Close and go back" title="Close">'+ic(ICONS.close)+'</button>';}
 function goOverlay(pg){
