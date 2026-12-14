@@ -1421,6 +1421,11 @@ html[data-font] button,html[data-font] input,html[data-font] select,html[data-fo
 .tbi:active{transform:scale(.96)}
 .tbi.on{border-color:var(--ink)}
 .tbi .badge{position:absolute;top:-6px;right:-6px;font-size:.68rem;box-shadow:0 0 0 2px var(--bg)}
+/* refresh button (top bar + phone): reloads only the data of the open page, not the whole site */
+@keyframes pgspin{to{transform:rotate(360deg)}}
+.pgref.spin svg{animation:pgspin .8s linear infinite}
+.pgref[disabled]{cursor:progress;opacity:.75}
+@media (prefers-reduced-motion:reduce){.pgref.spin svg{animation:none}}
 #tbNudge .desknudge{margin:0}
 /* side menu show / hide button (desktop) */
 .tbleft{display:flex;align-items:center;gap:12px;min-width:0}
@@ -3091,6 +3096,7 @@ var MTABS={admin:['overview','inbox','loads','drivers','invoices'],accountant:['
 var MSHORT={overview:'Home',salesdash:'My drivers',inbox:'Inbox',loads:'Loads',dailyreport:'Report',drivers:'Drivers',invoices:'Invoices',payroll:'Payroll',followups:'Follow-ups',myreport:'My report'};
 function ic(d){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';}
 var ICONS={
+  refresh:'<path d="M20 11.5A8 8 0 0 0 6.3 6.3L4 8.5"/><path d="M4 4v4.5h4.5"/><path d="M4 12.5a8 8 0 0 0 13.7 5.2L20 15.5"/><path d="M20 20v-4.5h-4.5"/>',
   railtog:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9.5 4v16M5.8 8h1.4M5.8 11h1.4"/>',
   theme:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.4-.9.2-2.2 1.4-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11.5" r="1.2"/><circle cx="10.5" cy="7.5" r="1.2"/><circle cx="15.5" cy="7.5" r="1.2"/>',
   attendance:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/>',
@@ -10450,8 +10456,31 @@ function topBarHtml(){
   var t=ui.page==='inbox'||ui.page==='notes'?'':(crumb&&crumb!==LABELS[ui.page]&&!(g&&navGroupPages(g,rolePages()).length===1)?'<span>'+esc(crumb)+'</span><span class="tbsep" aria-hidden="true">›</span><b>'+esc(gk==='profile'?PROFILE_SUB[ui.page]:navSubLabel(ui.page))+'</b>':'');
   var off=railMini(),lab=off?'Expand menu':'Collapse menu';
   return '<div class="topbar"><div class="tbleft"><button class="tbi railtog" type="button" data-action="rail-toggle" aria-expanded="'+(off?'false':'true')+'" aria-label="'+lab+'" title="'+lab+'">'+ic(ICONS.railtog)+'</button><div class="tbcrumb">'+t+'</div></div><div class="tbicons"><span id="tbNudge">'+deskNudgeHtml()+'</span>'+
-    '<span id="bellWrap">'+bellHtml()+'</span>'+avBtnHtml('tbav')+'</div></div>';
+    pgRefBtn('tbi')+'<span id="bellWrap">'+bellHtml()+'</span>'+avBtnHtml('tbav')+'</div></div>';
 }
+/* Refresh button: gets the latest data for the page the person is on, without reloading the whole site.
+   Unsaved changes are never thrown away: if something is still saving, it waits for that first. */
+var pgRefBusy=false;
+function pgRefBtn(cls){return '<button class="'+cls+' pgref'+(pgRefBusy?' spin':'')+'" type="button" data-action="page-refresh" aria-label="Refresh this page" title="Refresh this page"'+(pgRefBusy?' disabled':'')+'>'+ic(ICONS.refresh)+'</button>';}
+function pgRefState(on){pgRefBusy=on;document.querySelectorAll('.pgref').forEach(function(b){b.classList.toggle('spin',on);b.disabled=on;});}
+actions['page-refresh']=async function(){
+  if(pgRefBusy||!sb||!session)return;
+  if(hasUnsaved()){toast('Some changes are still saving. Please try again in a moment.');return;}
+  pgRefState(true);var t0=Date.now(),ok=true,pg=ui.page;
+  try{
+    var r=await loadAll(true);
+    if(r===false)ok=false;
+    if(!session)return;
+    loadNotes(false);
+    if(pg==='inbox'){await loadChatList(false);if(chat.sel)await loadChatMsgs(chat.sel);}
+    else{
+      delRows=null;teamStats.key='';
+      if(isOffice()){loadInvMails(true);loadPayClaims(true);}
+      if(ok)render();
+    }
+  }catch(e){ok=false;}
+  setTimeout(function(){pgRefState(false);toast(ok?'Page refreshed':'Could not refresh. Check your internet and try again.');},Math.max(0,500-(Date.now()-t0)));
+};
 function railMini(){return document.documentElement.classList.contains('railmini');}
 actions['rail-toggle']=function(){
   var d=document.documentElement,mini=!railMini();
@@ -10849,7 +10878,7 @@ startNotes=async function(){pmLoad(true);prefsInit();return startNotes0();};
 /* ---------- phone: top bar with Inbox + Bell, menu in the same groups as the sidebar ---------- */
 mTopHtml=function(){
   var n=mBellCount();
-  return '<header class="mtop"><img alt="" src="'+mLogo()+'"><div class="mtitle" id="mTitle">'+esc(LABELS[ui.page]||'')+'</div>'+
+  return '<header class="mtop"><img alt="" src="'+mLogo()+'"><div class="mtitle" id="mTitle">'+esc(LABELS[ui.page]||'')+'</div>'+pgRefBtn('mib')+
     '<button class="mib" type="button" data-action="open-notes" aria-label="Notifications">'+mIcon('bell')+'<span class="js-bell-badge">'+(n?'<span class="badge">'+n+'</span>':'')+'</span></button>'+avBtnHtml('mav')+'</header>';
 };
 mMenuHtml=function(){
