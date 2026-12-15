@@ -391,6 +391,8 @@ main.wide{max-width:1400px}
 .upbar{display:inline-block;width:110px;height:8px;border-radius:6px;background:var(--line);overflow:hidden}
 .upbar i{display:block;height:100%;background:var(--good)}.upbar i.warn{background:var(--warn)}.upbar i.bad{background:var(--bad)}
 .uppl{padding:4px 16px 16px}.uppl input{width:100%;max-width:140px}
+/* 12x price list blocks */
+.upcyc{margin:14px 0 6px;font-size:14px}.upcyc .muted{font-weight:400;font-size:12.5px}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 </head>
@@ -525,7 +527,21 @@ function health(o){
 /* free offices: HQ gives the product for free, for good or until a date (free_until = last free day; that whole month is free) */
 function freeIn(o,ym){return !!o.free&&(!o.free_until||String(o.free_until).slice(0,7)>=ym);}
 function curYm(){return (st.o&&st.o.month)||nyToday().slice(0,7);}
-function billIn(o,ym){return freeIn(o,ym)?0:Number(o.price)||0;}
+/* subscription (migration 2026-12x): monthly / yearly / onetime. A yearly office pays once a year in its renewal month
+   (bill_month, else the month it started); a one-time office pays once (the month it started) and never gets a notice.
+   Payments are recorded for that "period month" (perYm). Same rules as zulu_office_due / zulu_office_period. */
+function cyc(o){return o&&(o.billing==='yearly'||o.billing==='onetime')?o.billing:'monthly';}
+function startYm(o){return String(o.started||'2000-01').slice(0,7);}
+function renewM(o){return Number(o.bill_month)||Number(String(o.started||'').slice(5,7))||1;}
+function perYm(o,ym){var c=cyc(o);if(c==='onetime')return startYm(o);if(c!=='yearly')return ym;var y=Number(ym.slice(0,4)),m=Number(ym.slice(5,7)),r=renewM(o);return (m>=r?y:y-1)+'-'+String(r).padStart(2,'0');}
+function billIn(o,ym){if(freeIn(o,ym))return 0;var pr=Number(o.price)||0;if(cyc(o)==='monthly')return pr;return perYm(o,ym)===ym&&ym>=startYm(o)?pr:0;}
+var CYC_W={monthly:'a month',yearly:'a year',onetime:'one time'},CYC_L={monthly:'Monthly',yearly:'Yearly',onetime:'One time'};
+function cycWord(o){return CYC_W[cyc(o)];}
+function priceTxt(o){return money(o.price,o.currency)+' '+cycWord(o);}
+/* what it earns a month on average: monthly price, yearly ÷ 12, one time not counted */
+function perMonth(o){if(freeIn(o,curYm()))return 0;var pr=Number(o.price)||0,c=cyc(o);return c==='monthly'?pr:c==='yearly'?Math.round(pr/12*100)/100:0;}
+function addYm(ym,n){var y=Number(ym.slice(0,4)),m=Number(ym.slice(5,7))+n;while(m>12){m-=12;y++;}while(m<1){m+=12;y--;}return y+'-'+String(m).padStart(2,'0');}
+function perLabel(o,ym){var c=cyc(o),p=perYm(o,ym);return c==='yearly'?ymLabel(p)+' to '+ymLabel(addYm(p,11)):c==='onetime'?'one time ('+ymLabel(p)+')':ymLabel(ym);}
 function freeTxt(o){return o.free_until?'Free until '+fmtD(o.free_until):'Free';}
 /* payment day: bill_day, else the day it started (max 28); the notice goes out that day, the pause 24 hours later */
 function billDay(o){return Math.min(28,Math.max(1,Number(o.bill_day)||Number(String(o.started||'').slice(8,10))||1));}
@@ -539,8 +555,12 @@ function payState(o){
   if(freeIn(o,curYm()))return {c:'free',t:freeTxt(o)};
   if(!(Number(o.price)>0))return {c:'grey',t:'No price'};
   if(!live(o))return {c:'grey',t:'—'};
+  var ym0=curYm(),c0=cyc(o);
+  if(c0!=='monthly'&&billIn(o,ym0)===0){var pp0=Number(o.paid_period)||0,ok0=pp0>=Number(o.price);
+    if(c0==='onetime')return ok0?{c:'good',t:'One time · paid'}:{c:'warn',t:'One time · '+(pp0>0?'part '+money(pp0,o.currency)+' of ':'')+money(o.price,o.currency)+' not paid'};
+    var nx=addYm(perYm(o,ym0),12);return ok0?{c:'good',t:'Yearly · paid until '+ymLabel(addYm(nx,-1))}:{c:'warn',t:'Yearly · '+ymLabel(perYm(o,ym0))+' not paid'};}
   var p=Number(o.paid_this_month)||0,cu=o.currency,ym=curYm();
-  if(p>=Number(o.price))return {c:'good',t:'Paid '+money(p,cu)};
+  if(p>=Number(o.price))return {c:'good',t:'Paid '+money(p,cu)+(c0==='yearly'?' for the year':c0==='onetime'?' (one time)':'')};
   if(o.claim&&o.claim.status==='new'&&o.claim.month===ym)return {c:'good',t:'Says paid · check it'};
   if(o.notice_ym===ym&&o.notice_at&&o.status==='active'){var pa=pauseAt(o);return {c:'bad',t:'Notice sent · pauses '+fmtDT(pa)};}
   var dd=dueDate(o,ym);
@@ -636,7 +656,7 @@ function viewOverview(){
   else{users=0;online=0;projs().forEach(function(p){var x=projUsers(p);if(x.has){users+=x.users;online+=x.online;}});}
   var mrr={},got={},owe={},oweN=0;
   var ymO=o.month,freeN=liveSold.filter(function(x){return freeIn(x,ymO);}).length;
-  liveSold.forEach(function(x){var b=billIn(x,ymO);addCur(mrr,x.currency,b);var paid=Number(x.paid_this_month)||0;if(b>0&&paid<b){oweN++;addCur(owe,x.currency,b-paid);}});
+  liveSold.forEach(function(x){var b=billIn(x,ymO);addCur(mrr,x.currency,perMonth(x));var paid=Number(x.paid_this_month)||0;if(b>0&&paid<b){oweN++;addCur(owe,x.currency,b-paid);}});
   soldL.forEach(function(x){addCur(got,x.currency,x.paid_this_month);});
   var bad=offs.filter(function(x){return health(x).c==='bad';}).length+(P?0:projs().filter(function(p){return p.kind!=='portal'&&projHealth(p).c==='bad';}).length);
   var warn=offs.filter(function(x){return health(x).c==='warn';}).length;
@@ -650,7 +670,7 @@ function viewOverview(){
   if(!P){
     projTable='<section class="panel"><header><div><h2>Projects</h2><div class="muted">Click a project to see only its customers, payments and users</div></div></header><div class="tw"><table class="cards ptable"><thead><tr><th>Project</th><th>Status</th><th class="num">Customers</th><th class="num">Users</th><th class="num">Online now</th><th class="num">Monthly</th><th class="num">Collected this month</th><th></th></tr></thead><tbody>'+
       projs().map(function(p){var hh=projHealth(p),x=projUsers(p),cs=(o.offices||[]).filter(function(c){return c.project_id===p.id&&sold(c)&&live(c);});
-        var m={},mr={};cs.forEach(function(c){addCur(m,c.currency,c.paid_this_month);addCur(mr,c.currency,billIn(c,o.month));});
+        var m={},mr={};cs.forEach(function(c){addCur(m,c.currency,c.paid_this_month);addCur(mr,c.currency,perMonth(c));});
         return '<tr data-act="proj" data-p="'+esc(p.id)+'"><td data-l="Project"><b>'+esc(p.name)+'</b><div class="kind">'+esc(KIND_L[p.kind]||'')+(p.url?' · '+esc(String(p.url).replace(/^https:\/\//,'').replace(/\/$/,'')):'')+'</div></td>'+
           '<td data-l="Status"><div class="health"><span class="dot d-'+hh.c+'"></span>'+esc(hh.t)+'</div></td>'+
           '<td data-l="Customers" class="num">'+cs.length+'</td><td data-l="Users" class="num">'+(x.has?esc(x.users):'<span class="muted" title="No logins yet">—</span>')+'</td>'+
@@ -662,7 +682,7 @@ function viewOverview(){
       kpi(P&&P.kind==='portal'?'Offices sold':'Customers',String(liveSold.length),basic+' Basic · '+pro+' Pro'+(soldL.length>liveSold.length?' · '+(soldL.length-liveSold.length)+' paused/cancelled':''),true)+
       kpi('Users',users==null?'—':String(users),P?(pu.has?(P.kind==='portal'?'logins in all offices':'accounts'):'no logins yet'):'in all projects')+
       kpi('Online now',online==null?'—':String(online),'right now')+
-      kpi('Monthly income',curL(mrr),'from active '+custWord(2)+(freeN?' · '+freeN+' free':''))+
+      kpi('Monthly income',curL(mrr),'from active '+custWord(2)+' · yearly ÷ 12, one time not counted'+(freeN?' · '+freeN+' free':''))+
       kpi('Collected',curL(got),'paid for '+ymLabel(o.month))+
       kpi('Still to collect',curL(owe),oweN?oweN+' '+custWord(oweN)+' not paid in full':'everyone has paid')+
       kpi('Health',bad?bad+' need help':warn?warn+' to watch':'All good',bad?'red = not working or many problems':warn?'yellow = open problems or not used':'everything is working')+
@@ -683,7 +703,7 @@ function dailyReport(offs){
     if(hh.c==='good')nGood++;else if(hh.c==='bad')nBad++;else if(hh.c==='warn')nWarn++;else nOff++;
     var prob=Number(x.problems_24h)||0,open=Number(x.open_issues)||0,hasP=isPortal&&live(x)&&(prob>0||open>0);
     var plan='<span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span>'+
-      (sold(x)?'<div class="small2">'+esc(freeIn(x,curYm())?freeTxt(x):Number(x.price)>0?money(x.price,x.currency)+' a month':'no price')+'</div>':'');
+      (sold(x)?'<div class="small2">'+esc(freeIn(x,curYm())?freeTxt(x):Number(x.price)>0?priceTxt(x):'no price')+'</div>':'');
     var stt={active:'<span class="pill p-good">Active</span>',trial:'<span class="pill p-warn">Trial</span>',paused:'<span class="pill p-grey">Paused</span>',cancelled:'<span class="pill p-bad">Cancelled</span>'}[x.status]||esc(x.status);
     return '<tr class="rowlink" tabindex="0" data-act="office" data-id="'+x.id+'" title="Open '+esc(x.name)+'">'+
       '<td data-l="'+(isPortal?'Office':'Customer')+'"><b>'+esc(x.name)+'</b>'+(sold(x)?'':' <span class="pill p-grey">our office</span>')+(x.contact_name?'<div class="muted" style="font-size:12px">'+esc(x.contact_name)+'</div>':'')+'</td>'+
@@ -712,7 +732,7 @@ function viewCustomers(){
     var hh=health(x),pp=payState(x),pj=projOf(x.project_id),isPortal=pj.kind==='portal';
     return '<tr class="rowlink" tabindex="0" data-act="office" data-id="'+x.id+'" title="Open '+esc(x.name)+'"><td data-l="'+(isPortal?'Office':'Customer')+'"><b>'+esc(x.name)+'</b>'+(sold(x)?'':' <span class="pill p-grey">our office</span>')+'<div class="muted" style="font-size:12px">since '+esc(fmtD(x.started))+(x.contact_name?' · '+esc(x.contact_name):'')+'</div></td>'+
       (showP?'<td data-l="Project">'+esc(pj.name)+'</td>':'')+
-      '<td data-l="Plan"><span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span>'+(sold(x)&&x.free?'<div class="small2">'+esc(x.free_until?(Number(x.price)>0?money(x.price,x.currency)+' a month after the free time':'no price after the free time'):'free, no end date')+'</div>':Number(x.price)>0?'<div class="small2">'+esc(money(x.price,x.currency))+' a month</div>':'')+'</td>'+
+      '<td data-l="Plan"><span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span>'+(sold(x)&&x.free?'<div class="small2">'+esc(x.free_until?(Number(x.price)>0?priceTxt(x)+' after the free time':'no price after the free time'):'free, no end date')+'</div>':Number(x.price)>0?'<div class="small2">'+esc(priceTxt(x))+'</div>':'')+'</td>'+
       '<td data-l="Status">'+({active:'<span class="pill p-good">Active</span>',trial:'<span class="pill p-warn">Trial</span>',paused:'<span class="pill p-grey">Paused</span>',cancelled:'<span class="pill p-bad">Cancelled</span>'}[x.status]||esc(x.status))+'</td>'+
       '<td data-l="Users" class="num">'+(isPortal?esc(x.users)+'<div class="small2" style="color:'+(x.online?'var(--good)':'var(--faint)')+'">'+esc(x.online)+' online</div>':'<span class="muted">—</span>')+'</td>'+
       '<td data-l="Health"><div class="health">'+(isPortal?'<span class="dot d-'+hh.c+'"></span>':'')+'<div>'+(isPortal?esc(hh.t)+(hh.w?'<small>'+esc(hh.w)+'</small>':''):'<span class="muted">—</span>')+'</div></div></td>'+
@@ -755,11 +775,11 @@ function viewUserPlans(){
     return '<tr><td data-l="Office"><b>'+esc(x.name)+'</b><div class="small2">'+esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status||'')+'</div></td>'+
       '<td data-l="Plan">'+esc(upPlanTxt(x))+'</td>'+
       '<td data-l="Logins"><div class="upbar-w">'+(max?'<span class="upbar"><i class="'+(p>=1?'bad':p>=.8?'warn':'')+'" style="width:'+Math.min(100,p*100)+'%"></i></span>':'')+'<span>'+n+(max?' / '+max:'')+'</span></div></td>'+
-      '<td data-l="Price / month" class="num">'+(x.own?'—':Number(x.price)>0?esc(money(x.price,x.currency)):'<span class="muted">not set</span>')+'</td>'+
+      '<td data-l="Price" class="num">'+(x.own?'—':Number(x.price)>0?esc(money(x.price,x.currency))+'<div class="small2">'+esc(cycWord(x))+'</div>':'<span class="muted">not set</span>')+'</td>'+
       '<td data-l="Note">'+tag+'</td>'+
       '<td class="actc">'+(x.own?'':'<button class="btn sm" type="button" data-act="up-office" data-id="'+x.id+'">Change plan</button>')+'</td></tr>';}).join('');
   h+='<section class="panel"><header><div><h2>Offices and their logins</h2><div class="muted">A new login is refused when an office has used every login of its plan. The office can upgrade itself on its Plans &amp; pricing page.</div></div></header>'+
-    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th>Plan</th><th>Logins</th><th class="num">Price / month</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
+    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th>Plan</th><th>Logins</th><th class="num">Price</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
   /* 12u Part 3: maintenance fee per office (paid each time the office asks for a change or a fix) */
   var mt=st.maint;
   var mrows=mt&&!mt.err?mt.list.map(function(x){
@@ -772,13 +792,14 @@ function viewUserPlans(){
   h+='<section class="panel"><header><div><h2>Maintenance fee per office</h2><div class="muted">What an office pays each time it asks you for maintenance (a change or a fix to its portal). Each office has its own fee. Only $ set → $, only Rs → Rs, both set → the office sees the $ amount. The office sees only its own fee, on its own card in Plans &amp; pricing.</div></div></header>'+
     (!mt?'<div class="empty">Loading…</div>':mt.err?'<div class="empty">'+esc(mt.err)+'</div>':
      mrows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th class="num">$</th><th class="num">Rs</th><th>Office sees</th><th></th></tr></thead><tbody>'+mrows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
-  /* price list */
+  /* price list: Monthly, Yearly and One time (12x), each Basic / Pro in $ and Rs */
   var inp=function(t,k){var v=t[k];return '<input name="'+k+'_'+t.tier+'" inputmode="decimal" placeholder="not set" value="'+esc(v==null?'':v)+'" aria-label="'+esc(k)+' '+esc(upRange(t))+'">';};
-  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">Monthly price of each plan. Offices see the price you set here: only Rs set → Rs, only $ set → $, both set → the $ price. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
-    '<form data-form="up-prices" class="pad uppl" autocomplete="off"><div class="tw"><table><thead><tr><th>Users</th><th>Basic $</th><th>Pro $</th><th>Basic Rs</th><th>Pro Rs</th></tr></thead><tbody>'+
-    (u.tiers||[]).map(function(t){return '<tr><td><b>'+esc(UP_N[t.tier-1])+'</b><div class="small2">'+esc(upRange(t))+'</div></td><td>'+inp(t,'basic_usd')+'</td><td>'+inp(t,'pro_usd')+'</td><td>'+inp(t,'basic_pkr')+'</td><td>'+inp(t,'pro_pkr')+'</td></tr>';}).join('')+
-    '<tr><td><b>Enterprise</b><div class="small2">50+ users</div></td><td colspan="4" class="muted">Own price per office (Send offer)</td></tr></tbody></table></div>'+
-    '<p class="muted" style="font-size:13px">Changing the list does not change what an office pays now; it counts when an office picks a plan (or when you press Change plan → Use the list price).</p>'+
+  var block=function(title,sub,s){return '<h3 class="upcyc">'+esc(title)+' <span class="muted">'+esc(sub)+'</span></h3><div class="tw"><table><thead><tr><th>Users</th><th>Basic $</th><th>Pro $</th><th>Basic Rs</th><th>Pro Rs</th></tr></thead><tbody>'+
+    (u.tiers||[]).map(function(t){return '<tr><td><b>'+esc(UP_N[t.tier-1])+'</b><div class="small2">'+esc(upRange(t))+'</div></td><td>'+inp(t,'basic'+s+'_usd')+'</td><td>'+inp(t,'pro'+s+'_usd')+'</td><td>'+inp(t,'basic'+s+'_pkr')+'</td><td>'+inp(t,'pro'+s+'_pkr')+'</td></tr>';}).join('')+'</tbody></table></div>';};
+  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">The price of each plan for a Monthly, a Yearly and a One time subscription. An office sees only the prices of its own subscription (you choose it in Edit office). Only Rs set → Rs, only $ set → $, both set → the $ price. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
+    '<form data-form="up-prices" class="pad uppl" autocomplete="off">'+
+    block('Monthly','paid every month','')+block('Yearly','paid once a year','_year')+block('One time','paid once, then no more payments','_once')+
+    '<p class="muted" style="font-size:13px">Enterprise (50+ users): own price per office (Send offer). Changing the list does not change what an office pays now; it counts when an office picks a plan (or when you press Change plan → Use the list price).</p>'+
     '<button class="btn primary" type="submit">Save prices</button></form></section>';
   return h;
 }
@@ -786,11 +807,11 @@ function upOfficeForm(x){
   var t=st.up.tiers||[],cur=x.user_tier||0;
   var opt=function(v,l){return '<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+esc(l)+'</option>';};
   openModal(sheetHead('Plan · '+x.name)+'<form data-form="up-office" autocomplete="off"><input type="hidden" name="id" value="'+x.id+'">'+
-    '<p class="muted" style="font-size:13px;margin:0">Now: '+esc(upPlanTxt(x))+' · '+esc(x.users)+' logins in use · '+(Number(x.price)>0?esc(money(x.price,x.currency))+' a month':'no price')+'</p>'+
+    '<p class="muted" style="font-size:13px;margin:0">Now: '+esc(upPlanTxt(x))+' · '+esc(x.users)+' logins in use · '+(Number(x.price)>0?esc(priceTxt(x)):'no price')+' · '+esc(CYC_L[cyc(x)])+' subscription</p>'+
     '<label class="field"><span>Users plan</span><select name="tier" id="upTier">'+opt(0,'No limit')+t.map(function(r){return opt(r.tier,UP_N[r.tier-1]+' · '+upRange(r));}).join('')+opt(5,'Custom (more than 50 users)')+'</select></label>'+
     '<div id="upCustom"'+(cur===5?'':' hidden')+'><label class="field"><span>Max logins (more than 50)</span><input name="max" type="number" min="51" max="100000" step="1" value="'+esc(x.custom_max||'')+'"></label>'+
-    '<label class="field"><span>Price a month ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" value="'+esc(x.custom_price==null?'':x.custom_price)+'"></label></div>'+
-    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', $ if set, else Rs)</label>'+
+    '<label class="field"><span>Price '+esc(cycWord(x))+' ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" value="'+esc(x.custom_price==null?'':x.custom_price)+'"></label></div>'+
+    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', '+esc(CYC_L[cyc(x)])+', $ if set, else Rs)</label>'+
     (x.users>0?'<p class="muted" style="font-size:13px">If the new plan allows fewer logins than they have now, nobody is removed; they just cannot add new logins.</p>':'')+
     '<button class="btn primary" type="submit">Save</button></form>');
   var s=$('upTier');if(s)s.addEventListener('change',function(){var c=s.value==='5';$('upCustom').hidden=!c;$('upList').hidden=c||s.value==='0';});
@@ -863,16 +884,16 @@ function viewPayments(){
   var liveO=offs.filter(function(x){return live(x)&&billIn(x,ym)>0&&String(x.started).slice(0,7)<=ym;});
   var freeO=offs.filter(function(x){return live(x)&&freeIn(x,ym)&&String(x.started).slice(0,7)<=ym;});
   var expected={},got={},owe={},allTime={};
-  liveO.forEach(function(x){addCur(expected,x.currency,x.price);addCur(owe,x.currency,Math.max(0,Number(x.price)-(paidBy[x.id]||0)));});
+  liveO.forEach(function(x){var b=billIn(x,ym);addCur(expected,x.currency,b);addCur(owe,x.currency,Math.max(0,b-(paidBy[x.id]||0)));});
   forM.forEach(function(p){addCur(got,p.currency,p.amount);});pays.forEach(function(p){addCur(allTime,p.currency,p.amount);});
-  var fully=liveO.filter(function(x){return (paidBy[x.id]||0)>=Number(x.price);}).length;
+  var fully=liveO.filter(function(x){return (paidBy[x.id]||0)>=billIn(x,ym);}).length;
   var months={};pays.forEach(function(p){months[p.month]=1;});months[o.month]=1;
   var mOpts=Object.keys(months).sort().reverse().map(function(m){return '<option value="'+m+'"'+(m===ym?' selected':'')+'>'+esc(ymLabel(m))+'</option>';}).join('');
   var showP=st.proj==='all';
   var rows=liveO.concat(freeO,offs.filter(function(x){return liveO.indexOf(x)<0&&freeO.indexOf(x)<0&&paidBy[x.id];})).map(function(x){
     var fr=freeIn(x,ym),cu=x.currency,p=paidBy[x.id]||0,pr=billIn(x,ym),c=fr?'free':p>=pr&&pr>0?'good':p>0?'warn':pr>0?'bad':'grey',t=fr?(x.free_until?'Free until '+fmtD(x.free_until):'Free'):p>=pr&&pr>0?'Paid':p>0?'Part paid':pr>0?'Unpaid':'—';
     var last=pays.filter(function(q){return q.office_id===x.id;})[0];
-    return '<tr class="rowlink" tabindex="0" data-act="office" data-id="'+x.id+'"><td data-l="Customer"><b>'+esc(x.name)+'</b></td>'+(showP?'<td data-l="Project">'+esc(projOf(x.project_id).name)+'</td>':'')+'<td data-l="Plan"><span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span></td>'+
+    return '<tr class="rowlink" tabindex="0" data-act="office" data-id="'+x.id+'"><td data-l="Customer"><b>'+esc(x.name)+'</b></td>'+(showP?'<td data-l="Project">'+esc(projOf(x.project_id).name)+'</td>':'')+'<td data-l="Plan"><span class="pill p-'+(x.plan==='pro'?'pro':'basic')+'">'+(x.plan==='pro'?'Pro':'Basic')+'</span>'+(cyc(x)!=='monthly'?'<div class="small2">'+esc(CYC_L[cyc(x)])+'</div>':'')+'</td>'+
       '<td data-l="Price" class="num">'+(fr?'<span class="muted">Free</span>':esc(money(pr,cu)))+'</td><td data-l="Paid" class="num"><b>'+esc(money(p,cu))+'</b></td><td data-l="Still to pay" class="num">'+(fr?'<span class="muted">—</span>':esc(money(Math.max(0,pr-p),cu)))+'</td>'+
       '<td data-l="Status"><span class="pill p-'+c+'">'+t+'</span></td><td data-l="Last payment">'+(last?esc(fmtD(last.paid_on))+' · '+esc(money(last.amount,last.currency)):'<span class="muted">None yet</span>')+'</td>'+
       '<td class="actc"><button class="btn sm" type="button" data-act="pay-new" data-id="'+x.id+'" data-month="'+ym+'">+ Payment</button></td></tr>';}).join('');
@@ -887,7 +908,7 @@ function viewPayments(){
       kpi('Collected',curL(got),forM.length+(forM.length===1?' payment':' payments'))+
       kpi('Still to collect',curL(owe),(liveO.length-fully)+' '+custWord(liveO.length-fully)+' not paid in full')+
       kpi('Collected in total',curL(allTime),'all payments recorded')+'</div>'+
-    '<section class="panel"><header><div><h2>'+esc(ymLabel(ym))+'</h2><div class="muted">Every active customer from the month they started. Free ones are shown but not expected to pay.</div></div></header>'+
+    '<section class="panel"><header><div><h2>'+esc(ymLabel(ym))+'</h2><div class="muted">Every active customer from the month they started. Yearly customers show in their renewal month, one-time customers in the month they started. Free ones are shown but not expected to pay.</div></div></header>'+
       (rows?'<div class="tw"><table class="cards"><thead><tr><th>Customer</th>'+(showP?'<th>Project</th>':'')+'<th>Plan</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Still to pay</th><th>Status</th><th>Last payment</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No paying customers in this month.</div>')+'</section>'+
     '<section class="panel"><header><div><h2>All payments</h2><div class="muted">Newest first</div></div><select id="payOffice" class="btn sm" style="font-weight:500">'+oOpts+'</select></header>'+
       (prow?'<div class="tw"><table class="cards"><thead><tr><th>Paid on</th><th>Customer</th>'+(showP?'<th>Project</th>':'')+'<th>For month</th><th class="num">Amount</th><th>Method</th><th>Note</th><th></th></tr></thead><tbody>'+prow+'</tbody></table></div>':'<div class="empty">No payments recorded yet.</div>')+'</section>';
@@ -1093,7 +1114,7 @@ async function openOffice(id,focus){
   var pays=(d.payments||[]).map(function(p){return '<tr><td data-l="Month">'+esc(ymLabel(p.month))+'</td><td data-l="Amount" class="num"><b>'+esc(money(p.amount,x.currency))+'</b></td><td data-l="Paid on">'+esc(fmtD(p.paid_on))+'</td><td data-l="Method">'+esc(p.method||'')+'</td><td data-l="Note">'+esc(p.note||'')+'</td>'+
     '<td class="actc"><button class="btn sm danger" type="button" data-act="pay-del" data-id="'+esc(p.id)+'" data-office="'+x.id+'">Delete</button></td></tr>';}).join('');
   openModal(sheetHead(x.name)+
-    '<div class="kv">'+kv('Plan',(x.plan==='pro'?'Pro':'Basic')+(Number(x.price)>0?' · '+esc(money(x.price,x.currency))+' per month':''))+(sold(x)&&x.free?kv('Billing','<span class="pill p-free">'+esc(freeTxt(x))+'</span>'+(x.free_until&&Number(x.price)>0?' · then '+esc(money(x.price,x.currency))+' a month':x.free_until?'':' · no end date')+(x.free_note?'<div class="muted" style="font-size:13px">'+esc(x.free_note)+'</div>':'')):'')+(sold(x)?kv('Pays',esc([x.pay_method||'Method not set',x.pay_details].filter(Boolean).join(' · '))+'<div class="muted" style="font-size:13px">on the '+ordinal(billDay(x))+' of every month'+(x.contact_email?' · notice goes to '+esc(x.contact_email):' · <b style="color:var(--bad)">no contact email: the payment notice cannot be sent</b>')+'</div>'):'')+kv('Status',esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status)+(unpaidPaused(x)?' <span class="pill p-bad">not paid</span><div class="muted" style="font-size:13px">Paused '+esc(fmtDT(x.paused_at))+'. It opens again by itself when you record the payment.</div>':''))+kv('Since',esc(fmtD(x.started)))+
+    '<div class="kv">'+kv('Plan',(x.plan==='pro'?'Pro':'Basic')+(Number(x.price)>0?' · '+esc(priceTxt(x)):''))+(sold(x)?kv('Subscription',esc(CYC_L[cyc(x)])+(cyc(x)==='yearly'?'<div class="muted" style="font-size:13px">This year: '+esc(perLabel(x,curYm()))+'</div>':cyc(x)==='onetime'?'<div class="muted" style="font-size:13px">Paid once ('+esc(ymLabel(startYm(x)))+'). No payment notice or pause.</div>':'')):'')+(sold(x)&&x.free?kv('Billing','<span class="pill p-free">'+esc(freeTxt(x))+'</span>'+(x.free_until&&Number(x.price)>0?' · then '+esc(priceTxt(x)):x.free_until?'':' · no end date')+(x.free_note?'<div class="muted" style="font-size:13px">'+esc(x.free_note)+'</div>':'')):'')+(sold(x)?kv('Pays',esc([x.pay_method||'Method not set',x.pay_details].filter(Boolean).join(' · '))+'<div class="muted" style="font-size:13px">'+(cyc(x)==='yearly'?'every year on '+esc(ymLabel('2000-'+String(renewM(x)).padStart(2,'0')).replace(/ \d{4}$/,''))+' '+billDay(x):cyc(x)==='onetime'?'one time, no payment notice':'on the '+ordinal(billDay(x))+' of every month')+(x.contact_email?' · notice goes to '+esc(x.contact_email):' · <b style="color:var(--bad)">no contact email: the payment notice cannot be sent</b>')+'</div>'):'')+kv('Status',esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status)+(unpaidPaused(x)?' <span class="pill p-bad">not paid</span><div class="muted" style="font-size:13px">Paused '+esc(fmtDT(x.paused_at))+'. It opens again by itself when you record the payment.</div>':''))+kv('Since',esc(fmtD(x.started)))+
       kv('Portal','<span class="dot d-'+hh.c+'"></span>'+esc(hh.t)+(x.last_check_ms!=null&&x.last_check_ok?' · opens in '+esc(x.last_check_ms)+' ms':''))+
       kv('This month','<span class="pill p-'+pp.c+'">'+esc(pp.t)+'</span>')+kv('Project',esc(projOf(x.project_id).name))+kv('Paid in total',esc(money(x.paid_total,x.currency)))+
       kv('Contact',esc([x.contact_name,x.contact_phone,x.contact_email].filter(Boolean).join(' · ')))+
@@ -1107,6 +1128,8 @@ async function openOffice(id,focus){
 }
 var PAY_M={USD:['Zelle','Cash App','Bank transfer','Card','Cash','Other'],PKR:['Bank transfer','JazzCash','Easypaisa','Cash','Other']};
 function payMethods(cur,v){var l=PAY_M[cur==='PKR'?'PKR':'USD'].slice();if(v&&l.indexOf(v)<0)l.unshift(v);return '<option value="">Choose…</option>'+l.map(function(m){return '<option'+(m===v?' selected':'')+'>'+esc(m)+'</option>';}).join('');}
+function ofPriceLbl(c,cur){return (c==='yearly'?'Price per year':c==='onetime'?'One-time price':'Price per month')+' ('+(cur==='PKR'?'Rs':'$')+')';}
+function ofPayHint(c){return c==='onetime'?'One time: the office pays once and never gets a payment notice or pause. Record the payment with + Payment.':c==='yearly'?'Yearly: if that day of the renewal month passes without a payment, the contact email below gets the payment notice the same day; 24 hours later the office is paused until you record the payment.':'If that day passes without a payment, the contact email below gets the payment notice the same day; 24 hours later the office is paused until you record the payment.';}
 function officeForm(x){
   var defP=st.proj!=='all'?st.proj:'portal',dp=projOf(defP);
   x=x||{project_id:defP,currency:dp.currency||'USD',plan:'basic',price:dp.currency==='PKR'?1500:49,status:'active',started:nyToday()};
@@ -1117,8 +1140,9 @@ function officeForm(x){
     '<label class="field"><span>Currency</span><select name="currency" id="ofCur">'+opt('USD','$ US dollar',x.currency)+opt('PKR','Rs Pakistani rupee',x.currency)+'</select></label></div>'+
     '<label class="field"><span>'+(isP?'Office name':'Customer name (office or person)')+'</span><input name="name" required maxlength="80" value="'+esc(x.name||'')+'"></label>'+
     '<div class="grid2"><label class="field"><span>Plan</span><select name="plan">'+opt('basic','Basic',x.plan)+opt('pro','Pro',x.plan)+'</select></label>'+
-    '<label class="field"><span id="ofPriceL">Price per month ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" max="10000000" step="0.01" value="'+esc(x.price)+'"></label>'+
-    '<label class="field"><span>Billing</span><select name="free" id="ofFree">'+opt('0','Paid (pays the price every month)',x.free?'1':'0')+opt('1','Free (HQ gives it for free)',x.free?'1':'0')+'</select></label>'+
+    '<label class="field"><span>Subscription</span><select name="billing" id="ofCyc">'+opt('monthly','Monthly (pays every month)',cyc(x))+opt('yearly','Yearly (pays once a year)',cyc(x))+opt('onetime','One time (pays once)',cyc(x))+'</select></label>'+
+    '<label class="field"><span id="ofPriceL">'+esc(ofPriceLbl(cyc(x),x.currency))+'</span><input name="price" type="number" min="0" max="10000000" step="0.01" value="'+esc(x.price)+'"></label>'+
+    '<label class="field"><span>Billing</span><select name="free" id="ofFree">'+opt('0','Paid (pays the price above)',x.free?'1':'0')+opt('1','Free (HQ gives it for free)',x.free?'1':'0')+'</select></label>'+
     '<label class="field"><span>Status</span><select name="status">'+opt('trial','Trial',x.status)+opt('active','Active',x.status)+opt('paused','Paused',x.status)+opt('cancelled','Cancelled',x.status)+'</select></label>'+
     '</div>'+
     '<div class="freebox" id="ofFreeBox"'+(x.free?'':' hidden')+'><div class="grid2"><label class="field"><span>Free until (last free day)</span><input name="free_until" type="date" value="'+esc(String(x.free_until||'').slice(0,10))+'"></label>'+
@@ -1126,9 +1150,10 @@ function officeForm(x){
     '<p class="freehint">Leave the date empty to keep it free for good. The month of that date is free too; from the next month it pays the price above, and HQ emails you 3 days before. A free office is not counted in "Expected" or "Still to collect" and never gets a "Payment late" alert.</p></div>'+
     '<div class="grid2">'+
     '<label class="field"><span>How this office pays</span><select name="pay_method" id="ofPayM">'+payMethods(x.currency,x.pay_method)+'</select></label>'+
-    '<label class="field"><span>Pays on day (of every month)</span><input name="bill_day" type="number" min="1" max="28" step="1" placeholder="the day it started" value="'+esc(x.bill_day||'')+'"></label></div>'+
+    '<label class="field" id="ofBmF"'+(cyc(x)==='yearly'?'':' hidden')+'><span>Renews every year in</span><select name="bill_month"><option value="">the month it started</option>'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){return '<option value="'+m+'"'+(Number(x.bill_month)===m?' selected':'')+'>'+esc(ymLabel('2000-'+String(m).padStart(2,'0')).replace(/ \d{4}$/,''))+'</option>';}).join('')+'</select></label>'+
+    '<label class="field" id="ofBdF"'+(cyc(x)==='onetime'?' hidden':'')+'><span id="ofBdL">'+(cyc(x)==='yearly'?'Pays on day (of that month)':'Pays on day (of every month)')+'</span><input name="bill_day" type="number" min="1" max="28" step="1" placeholder="the day it started" value="'+esc(x.bill_day||'')+'"></label></div>'+
     '<label class="field"><span>Payment details (optional)</span><input name="pay_details" maxlength="200" placeholder="e.g. from Ali\'s Zelle (469) 555-0170" value="'+esc(x.pay_details||'')+'"></label>'+
-    '<p class="freehint" style="margin-top:-4px">If that day passes without a payment, the contact email below gets the payment notice the same day; 24 hours later the office is paused until you record the payment.</p>'+
+    '<p class="freehint" style="margin-top:-4px" id="ofPayHint">'+esc(ofPayHint(cyc(x)))+'</p>'+
     '<div class="grid2">'+
     '<label class="field"><span>Customer since</span><input name="started" type="date" value="'+esc(String(x.started||'').slice(0,10))+'"></label>'+
     '<label class="field"><span>Contact name</span><input name="contact_name" maxlength="80" value="'+esc(x.contact_name||'')+'"></label>'+
@@ -1226,9 +1251,9 @@ async function noticeSave(f,test){var d=fd(f),bs=f.querySelectorAll('button');bs
   }catch(err){toast('Something went wrong: '+errMsg(err));}
   finally{bs.forEach(function(x){if(document.body.contains(x))x.disabled=false;});}}
 function payForm(x,month){
-  var ym=/^\d{4}-\d{2}$/.test(month||'')?month:nyToday().slice(0,7);
+  var ym=/^\d{4}-\d{2}$/.test(month||'')?month:perYm(x,nyToday().slice(0,7));
   openModal(sheetHead('Payment · '+x.name)+'<form data-form="pay" autocomplete="off"><input type="hidden" name="office" value="'+x.id+'">'+
-    '<div class="grid2"><label class="field"><span>For month</span><input name="month" type="month" required value="'+ym+'"></label>'+
+    '<div class="grid2"><label class="field"><span>'+(cyc(x)==='yearly'?'For the year starting':cyc(x)==='onetime'?'For (one time, month it started)':'For month')+'</span><input name="month" type="month" required value="'+ym+'"></label>'+
     '<label class="field"><span>Amount ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="amount" type="number" min="0.01" max="10000000" step="0.01" required value="'+esc(Number(x.price)||'')+'"></label>'+
     '<label class="field"><span>Paid on</span><input name="paid_on" type="date" required value="'+nyToday()+'"></label>'+
     '<label class="field"><span>Method</span><select name="method">'+payMethods(x.currency,x.pay_method||PAY_M[x.currency==='PKR'?'PKR':'USD'][0]).replace('<option value="">Choose…</option>','')+'</select></label></div>'+
@@ -1341,8 +1366,9 @@ document.addEventListener('submit',async function(e){
       if(d.fixed&&st.tkF==='open')st.tkF='all';viewApp();var ta2=$('tkBody');if(ta2)ta2.focus();return;
     }
     if(k==='up-prices'){
-      var pl=(st.up&&st.up.tiers||[]).map(function(t){var o={tier:t.tier};['basic_usd','pro_usd','basic_pkr','pro_pkr'].forEach(function(c){o[c]=String(d[c+'_'+t.tier]||'').trim().replace(/[$,\s]|Rs/g,'');});return o;});
-      var badP=pl.some(function(o){return ['basic_usd','pro_usd','basic_pkr','pro_pkr'].some(function(c){return o[c]!==''&&!/^[0-9]+(\.[0-9]{1,2})?$/.test(o[c]);});});
+      var PCOLS=['basic_usd','pro_usd','basic_pkr','pro_pkr','basic_year_usd','pro_year_usd','basic_year_pkr','pro_year_pkr','basic_once_usd','pro_once_usd','basic_once_pkr','pro_once_pkr'];
+      var pl=(st.up&&st.up.tiers||[]).map(function(t){var o={tier:t.tier};PCOLS.forEach(function(c){o[c]=String(d[c+'_'+t.tier]||'').trim().replace(/[$,\s]|Rs/g,'');});return o;});
+      var badP=pl.some(function(o){return PCOLS.some(function(c){return o[c]!==''&&!/^[0-9]+(\.[0-9]{1,2})?$/.test(o[c]);});});
       if(badP){toast('Prices must be numbers (or empty).');return;}
       var r7=await sb.rpc('zulu_hq_prices_set',{p:pl});
       if(r7.error){toast('Not saved: '+errMsg(r7.error));return;}
@@ -1391,9 +1417,10 @@ document.addEventListener('keydown',function(e){
 document.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('prob'))st.probOpen=e.target.open;},true);
 document.addEventListener('input',function(e){if(e.target&&/^nt(Sub|Body|Usd|Zel|Cash)$/.test(e.target.id||''))notePrev();});
 document.addEventListener('change',function(e){
-  if(e.target.id==='ofProj'){var pj=projOf(e.target.value),cu=$('ofCur');if(cu)cu.value=pj.currency||'USD';var pm1=$('ofPayM');if(pm1&&cu)pm1.innerHTML=payMethods(cu.value,PAY_M[cu.value==='PKR'?'PKR':'USD'].indexOf(pm1.value)>-1?pm1.value:'');var uf=$('ofUrlF');if(uf)uf.hidden=pj.kind!=='portal';var pl=$('ofPriceL');if(pl&&cu)pl.textContent='Price per month ('+(cu.value==='PKR'?'Rs':'$')+')';return;}
+  if(e.target.id==='ofProj'){var pj=projOf(e.target.value),cu=$('ofCur');if(cu)cu.value=pj.currency||'USD';var pm1=$('ofPayM');if(pm1&&cu)pm1.innerHTML=payMethods(cu.value,PAY_M[cu.value==='PKR'?'PKR':'USD'].indexOf(pm1.value)>-1?pm1.value:'');var uf=$('ofUrlF');if(uf)uf.hidden=pj.kind!=='portal';var pl=$('ofPriceL');if(pl&&cu)pl.textContent=ofPriceLbl(($('ofCyc')||{}).value,cu.value);return;}
   if(e.target.id==='ofFree'){var fb=$('ofFreeBox');if(fb)fb.hidden=e.target.value!=='1';return;}
-  if(e.target.id==='ofCur'){var pm2=$('ofPayM');if(pm2)pm2.innerHTML=payMethods(e.target.value,PAY_M[e.target.value==='PKR'?'PKR':'USD'].indexOf(pm2.value)>-1?pm2.value:'');var pl2=$('ofPriceL');if(pl2)pl2.textContent='Price per month ('+(e.target.value==='PKR'?'Rs':'$')+')';return;}
+  if(e.target.id==='ofCur'){var pm2=$('ofPayM');if(pm2)pm2.innerHTML=payMethods(e.target.value,PAY_M[e.target.value==='PKR'?'PKR':'USD'].indexOf(pm2.value)>-1?pm2.value:'');var pl2=$('ofPriceL');if(pl2)pl2.textContent=ofPriceLbl(($('ofCyc')||{}).value,e.target.value);return;}
+  if(e.target.id==='ofCyc'){var cv=e.target.value,cu3=$('ofCur'),pl3=$('ofPriceL');if(pl3)pl3.textContent=ofPriceLbl(cv,cu3?cu3.value:'USD');var bmf=$('ofBmF');if(bmf)bmf.hidden=cv!=='yearly';var bdf=$('ofBdF');if(bdf)bdf.hidden=cv==='onetime';var bdl=$('ofBdL');if(bdl)bdl.textContent=cv==='yearly'?'Pays on day (of that month)':'Pays on day (of every month)';var ph=$('ofPayHint');if(ph)ph.textContent=ofPayHint(cv);return;}
   if(e.target.name==='fixed'&&e.target.closest('form[data-form=tk-answer]')){st.fixChk[st.tkSel]=e.target.checked;return;}
   if(e.target.id==='payMonth'){st.payM=e.target.value;viewApp();}
   else if(e.target.id==='payOffice'){st.payF=e.target.value;viewApp();}

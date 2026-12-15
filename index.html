@@ -10108,6 +10108,8 @@ function pPlans(){
   if(!plan.d){if(!plan.err)planLoad();
     return head('Plans & pricing','Your price depends on how many people have a login')+'<section class="panel"><div class="pad">'+(plan.err?'<p style="margin:0">'+esc(plan.err)+'</p><div style="margin-top:10px"><button class="btn sm" type="button" data-action="plan-reload">Try again</button></div>':'<span class="muted">Loading…</span>')+'</div></section>';}
   var d=plan.d,o=d.office||{},cur=o.currency||'USD',used=Number(d.used)||0,max=d.max==null?null:Number(d.max),ed=plan.ed||o.plan||'pro';
+  /* subscription set by HQ (12x): monthly / yearly / one time; the prices below are those of this subscription */
+  var bc=o.billing==='yearly'||o.billing==='onetime'?o.billing:'monthly',BC_PER={monthly:'/ month',yearly:'/ year',onetime:'one time'};
   var pct=max?Math.min(100,used/max*100):0,full=max!=null&&used>=max;
   var h=head('Plans & pricing','Your price depends on how many people have a login',
     '<button class="btn sm" type="button" data-action="plan-reload">Refresh</button>');
@@ -10116,9 +10118,9 @@ function pPlans(){
     '<div><div class="upl-k">Logins in use</div><div class="upl-big">'+used+(max!=null?' <small>of '+max+'</small>':'')+'</div></div>'+
     '<div class="upl-meter"><div class="upl-bar"><i class="'+(full?'full':pct>=80?'warn':'')+'" style="width:'+(max!=null?pct:100)+'%"></i></div>'+
       '<div class="upl-ml"><span>'+esc(planName(d))+'</span><span>'+(max==null?'No limit':full?'Limit reached':(max-used)+' login'+(max-used===1?'':'s')+' left')+'</span></div></div>'+
-    '<div class="upl-pr"><div class="upl-k">Monthly price</div><div class="upl-big">'+(o.own?'—':Number(o.price)>0?esc(planMoney(o.price,cur))+' <small>/ month</small>':'<small>not set</small>')+'</div></div>'+
+    '<div class="upl-pr"><div class="upl-k">'+esc(bc==='yearly'?'Yearly price':bc==='onetime'?'One-time price':'Monthly price')+'</div><div class="upl-big">'+(o.own?'—':Number(o.price)>0?esc(planMoney(o.price,cur))+' <small>'+esc(BC_PER[bc])+'</small>':'<small>not set</small>')+'</div>'+(!o.own&&bc!=='monthly'?'<div class="muted small">'+esc(bc==='yearly'?'Yearly subscription, set by HQ':'One-time payment, set by HQ')+'</div>':'')+'</div>'+
   '</div></section>';
-  if(o.user_tier===5&&!o.own)h+='<section class="panel upl-note"><div class="pad"><b>Custom plan from HQ:</b> up to '+esc(o.custom_max)+' logins for '+esc(planMoney(o.custom_price,cur))+' a month. To change it, send HQ a message or a new request below.</div></section>';
+  if(o.user_tier===5&&!o.own)h+='<section class="panel upl-note"><div class="pad"><b>Custom plan from HQ:</b> up to '+esc(o.custom_max)+' logins for '+esc(planMoney(o.custom_price,cur))+' '+esc({monthly:'a month',yearly:'a year',onetime:'one time'}[bc])+'. To change it, send HQ a message or a new request below.</div></section>';
   /* 2 cards (Basic, Pro) like a modern pricing page; the user range is picked inside each card (1–5 / 6–10 / 11–20 / 21–50) */
   var tiers=d.tiers||[];
   if(!plan.sel)plan.sel={};
@@ -10145,11 +10147,11 @@ function pPlans(){
       '<div class="upl2-top">'+
         '<div class="upl2-row"><h2 class="upl2-n">'+INFO[ed].n+'</h2>'+(ed==='pro'?'<span class="upl2-chip">✦ Most popular</span>':'')+pills+'</div>'+
         '<div class="upl2-sub">'+esc(INFO[ed].sub)+(mine?' · <b>your plan</b>':'')+'</div>'+
-        '<div class="upl2-price">'+(p==null?'<span class="upl2-ns">Price not set yet</span>':'<b>'+esc(planMoney(p,pc))+'</b><span>/month · '+esc(PLAN_N[t.tier-1])+'</span>')+'</div>'+
+        '<div class="upl2-price">'+(p==null?'<span class="upl2-ns">Price not set yet</span>':'<b>'+esc(planMoney(p,pc))+'</b><span>'+esc(bc==='monthly'?'/month':bc==='yearly'?'/year':' one time')+' · '+esc(PLAN_N[t.tier-1])+'</span>')+'</div>'+
         btn+
       '</div>'+
       '<div class="upl2-body">'+
-        '<div class="upl2-lim"><span class="upl2-plus" aria-hidden="true">+</span><b>Up to '+t.max+' logins</b><span class="muted"> / month</span></div>'+
+        '<div class="upl2-lim"><span class="upl2-plus" aria-hidden="true">+</span><b>Up to '+t.max+' logins</b>'+(bc==='monthly'?'<span class="muted"> / month</span>':'')+'</div>'+
         '<div class="upl2-tree"><div><b>'+t.min+'–'+t.max+'</b> people: '+(ed==='pro'?'admin, accountant, dispatchers, sales agents':'admin and dispatchers')+'</div><div><b>Unlimited</b> drivers and brokers, never counted</div></div>'+
         '<div class="upl2-h">'+(ed==='pro'?'Everything in the portal':'What you get')+'</div>'+
         '<ul class="upl2-f">'+FEAT.basic.map(function(f){return [f,1];}).concat(FEAT.pro.map(function(f){return [f,0];})).map(function(f){var on=ed==='pro'||f[1];return '<li class="'+(on?'on':'off')+'"><span class="upl2-ic">'+(on?CK:XK)+'</span><span>'+esc(f[0])+'</span></li>';}).join('')+'</ul>'+

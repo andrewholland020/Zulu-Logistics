@@ -97,6 +97,8 @@ function money(n){var v=Number(n)||0;if(D&&D.currency==='PKR')return 'Rs '+Math.
 function amt(){return D.currency==='PKR'?String(Math.round(Number(D.amount)||0)):(Number(D.amount)||0).toFixed(2);}
 var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 function fmtD(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||''));return m?MON[+m[2]-1]+' '+(+m[3])+', '+m[1]:'';}
+/* a yearly invoice (12x) covers 12 months from its renewal month */
+function ymPlus(s,n){var m=/^(\d{4})-(\d{2})/.exec(String(s||''));if(!m)return s;var y=+m[1],k=+m[2]+n;while(k>12){k-=12;y++;}return y+'-'+(k<10?'0':'')+k;}
 function ymL(s){var m=/^(\d{4})-(\d{2})/.exec(String(s||''));return m?MONL[+m[2]-1]+' '+m[1]:'';}
 function fmtT(s){var d=new Date(s);return isNaN(d)?'':d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' (New York time)';}
 function rpc(name,args){
@@ -116,7 +118,7 @@ function shell(inner,state){
   return (D.sample?'<div class="sample">SAMPLE · this is how your customers see the PAY NOW page</div>':'')+
     '<div class="card"><div class="brand"><img src="'+LOGO+'" alt=""><div><h1>ZULU HQ</h1><small>'+esc(D.product)+' subscription</small></div></div>'+
     '<div class="top">'+pill+'<div class="inv">Invoice #'+esc(D.no)+'</div><div class="amt">'+money(D.amount)+'</div>'+
-    '<div class="meta"><span><b>'+esc(D.office)+'</b></span><span>'+esc(D.product)+' '+esc(D.plan)+'</span><span>For <b>'+esc(ymL(D.month))+'</b></span>'+(state!=='paid'?'<span>Due <b>'+esc(fmtD(D.due))+'</b></span>':'')+'</div>'+
+    '<div class="meta"><span><b>'+esc(D.office)+'</b></span><span>'+esc(D.product)+' '+esc(D.plan)+'</span><span>For <b>'+esc(D.billing==='yearly'?ymL(D.month)+' to '+ymL(ymPlus(D.month,11)):ymL(D.month))+'</b>'+(D.billing==='yearly'?' (yearly)':'')+'</span>'+(state!=='paid'?'<span>Due <b>'+esc(fmtD(D.due))+'</b></span>':'')+'</div>'+
     (state!=='paid'&&D.paused?'<div class="note n-bad" style="margin-top:12px">Your '+esc(D.product)+' is paused. It opens again as soon as your payment is received.</div>':
      state!=='paid'&&D.deadline?'<div class="note n-warn" style="margin-top:12px">Please pay by <b>'+esc(fmtT(D.deadline))+'</b>, or your '+esc(D.product)+' will be paused until the payment is received.</div>':'')+
     '</div>'+inner+'<div class="foot">Secure payment page for invoice '+esc(D.no)+' only<div class="pwr">ZULU HQ · Powered by <b>Prohauls Services</b></div></div></div>';
