@@ -12398,10 +12398,25 @@ var IC={
   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   percent:'<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/>',
-  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/>'
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/>',
+  /* 17 Dec: 4 card icons drawn from the owner's reference pictures (Loads: Load rates, Drivers: Drivers earned,
+     Driver overview: Load revenue, My team: Team loads). {M} becomes a unique id for the cut-out mask. */
+  cashi:'<rect x="2.5" y="4" width="19" height="11" rx="1.2"/><circle cx="12" cy="9.5" r="2.4" fill="currentColor" stroke="none"/><circle cx="6.2" cy="9.5" r="1" fill="currentColor" stroke="none"/><circle cx="17.8" cy="9.5" r="1" fill="currentColor" stroke="none"/><path d="M2.5 18.2h19M2.5 21h19"/>',
+  udollar:'<circle cx="8.5" cy="7" r="3.6"/><path d="M2 20.5v-.8c0-3 2.9-5.2 6.5-5.2 1.5 0 2.8.3 3.9.9"/><path d="M18 11v10"/><path d="M20.6 13.4c-.5-.8-1.4-1.3-2.6-1.3-1.4 0-2.4.8-2.4 1.9 0 2.5 5 1.3 5 3.8 0 1.1-1 1.9-2.6 1.9-1.2 0-2.3-.5-2.8-1.3"/>',
+  bag:'<defs><mask id="{M}"><rect width="24" height="24" fill="#fff"/><path d="M12 10.6v8.8M14.1 12.6c-.4-.6-1.1-1-2.1-1-1.1 0-2 .6-2 1.5 0 2 4.2 1 4.2 3 0 .9-.9 1.5-2.2 1.5-1 0-1.8-.4-2.2-1.1" stroke="#000" stroke-width="1.5" fill="none"/></mask></defs><g mask="url(#{M})" fill="currentColor" stroke="none"><path d="M8.6 2.5h6.8l-1.7 3.7h-3.4z"/><rect x="9.2" y="6.9" width="5.6" height="1.5" rx=".7"/><path d="M9.6 9.2C6.4 11.2 4 14.6 4 17.6 4 20 5.9 21.5 8.4 21.5h7.2c2.5 0 4.4-1.5 4.4-3.9 0-3-2.4-6.4-5.6-8.4z"/></g>',
+  archivei:'<defs><mask id="{M}"><rect width="24" height="24" fill="#fff"/><path d="M9.8 13.4h4.4" stroke="#000" stroke-width="1.9" fill="none"/></mask></defs><g mask="url(#{M})" fill="currentColor" stroke="none"><rect x="2.5" y="3.5" width="19" height="5.2" rx="1.2"/><path d="M4 10h16v8.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></g>'
 };
-function pick(t){
+var gMk=0;
+function pick(t,s){
   t=String(t||'').toLowerCase();
+  /* 17 Dec: only these 4 cards get the owner's reference icons */
+  /* (Loads page "Load rates", Drivers page "Drivers earned", Driver overview "Load revenue" = the card whose line starts with RPM,
+     My team "Team loads"; other cards with the same words elsewhere keep their icon) */
+  var tt=t.trim();
+  if(tt==='load rates')return 'cashi';
+  if(tt==='drivers earned')return 'udollar';
+  if(tt==='load revenue'&&s&&/^RPM /.test((s.querySelector('.d')||{}).textContent||''))return 'bag';
+  if(tt==='team loads')return 'archivei';
   var ex={'active drivers':'ucheck','in-loop drivers':'users','on & off':'pulse','not responding':'alert','dead sales':'phoneoff','total drivers':'car','drivers added':'uplus',
     'on time':'ontime','late':'latei','absent / leave':'absenti','leave / absent':'absenti','not in yet':'notin','no. of sales':'shake','no of sales':'shake','reports':'file','total calls':'phonecall','pickups':'pickup','total pickups':'pickup','sales':'shake','total sales':'shake',
     'to check':'search','received':'check','not received':'nodollar','oldest waiting':'clock'}[t.trim()];
@@ -12426,7 +12441,7 @@ function deco(){
     if(s.closest('.doc,.pdfwrap'))continue;
     var k=s.querySelector('.k'),sp=document.createElement('span');
     sp.className='gico';sp.setAttribute('aria-hidden','true');
-    sp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[pick(k?k.textContent:'')]+'</svg>';
+    sp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC[pick(k?k.textContent:'',s)].replace(/\{M\}/g,function(){return 'gmk'+gMk;})+'</svg>';gMk++;
     s.insertBefore(sp,s.firstChild);
   }
 }
