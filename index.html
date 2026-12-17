@@ -2148,6 +2148,20 @@ html[data-skin="blue"]{--gm-bg:#0a1440;--gm-line:#2f6bff;--gm-act:linear-gradien
 .gs-sep{background:color-mix(in srgb,var(--gm-line) 35%,transparent)}
 .gs-grp{color:var(--gm-mut)}
 .gs-menu::-webkit-scrollbar{width:8px}.gs-menu::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px}
+/* 17 Dec: search box at the top of the Driver list (Add / Edit load) */
+.gs-menu.gs-hasq{padding-top:0}
+.gs-search{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;margin:0 -10px 8px;padding:12px 12px 10px;background:var(--gm-bg);border-bottom:1px solid color-mix(in srgb,var(--gm-line) 40%,transparent);border-radius:18px 18px 0 0}
+.gs-search>svg{position:absolute;left:24px;width:18px;height:18px;color:var(--gm-mut);pointer-events:none}
+.gs-search .gs-q{flex:1;min-width:0;height:42px;margin:0;padding:0 40px 0 40px;border-radius:12px;border:1.5px solid color-mix(in srgb,var(--gm-line) 55%,transparent);background:rgba(255,255,255,.06);color:var(--gm-ink);font:inherit;font-size:16px;outline:none;box-shadow:none;-webkit-appearance:none;appearance:none}
+.gs-search .gs-q::placeholder{color:var(--gm-mut);opacity:.85}
+.gs-search .gs-q:focus{border-color:var(--gm-line);background:rgba(255,255,255,.09);box-shadow:0 0 0 3px color-mix(in srgb,var(--g-acc) 30%,transparent)}
+.gs-search .gs-q::-webkit-search-cancel-button{display:none}
+.gs-qx{position:absolute;right:20px;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:var(--gm-ink);cursor:pointer}
+.gs-qx svg{width:15px;height:15px}.gs-qx:hover{background:rgba(255,255,255,.18)}
+.gs-qx[hidden],.gs-opt[hidden],.gs-empty[hidden]{display:none}
+.gs-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:22px 12px 26px;color:var(--gm-mut);font-size:.93rem;font-weight:600;text-align:center}
+.gs-empty svg{width:26px;height:26px;opacity:.7}
+@media (max-width:760px){.gs-hasq .gs-opt{min-height:48px}}
 
 /* row menus (⋮ on Loads, Follow-ups, Drivers) */
 :root:root #rowMenu.rmenu{background:radial-gradient(120% 80% at 100% 0%,color-mix(in srgb,var(--g-acc) 16%,transparent),transparent 60%),var(--gm-bg);color:var(--gm-ink);
@@ -12514,6 +12528,8 @@ var GS_IC={
   user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.4 4.2-6.5 8-6.5s7 2.1 8 6.5"/>',
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',
   dot:'<circle cx="12" cy="12" r="3"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  x:'<path d="M7 7l10 10M17 7L7 17"/>',
   tick:'<path d="M6 12.5l4 4 8-9"/>'
 };
 function gsSvg(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(GS_IC[k]||GS_IC.dot)+'</svg>';}
@@ -12545,21 +12561,31 @@ function gsKind(sel){
   if(/dispatcher|sales agent|employee/.test(txt))return 'user';
   return 'plain';
 }
+/* 17 Dec: lists with a search box at the top (Add / Edit load -> Driver). Works on phones too. */
+function gsSearchKind(sel){
+  if(!sel||sel.tagName!=='SELECT')return '';
+  var k=sel.getAttribute('data-gs-search');if(k)return k;
+  if(sel.name==='driverId'&&sel.closest('form[data-form="load"]'))return 'drivers';
+  return '';
+}
 function gsOk(sel){
   if(!sel||sel.tagName!=='SELECT'||sel.multiple||(sel.size&&sel.size>1)||sel.disabled)return false;
   if(sel.closest('.doc,.pdfwrap,#gsMenu'))return false;
+  if(gsSearchKind(sel))return true;
   return !!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches);
 }
-var gs={menu:null,sel:null,act:-1,items:[],typed:'',typedT:0};
+var gs={menu:null,sel:null,act:-1,items:[],typed:'',typedT:0,q:null};
 function gsClose(focus){
-  if(!gs.menu)return;var s=gs.sel;gs.menu.remove();gs.menu=null;gs.sel=null;gs.items=[];
+  if(!gs.menu)return;var s=gs.sel;gs.menu.remove();gs.menu=null;gs.sel=null;gs.items=[];gs.q=null;
   if(s){s.removeAttribute('data-gs-open');s.setAttribute('aria-expanded','false');if(focus)try{s.focus();}catch(e){}}
 }
 function gsPlace(){
   if(!gs.menu||!gs.sel)return;
-  var r=gs.sel.getBoundingClientRect(),m=gs.menu,vh=window.innerHeight,vw=window.innerWidth;
+  var vv=window.visualViewport,r=gs.sel.getBoundingClientRect(),m=gs.menu,vh=vv&&gs.q?Math.min(window.innerHeight,vv.height+vv.offsetTop):window.innerHeight,vw=window.innerWidth;
   if(r.bottom<0||r.top>vh){gsClose(false);return;}
-  var w=Math.max(r.width,230);m.style.minWidth=w+'px';m.style.maxWidth=Math.max(w,Math.min(460,vw-16))+'px';
+  var w=Math.max(r.width,230);
+  if(gs.q&&vw<=760){w=vw-16;m.style.minWidth=w+'px';m.style.maxWidth=w+'px';}
+  else{m.style.minWidth=w+'px';m.style.maxWidth=Math.max(w,Math.min(460,vw-16))+'px';}
   var below=vh-r.bottom-12,above=r.top-12,up=below<240&&above>below,room=Math.max(140,Math.min(400,up?above:below));
   m.style.maxHeight=room+'px';
   var left=Math.min(r.left,vw-m.offsetWidth-8);m.style.left=Math.max(8,left)+'px';
@@ -12575,9 +12601,33 @@ function gsChoose(idx){
   gsClose(true);
   if(changed){s.selectedIndex=idx;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));}
 }
+function gsNorm(t){return String(t||'').toLowerCase().replace(/\s+/g,' ').trim();}
+function gsFilter(){
+  if(!gs.menu||!gs.q)return;
+  var q=gsNorm(gs.q.value),all=gs.menu.querySelectorAll('.gs-opt'),vis=[];
+  for(var i=0;i<all.length;i++){var el=all[i],hit=!q||el.getAttribute('data-q').indexOf(q)>-1;el.hidden=!hit;if(hit&&!el.classList.contains('dis'))vis.push(el);}
+  gs.items=vis;
+  var em=gs.menu.querySelector('.gs-empty');if(em)em.hidden=!!vis.length;
+  var cl=gs.menu.querySelector('.gs-qx');if(cl)cl.hidden=!gs.q.value;
+  var cur=-1;if(!q)vis.forEach(function(el,j){if(+el.dataset.i===gs.sel.selectedIndex)cur=j;});
+  gsSetAct(vis.length?(cur<0?0:cur):-1,true);
+  if(q)gs.menu.scrollTop=0;
+  gsPlace();
+}
+/* phones: move the chosen field up near the top of the form (below the form title), so the list and the keyboard both fit */
+function gsLift(sel){
+  var sc=sel.parentNode;
+  while(sc&&sc!==document.body&&sc!==document.documentElement){var oy=getComputedStyle(sc).overflowY;if((oy==='auto'||oy==='scroll')&&sc.scrollHeight>sc.clientHeight)break;sc=sc.parentNode;}
+  if(!sc||sc===document.body||sc===document.documentElement){try{sel.scrollIntoView({block:'center'});}catch(e){}return;}
+  var hd=sel.closest('.sheet')&&sel.closest('.sheet').querySelector('.sheethead'),r=(sel.closest('label')||sel).getBoundingClientRect(),cr=sc.getBoundingClientRect();
+  var top=Math.max(cr.top,hd?hd.getBoundingClientRect().bottom:cr.top)+12;
+  sc.scrollTop+=r.top-top;
+}
 function gsOpen(sel){
   gsClose(false);
-  var m=document.createElement('div');m.id='gsMenu';m.className='gs-menu';m.setAttribute('role','listbox');
+  var sk=gsSearchKind(sel),touch=!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches);
+  if(sk&&window.innerWidth<=760)gsLift(sel);
+  var m=document.createElement('div');m.id='gsMenu';m.className='gs-menu'+(sk?' gs-hasq':'');m.setAttribute('role','listbox');
   var lab=sel.getAttribute('aria-label')||(sel.labels&&sel.labels[0]&&sel.labels[0].textContent)||'';if(lab)m.setAttribute('aria-label',lab.trim());
   var opts=[].slice.call(sel.options),h='',items=[],first=opts[0];
   var head=first&&first.value===''&&/^choose /i.test(first.text);
@@ -12589,18 +12639,29 @@ function gsOpen(sel){
     if(/^custom range$/i.test(o.text.trim())&&i>0)h+='<div class="gs-sep" role="separator"></div>';
     var t=o.text,mm=t.match(/^(.*?)\s*(\([^)]*\))\s*$/),ic=gsIcon(t),on=sel.selectedIndex===i;
     var cls='gs-opt'+(on?' on':'')+(o.disabled?' dis':'')+(ic==='play'?' ok':'');
-    h+='<div class="'+cls+'" data-i="'+i+'" role="option" aria-selected="'+on+'"'+(o.disabled?' aria-disabled="true"':'')+'>'+
+    h+='<div class="'+cls+'" data-i="'+i+'" data-q="'+gsEsc(gsNorm(t))+'" role="option" aria-selected="'+on+'"'+(o.disabled?' aria-disabled="true"':'')+'>'+
       '<span class="gs-ic">'+(on?gsSvg('tick'):gsSvg(ic||'dot'))+'</span><span class="gs-tx">'+(mm?'<b>'+gsEsc(mm[1])+'</b> <small>'+gsEsc(mm[2])+'</small>':'<b>'+gsEsc(t)+'</b>')+'</span>'+
       (on?'<span class="gs-ck">'+gsSvg('tick')+'</span>':'')+'</div>';
   });
-  var lt=gsLabel(sel);if(lt&&!head)h='<div class="gs-lab">'+gsEsc(lt)+'</div>'+h;
+  var lt=gsLabel(sel);
+  if(sk){
+    var nm=sk==='drivers'?'drivers':'items';
+    h='<div class="gs-search">'+gsSvg('search')+'<input class="gs-q" type="search" placeholder="Search '+nm+' by name…" aria-label="Search '+nm+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">'+
+      '<button class="gs-qx" type="button" aria-label="Clear search" hidden>'+gsSvg('x')+'</button></div>'+h+'<div class="gs-empty" role="status" hidden>'+gsSvg('search')+'<span>No '+nm+' found</span></div>';
+  }else if(lt&&!head)h='<div class="gs-lab">'+gsEsc(lt)+'</div>'+h;
   m.innerHTML=h;document.body.appendChild(m);
   gs.menu=m;gs.sel=sel;gs.items=[].slice.call(m.querySelectorAll('.gs-opt:not(.dis),.gs-head'));
+  gs.q=sk?m.querySelector('.gs-q'):null;
   sel.setAttribute('data-gs-open','1');sel.setAttribute('aria-expanded','true');
   gsPlace();
   var cur=-1;gs.items.forEach(function(el,j){if(+el.dataset.i===sel.selectedIndex)cur=j;});
   gsSetAct(cur<0?0:cur,true);
-  m.addEventListener('mousedown',function(e){e.preventDefault();});
+  m.addEventListener('mousedown',function(e){if(!e.target.closest('.gs-q'))e.preventDefault();});
+  if(gs.q){
+    gs.q.addEventListener('input',gsFilter);
+    m.querySelector('.gs-qx').addEventListener('click',function(){gs.q.value='';gsFilter();try{gs.q.focus();}catch(x){}});
+    if(!touch)try{gs.q.focus({preventScroll:true});}catch(x){}
+  }
   m.addEventListener('click',function(e){var it=e.target.closest('[data-i]');if(it&&!it.classList.contains('dis'))gsChoose(+it.dataset.i);});
   m.addEventListener('mousemove',function(e){var it=e.target.closest('[data-i]');if(it){var j=gs.items.indexOf(it);if(j>-1&&j!==gs.act)gsSetAct(j,false);}});
 }
@@ -12624,21 +12685,32 @@ document.addEventListener('mousedown',function(e){
 document.addEventListener('keydown',function(e){
   var t=e.target;
   if(gs.menu){
-    var k=e.key,n=gs.items.length;
-    if(k==='Escape'){e.preventDefault();e.stopPropagation();gsClose(true);return;}
+    var k=e.key,n=gs.items.length,inQ=!!(gs.q&&t===gs.q);
+    if(k==='Escape'){e.preventDefault();e.stopPropagation();if(inQ&&gs.q.value){gs.q.value='';gsFilter();return;}gsClose(true);return;}
     if(k==='Tab'){gsClose(false);return;}
+    if(inQ&&(k==='Home'||k==='End'||k===' '||k.length===1||k==='Backspace'||k==='Delete'||k==='ArrowLeft'||k==='ArrowRight')){e.stopPropagation();return;}
+    if(gs.q&&!inQ&&k.length===1&&/\S/.test(k)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){try{gs.q.focus();}catch(x){}return;}
     if(k==='ArrowDown'){e.preventDefault();gsSetAct(Math.min(n-1,gs.act+1),true);return;}
     if(k==='ArrowUp'){e.preventDefault();gsSetAct(Math.max(0,gs.act-1),true);return;}
     if(k==='Home'){e.preventDefault();gsSetAct(0,true);return;}
     if(k==='End'){e.preventDefault();gsSetAct(n-1,true);return;}
-    if(k==='Enter'||k===' '){e.preventDefault();e.stopPropagation();var it=gs.items[gs.act];if(it)gsChoose(+it.dataset.i);return;}
+    if(k==='Enter'||k===' '){e.preventDefault();e.stopPropagation();var it=gs.items[gs.act];if(it&&!it.hidden)gsChoose(+it.dataset.i);return;}
     if(k.length===1&&/\S/.test(k)){var now=Date.now();gs.typed=(now-gs.typedT<700?gs.typed:'')+k.toLowerCase();gs.typedT=now;
       for(var j=0;j<n;j++){if(gs.items[j].textContent.trim().toLowerCase().indexOf(gs.typed)===0){gsSetAct(j,true);break;}}e.preventDefault();return;}
     return;
   }
   if(t&&t.tagName==='SELECT'&&gsOk(t)&&(e.key==='Enter'||e.key===' '||e.key==='F4'||(e.altKey&&(e.key==='ArrowDown'||e.key==='ArrowUp')))){e.preventDefault();gsOpen(t);}
 },true);
-window.addEventListener('resize',function(){gsClose(false);});
+window.addEventListener('resize',function(){if(gs.q&&document.activeElement===gs.q){gsPlace();return;}gsClose(false);});
+if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(gs.q)gsPlace();});
+/* phones: a list with a search box opens our own list instead of the phone's picker */
+document.addEventListener('touchstart',function(e){
+  var s=e.target&&e.target.closest?e.target.closest('select'):null;
+  if(!s||!gsSearchKind(s)||!gsOk(s))return;
+  e.preventDefault();
+  if(gs.menu&&gs.sel===s){gsClose(false);return;}
+  gsOpen(s);
+},{capture:true,passive:false});
 window.addEventListener('blur',function(){gsClose(false);});
 document.addEventListener('scroll',function(e){if(gs.menu&&!(e.target&&e.target.closest&&e.target.closest('#gsMenu')))gsPlace();},true);
 
