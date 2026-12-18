@@ -1,0 +1,8 @@
+# ZULU portal - security headers (Cloudflare Pages reads this file; GitHub Pages ignores it).
+# M5, 18 Dec 2026: the portal may only be shown inside its own website (no click-jacking).
+/*
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()
