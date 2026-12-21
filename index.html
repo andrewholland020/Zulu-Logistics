@@ -2245,6 +2245,7 @@ html.g-enter .app>.rail{animation:gRailIn .5s cubic-bezier(.2,.8,.2,1) both}
 html.g-enter .app>.main{animation:gMainIn .6s ease-out both}
 @keyframes gRailIn{from{transform:translateX(-24px);opacity:.6}to{transform:none;opacity:1}}
 @keyframes gMainIn{from{opacity:.25;transform:translateY(10px)}to{opacity:1;transform:none}}
+html.g-restore .g-loading .g-lside,html.g-restore .g-lbar i{animation:none}
 @media (prefers-reduced-motion:reduce){.g-loading .g-lside,html.g-enter .app>.rail,html.g-enter .app>.main,.g-lbar i{animation:none}}
 
 /* 16 Dec: Settings tabs fit a phone screen (2 × 2) instead of pushing the whole page wider */
@@ -2426,6 +2427,7 @@ html.railmini .g-railarrow svg{transform:rotate(180deg)}
 .devthis{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:.75rem;font-weight:700;background:var(--accent,#2563eb);color:#fff}
 .devfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 table.nodev .devcell{display:none}
+.znote{margin:10px 0 0;padding:9px 12px;border-radius:10px;border:1px solid #f3c77a;background:#fff7e6;color:#7a4a00;font-size:.86rem;line-height:1.45}html[data-mode=dark] .znote{background:#3a2a0d;color:#ffd99a;border-color:#7a5a20}
 </style>
 
 <div id="root"></div>
@@ -2445,7 +2447,9 @@ function r2(n){return Math.round((Number(n)+Number.EPSILON)*100)/100;}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad(n){return String(n).padStart(2,'0');}
 function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
-var TODAY=iso(new Date());
+/* M1: the business date comes from the company time zone (coTz), not from the computer's own clock */
+function zBizDay(){try{return coDate(new Date());}catch(e){return iso(new Date());}}
+var TODAY=zBizDay();
 function parts(s){var p=String(s).split('-').map(Number);return p;}
 function fmtD(s){if(!s)return '—';var p=parts(s);return new Date(p[0],p[1]-1,p[2]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
 function addDays(s,n){var p=parts(s);return iso(new Date(p[0],p[1]-1,p[2]+n));}
@@ -3045,7 +3049,7 @@ async function refreshData(force){
   var ae=document.activeElement;
   if(!force&&ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
   if(hasUnsaved())return;
-  try{var ok=await loadAll(true);if(ok!==false&&session)render();}catch(e){}
+  try{var ok=await loadAll(true);if(ok!==false&&session){bgRender=true;try{render();}finally{bgRender=false;}}}catch(e){}
 }
 async function startSession(){
   var u=await sb.auth.getUser();
@@ -3268,6 +3272,7 @@ async function saveSalesDriver(f){
   var pct=Number(String(d.feePct==null?'':d.feePct).replace('%','').trim());
   if(String(d.feePct==null?'':d.feePct).trim()===''||!isFinite(pct)||pct<=0||pct>100){toast('Enter the dispatch fee as a percentage between 0.1 and 100.');return;}
   rec.feePct=Math.round(pct*100)/100;
+  if((rec.feePct<1||rec.feePct>20)&&String(rec.feePct)!==String(old&&old.feePct)){toast('Dispatch fee % must be between 1% and 20%.');return;}
   if(!old){var feeErr=readFeeFields(d,rec,null);if(feeErr){toast(feeErr);return;}}
   if(rec.zip&&!/^\d{5}(-\d{4})?$/.test(rec.zip)){toast('Enter a 5-digit ZIP code.');return;}
   if(rec.email&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rec.email)){toast('That email address does not look right.');return;}
@@ -3890,7 +3895,23 @@ function chatBtn(id){
 }
 function chatTime(ts){var d=new Date(ts);if(isNaN(d.getTime()))return '';return coDate(d)===coToday()?d.toLocaleTimeString('en-US',{timeZone:coTz(),hour:'numeric',minute:'2-digit'}):d.toLocaleDateString('en-US',{timeZone:coTz(),month:'short',day:'numeric'});}
 function chatClock(ts){var d=new Date(ts);return isNaN(d.getTime())?'':d.toLocaleTimeString('en-US',{timeZone:coTz(),hour:'numeric',minute:'2-digit'});}
-function quietRender(){var ae=document.activeElement;if(!$('modal').hidden||CAL||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;render();}
+/* M1: a tab left open over midnight (company time) moves to the new day by itself */
+setInterval(function(){var t=zBizDay();if(t===TODAY)return;var old=TODAY;TODAY=t;
+  try{if(ui.ym===old.slice(0,7))ui.ym=t.slice(0,7);if(ui.reportYm===old.slice(0,7))ui.reportYm=t.slice(0,7);}catch(e){}
+  try{if(session&&db)quietRender();}catch(e){}},60000);
+
+/* M4: a dispatcher who books a load for another dispatcher is told, before saving, that it moves to them */
+function m4Note(f){
+  if(!f||!session||session.role!=='dispatcher')return;
+  var s=f.querySelector('select[name="dispatcherId"]');if(!s)return;
+  var n=f.querySelector('#m4note'),other=s.value&&s.value!==session.empId;
+  if(!other){if(n)n.remove();return;}
+  if(!n){n=document.createElement('p');n.id='m4note';n.className='znote';var lab=s.closest('label')||s;lab.parentNode.insertBefore(n,lab.nextSibling);}
+  var who=nm(getEmp(s.value))||'the other dispatcher';
+  n.textContent='After saving, this load moves to '+who+'. It leaves your list and only '+who+' (and the office) can change it.';
+}
+document.addEventListener('change',function(e){var s=e.target;if(s&&s.name==='dispatcherId'){var f=s.closest&&s.closest('form[data-form="load"]');if(f)m4Note(f);}});
+function quietRender(){var ae=document.activeElement;if(!$('modal').hidden||CAL||(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)))return;bgRender=true;try{render();}finally{bgRender=false;}}
 
 async function loadChatList(announce){
   if(!sb||!session)return;
@@ -4812,7 +4833,8 @@ async function loadHealth(){
   el.innerHTML='<div class="pad muted">Checking…</div>';
   var r;try{r=await sb.rpc('zulu_notification_health');}catch(e){r={error:e};}
   el=$('healthBody');if(!el)return;
-  if(r.error){el.innerHTML='<div class="pad"><p style="margin:0;color:var(--bad)"><b>Notifications are not set up in the database.</b></p><p class="muted small" style="margin:6px 0 0">Run <b>migration_2026_10b_notifications_fix.sql</b> in the Supabase SQL Editor, then reload. Details: '+esc(r.error.message||String(r.error))+'</p></div>';return;}
+  if(r.error){el.innerHTML='<div class="pad"><p style="margin:0;color:var(--bad)"><b>Could not check the notifications right now.</b></p><p class="muted small" style="margin:6px 0 0">Try again in a minute. If it keeps failing, report it from User &amp; Support. Details: '+esc(r.error.message||String(r.error))+'</p></div>';return;}
+  if(!r.data||typeof r.data!=='object'||!Object.keys(r.data).length){el.innerHTML='<div class="pad muted">Could not check right now (no answer from the database). Try again in a minute.</div>';return;}
   var h=r.data||{},bad=function(c){return c?'<span class="pill p-paid">OK</span>':'<span class="pill p-overdue">Problem</span>';};
   var rows=(h.recent||[]).map(function(x){
     return '<tr><td>'+esc(fmtStamp(x.created_at))+'</td><td>'+esc(NOTE_EVENT[x.event]||x.event)+'</td><td class="mono small">'+esc(x.record_id||'')+'</td><td class="num">'+(x.event==='error'?'—':x.inserted+' of '+x.recipients)+'</td><td class="small'+(x.detail?'" style="color:var(--warn)':'')+'">'+esc(x.detail||'')+'</td></tr>';}).join('');
@@ -5282,6 +5304,7 @@ function calPick(v){
 function rememberPw(){}
 function resetUrl(){return location.origin+location.pathname;}
 function renderLogin(err,ok){
+  try{if(typeof bootEnd==='function')bootEnd();}catch(e){}
   var s=db.settings;
   $('root').innerHTML=
   '<div class="login"><form class="logincard" data-form="login" autocomplete="on">'+
@@ -5349,7 +5372,7 @@ function renderPaused(st){
 
 /* ---------- shell ---------- */
 /* never let one redraw start inside another (for example when a field loses focus mid-redraw) */
-var renderBusy=false,renderAgain=false;
+var renderBusy=false,renderAgain=false,bgRender=false,lastRootHtml='',lastRootEl=null;
 function render(){
   if(renderBusy){renderAgain=true;return;}
   renderBusy=true;
@@ -5375,7 +5398,17 @@ function renderNow(){
     (!storageOk?'<div class="banner"><span>This browser is blocking storage, so changes will be lost when you close the page.</span></div>':'')+
     (ui.page===pages[0]?greetHtml():'')+pageHtml()+
   '</main>'+mTabsHtml()+mMenuHtml()+'</div>';
-  $('root').innerHTML=html;
+  /* flicker fix: a background refresh (every 15 s, first chat list, saved settings) that would draw exactly the same
+     screen leaves the screen alone instead of rebuilding it */
+  var root=$('root');
+  if(bgRender&&html===lastRootHtml&&lastRootEl&&lastRootEl.parentNode===root){
+    if(ui.page==='settings'&&session.role==='admin')loadHealth();
+    if(ui.page==='invoices'||ui.page==='settings'||ui.page==='payments')loadInvMails();
+    if(isOffice())loadPayClaims();
+    return;
+  }
+  root.innerHTML=html;lastRootHtml=html;lastRootEl=root.firstElementChild;
+  if(document.documentElement.classList.contains('g-restore'))bootEnd();  /* the portal is on screen: restore mode ends */
   mAfterRender();
   if(ui.page==='loads')bindLoadsFilter();
   if(ui.page==='settings'&&session.role==='admin')loadHealth();
@@ -6649,7 +6682,7 @@ function loadForm(l){
     field('Delivery city','dest',l.dest,{required:true})+
     field('Pickup date','pickup',l.pickup,{type:'date',required:true})+
     field('Delivery date','delivery',l.delivery,{type:'date',required:true})+
-    field('Load rate (USD)','rate',l.rate,{type:'number',step:'0.01',min:0,required:true,hint:'Total agreed with the customer. The driver\'s dispatch fee is deducted from this on the invoice.'})+
+    field('Load rate (USD)','rate',l.rate,{type:'number',step:'0.01',min:0,max:20000,required:true,hint:'Total agreed with the customer. The driver\'s dispatch fee is deducted from this on the invoice.'})+
     (locked?'':rcFieldHtml(l))+
     '<div class="formfoot">'+(!isNew&&canDelLoad(l)?'<button class="btn danger" type="button" data-action="delete-load" data-id="'+l.id+'">Delete</button>':'')+
     '<button class="btn" type="button" data-action="close-modal">Cancel</button>'+(locked?'':'<button class="btn primary" type="submit" id="loadSave">Save load</button>')+'</div>'+
@@ -6814,7 +6847,8 @@ function readFeeFields(d,rec,old){
   if(d.feeMode===undefined)return '';
   rec.feeMode=d.feeMode==='flat'?'flat':'pct';
   var fr=Number(String(d.flatRate||'').trim());
-  if(rec.feeMode==='flat'){if(!isFinite(fr)||fr<=0)return 'Enter the flat rate per week in USD, for example 300.';rec.flatRate=Math.round(fr*100)/100;}
+  if(rec.feeMode==='flat'){if(!isFinite(fr)||fr<=0)return 'Enter the flat rate per week in USD, for example 300.';rec.flatRate=Math.round(fr*100)/100;
+    if(rec.flatRate>5000&&String(rec.flatRate)!==String(old&&old.flatRate))return 'Flat rate must be between $0 and $5,000 a week.';}
   else rec.flatRate='';
   var ts=[],bad='';
   Object.keys(d).forEach(function(k){var m=/^trk_type_(\d+)$/.exec(k);if(!m)return;
@@ -6824,6 +6858,8 @@ function readFeeFields(d,rec,old){
     if(len&&!truckLenOf(len)){bad='Enter each truck length in feet, for example 48.';return;}
     var p=Number(pct);
     if(rec.feeMode==='pct'&&(pct===''||!isFinite(p)||p<=0||p>100)){bad='Enter the dispatch fee % (0.1 to 100) for every added truck.';return;}
+    var oldT=old&&Array.isArray(old.trucks)?old.trucks.filter(function(t){return t.id===String(d['trk_id_'+i]||'');})[0]:null;
+    if(rec.feeMode==='pct'&&(p<1||p>20)&&String(Math.round(p*100)/100)!==String(oldT&&oldT.feePct)){bad='Truck fee % must be between 1% and 20%.';return;}
     ts.push({id:String(d['trk_id_'+i]||'')||uid('t'),type:TRUCK_TYPES.indexOf(type)>-1?type:'Other',len:truckLenOf(len),unit:unit,feePct:pct===''||!isFinite(p)?'':Math.round(p*100)/100});
   });
   if(bad)return bad;
@@ -9074,7 +9110,11 @@ var actions={
   'm-notes':function(){closeMenu('replace');openNotes();},
   'paused-retry':function(){$('root').innerHTML='<div class="login"><div class="logincard"><div class="plate"><b>'+esc(offName())+'</b><span>Checking…</span></div></div></div>';startSession();},
   'paused-out':function(){manualOut=true;var done=function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;};sb.auth.signOut({scope:'local'}).then(done,done);},
-  'logout':function(){manualOut=true;supStop();clearInterval(pollT);clearInterval(notesT);chatReset();notes=[];notesOk=false;document.title=baseTitle;sb.auth.signOut({scope:'local'}).then(function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;},function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;});},
+  'logout':function(el){
+    /* L5: sign out also removes this login's kept edits and half-filled form from this browser; warn first if unsaved */
+    try{if(hasUnsaved()&&!(window._zOutAsk&&Date.now()-window._zOutAsk<6000)){window._zOutAsk=Date.now();toast('Some changes are not saved yet. Wait a moment, or click Sign out again within 6 seconds to leave without them.');return;}}catch(e){}
+    try{var kk=keepKey(),dk=draftKey();if(kk)localStorage.removeItem(kk);if(dk)localStorage.removeItem(dk);}catch(e){}
+    manualOut=true;supStop();clearInterval(pollT);clearInterval(notesT);chatReset();notes=[];notesOk=false;document.title=baseTitle;sb.auth.signOut({scope:'local'}).then(function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;},function(){session=null;db=blank();ui.page='overview';renderLogin('');manualOut=false;});},
   'close-modal':closeModal,
   'dev-out-others':function(el){
     if(!confirmTwice(el,'Click again to sign out the other devices'))return;
@@ -9643,6 +9683,15 @@ var forms={
     if(!okDate(rec.pickup)||!okDate(rec.delivery)){toast('Enter the dates as YYYY-MM-DD, or pick them from the calendar.');return;}
     var tk=getTruck(getDrv(rec.driverId),d.truckId);rec.truckId=tk&&tk.id!=='main'?tk.id:'';
     if(rec.delivery<rec.pickup){toast('Delivery date is before pickup.');return;}
+    /* M3: same limit as the database (zulu_check_numbers), so the form never says "saved" for a refused load */
+    if(!(rec.rate>=0&&rec.rate<=20000)&&String(rec.rate)!==String(l&&l.rate)){toast('Load rate must be between $0 and $20,000.');return;}
+    /* M2: the same load number twice for one driver is usually a double entry: warn once, a second Save saves it */
+    var dupKey=rec.ref.toLowerCase()+'|'+rec.driverId;
+    var dup=rec.ref&&db.loads.filter(function(x){return x!==l&&!isCx(x)&&x.driverId===rec.driverId&&String(x.ref||'').trim().toLowerCase()===rec.ref.toLowerCase();})[0];
+    if(dup&&f.dataset.dupOk!==dupKey){f.dataset.dupOk=dupKey;
+      var dn=f.querySelector('#dupNote');if(!dn){dn=document.createElement('p');dn.id='dupNote';dn.className='znote';var ft=f.querySelector('.formfoot');if(ft)ft.parentNode.insertBefore(dn,ft);else f.appendChild(dn);}
+      dn.textContent='Load number '+rec.ref+' is already used for this driver ('+fmtD(dup.pickup)+', '+money(dup.rate)+', '+dup.status+'). Check that this is not a double entry. Press Save again to save it anyway.';
+      toast('This load number is already used for this driver. Check it, then press Save again to save anyway.');return;}
     var bname=String(d.brokerName||'').trim();
     if(!bname){toast('Enter the broker company name.');return;}
     var bmc=normMc(d.brokerMc),agIn={name:String(d.agentName||'').trim(),email:String(d.agentEmail||'').trim(),phone:String(d.agentPhone||'').trim(),ext:digitsOnly(d.agentExt)};
@@ -9696,6 +9745,7 @@ var forms={
     }
     var cur=d.id?getDrv(d.id):null,want=d.driverStatus;
     var feeErr=readFeeFields(d,rec,cur);if(feeErr){toast(feeErr);return;}
+    if(rec.feeMode!=='flat'&&String(d.feePct||'').trim()!==''&&(rec.feePct<1||rec.feePct>20)&&String(rec.feePct)!==String(cur&&cur.feePct)){toast('Dispatch fee % must be between 1% and 20%.');return;}
     if(want&&DSTATUS.indexOf(want)>-1&&(!cur||drvStatus(cur)!==want)){
       if(want==='Active'&&(!cur||!doneLoads(cur).length)){toast('A driver can be marked Active after their first completed load.');return;}
       var now=new Date().toISOString();rec.driverStatus=want;rec.statusAt=now;rec.statusBy=session.name||session.email;
@@ -10646,6 +10696,7 @@ window.addEventListener('error',function(e){
   if(!session)return;
   var m=String(e&&e.message||'');
   if(!m||/^Script error\.?$/i.test(m)||/ResizeObserver/i.test(m))return;
+  if(/(chrome|moz|safari-web)-extension:\/\//i.test(String(e.filename||'')+' '+String(e.error&&e.error.stack||'')))return;  /* L15: browser add-ons */
   var src=String(e.filename||'');if(src&&src.indexOf(location.origin)!==0)return;  /* browser add-ons, not the portal */
   supReport('error',m,(src.split('/').pop()||'page')+' line '+(e.lineno||0)+':'+(e.colno||0)+(e.error&&e.error.stack?'\n'+String(e.error.stack).slice(0,1400):''));
 });
@@ -10653,6 +10704,7 @@ window.addEventListener('unhandledrejection',function(e){
   if(!session)return;
   var r=e&&e.reason,m=String(r&&r.message||r||'');
   if(!m||/Failed to fetch|NetworkError|Load failed|AbortError|network|timeout/i.test(m))return;
+  if(/(chrome|moz|safari-web)-extension:\/\//i.test(String(r&&r.stack||'')))return;  /* L15: browser add-ons */
   supReport('error',m,r&&r.stack?String(r.stack).slice(0,1400):'');
 });
 
@@ -11539,7 +11591,14 @@ function fitSoon(){clearTimeout(fitT);fitT=setTimeout(fitTables,60);}
 try{new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var n=ms[i].target;if(n&&n.closest&&n.closest('.tablewrap')&&ms[i].type==='attributes')continue;fitSoon();return;}}).observe(document.body,{childList:true,subtree:true});}catch(e){}
 window.addEventListener('resize',fitSoon);
 /* ---------- boot ---------- */
-db=blank();renderLogin('');
+/* flicker fix: if this browser still holds a sign-in, show the "Loading your data…" screen straight away instead of
+   drawing the sign-in form first. html.g-restore also turns off the sign-in -> portal slide / fade (only for a fresh sign-in). */
+function savedLogin(){try{var v=JSON.parse(localStorage.getItem('zulu-portal-auth')||'null');return !!(v&&(v.access_token||v.refresh_token||(v.currentSession&&v.currentSession.access_token)));}catch(e){return false;}}
+function bootLoading(){$('root').innerHTML='<div class="login"><div class="logincard"><div class="plate"><b>'+esc(db.settings.company)+'</b><span>Loading your data…</span></div></div></div>';}
+function bootEnd(){document.documentElement.classList.remove('g-restore');}
+var bootRestore=!/(^|[#&?])type=recovery|error_code=|error=access_denied/.test((location.hash||'')+location.search)&&savedLogin();
+db=blank();
+if(bootRestore){document.documentElement.classList.add('g-restore');bootLoading();}else renderLogin('');
 /* =====================================================================
    10 Dec 2026 (migration 12q): sidebar in groups, top bar with Inbox + Bell, My Profile menu,
    personal Settings (fonts, notification sounds, portal notifications on/off) saved per login,
@@ -12269,7 +12328,8 @@ if(!window.supabase||SB_KEY==='__SB_KEY__'){
       else renderLogin('That reset link is not valid. Use Forgot your password to get a new one.');
       return;}
     if(r.data&&r.data.session)return startSession();
-  });
+    if(bootRestore){bootEnd();renderLogin('');}
+  },function(){if(bootRestore){bootEnd();renderLogin('');}});
 }
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('App helper not registered',e);});});
@@ -13033,6 +13093,7 @@ document.addEventListener('scroll',function(e){if(gs.menu&&!(e.target&&e.target.
 /* first screen after sign in fades in smoothly (only once, right after the loading screen) */
 function gEnter(){
   if(!gWasLogin)return;var a=document.querySelector('#root>.app,.app');if(!a)return;
+  if(document.documentElement.classList.contains('g-restore')){gWasLogin=0;bootEnd();return;}
   gWasLogin=0;document.documentElement.classList.add('g-enter');setTimeout(function(){document.documentElement.classList.remove('g-enter');},900);
 }
 /* icons for the side menu items, the menu pop-outs and the row menus (decoration only) */
