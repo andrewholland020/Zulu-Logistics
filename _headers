@@ -1,8 +1,18 @@
 # ZULU portal - security headers (Cloudflare Pages reads this file; GitHub Pages ignores it).
 # M5, 18 Dec 2026: the portal may only be shown inside its own website (no click-jacking).
+# 23 Dec 2026 (security remediation, item 3): HSTS, more of the page rules as a real header, cross-origin rules.
+# The full Content-Security-Policy (which sites scripts, styles, Supabase may come from) stays in each page's
+# <meta> tag; the header below adds the parts a <meta> tag cannot do. Browsers apply both together.
 /*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Frame-Options: SAMEORIGIN
-  Content-Security-Policy: frame-ancestors 'self'
+  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  X-Permitted-Cross-Domain-Policies: none
+
+# the service worker and the app pages must never be served from an old cache by the browser
+/sw.js
+  Cache-Control: no-cache

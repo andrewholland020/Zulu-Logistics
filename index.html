@@ -381,7 +381,7 @@ function count(){var els=s.querySelectorAll('[data-n]'),t0=null;function f(t){if
 if(rm){var e2=s.querySelectorAll('[data-n]');for(var i=0;i<e2.length;i++)e2[i].textContent=(e2[i].getAttribute('data-p')||'')+Number(e2[i].getAttribute('data-n')).toLocaleString('en-US');}else setTimeout(count,2250);
 function done(){if(s.classList.contains('out'))return;s.classList.add('out');setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},750);}
 setTimeout(done,rm?1400:5100);document.getElementById('splashSkip').addEventListener('click',done);s.addEventListener('click',done);
-document.addEventListener('keydown',function(e){if(e.key==='Escape'||e.key==='Enter')done();});})();</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+document.addEventListener('keydown',function(e){if(e.key==='Escape'||e.key==='Enter')done();});})();</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cabin:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:wght@700;800&display=swap">
@@ -4421,7 +4421,13 @@ function chatSeenOpen(id){
 /* ---------- file viewer: pictures, PDFs and text files open inside the portal ---------- */
 var PDFJS_SRC='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFJS_WORKER='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
     /* seal checks (SRI): the browser refuses these files if the CDN ever serves something different */
-    PDFJS_SRI='sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e';
+    PDFJS_SRI='sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e',
+    PDFJS_WORKER_SRI='sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2';
+/* the PDF viewer's worker cannot carry a seal check itself, so it is downloaded, checked, and run from a local copy */
+function pdfWorkerUrl(){
+  return fetch(PDFJS_WORKER,{integrity:PDFJS_WORKER_SRI,mode:'cors',credentials:'omit'}).then(function(r){if(!r.ok)throw new Error('worker');return r.blob();})
+    .then(function(b){return URL.createObjectURL(new Blob([b],{type:'text/javascript'}));});
+}
 var zvCur=null,zvTok=0,pdfjsP=null;
 function zvOpen(){var v=$('zv');return !!(v&&!v.hidden);}
 function zvKind(type,name){
@@ -4437,7 +4443,8 @@ function loadPdfJs(){
   if(pdfjsP)return pdfjsP;
   pdfjsP=new Promise(function(res,rej){
     var sc=document.createElement('script');sc.src=PDFJS_SRC;sc.integrity=PDFJS_SRI;sc.crossOrigin='anonymous';sc.async=true;
-    sc.onload=function(){if(window.pdfjsLib){window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS_WORKER;res(window.pdfjsLib);}else rej(new Error('PDF viewer did not load'));};
+    sc.onload=function(){if(!window.pdfjsLib){rej(new Error('PDF viewer did not load'));return;}
+      pdfWorkerUrl().then(function(u){window.pdfjsLib.GlobalWorkerOptions.workerSrc=u;res(window.pdfjsLib);},function(){pdfjsP=null;rej(new Error('PDF viewer did not load'));});};
     sc.onerror=function(){pdfjsP=null;rej(new Error('PDF viewer did not load'));};
     document.head.appendChild(sc);
   });
@@ -5997,7 +6004,7 @@ function topGrossDispatcher(list){
 /* Download PDF: makes a real .pdf file of the open document (invoice, payslip, report) and downloads it.
    Works on phones, the installed app and browsers where the print window does not open.
    If the PDF maker cannot load (no internet), it falls back to the normal print window. */
-var PDF_LIB='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js',PDF_LIB_SRI='sha384-Yv5O+t3uE3hunW8uyrbpPW3iw6/5/Y7HitWJBLgqfMoA36NogMmy+8wWZMpn3HWc',pdfLibP=null;
+var PDF_LIB='https://cdn.jsdelivr.net/npm/html2pdf.js@0.14.0/dist/html2pdf.bundle.min.js',PDF_LIB_SRI='sha384-EaWTV/aVUkLz3tfwg3+5ycX7Q/d9ET9ruOKUgUuFIRUCfzHO1eo2J62a844iWPmY',pdfLibP=null;
 function loadPdfLib(){
   if(window.html2pdf)return Promise.resolve();
   if(pdfLibP)return pdfLibP;
