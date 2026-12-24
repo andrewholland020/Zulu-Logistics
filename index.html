@@ -2990,7 +2990,11 @@ async function loadAll(bg){
     catch(e){if(/42703|\bver\b/i.test(String(e&&e.code||'')+' '+String(e&&e.message||''))){verOn=false;rows=null;}else throw e;}
   }
   if(!rows)rows=await fetchAll('records','coll,id,data,dispatcher_ids,updated_at');
-  if(bg&&!rows.length&&Object.keys(synced).length){var ps=await offStatus();if(ps&&ps.ok===false){pausedNow(ps);return false;}}
+  if(bg&&!rows.length&&Object.keys(synced).length){
+    /* 13k: no data any more: first check whether this sign-in was ended or the login turned off */
+    try{var gu=await sb.auth.getUser();if(gu.error||!gu.data||!gu.data.user){setTimeout(sessionLost,0);return false;}}catch(e){}
+    var ma=await myAccess();if(ma&&(ma.disabled||ma.must_change)){setTimeout(sessionLost,0);return false;}
+    var ps=await offStatus();if(ps&&ps.ok===false){pausedNow(ps);return false;}}
   if(bg&&(g0!==editGen||hasUnsaved()))return false;
   var b=buildDb(rows);db=b.db;
   var snap0=snapshot();
@@ -3060,6 +3064,11 @@ async function startSession(){
   var role0='';
   try{var rr=await sb.rpc('zulu_my_role');if(!rr.error)role0=rr.data||'';}catch(e){}
   if(MFA_ROLES.indexOf(role0)>-1){if(!(await adminMfaGate(u.data.user)))return;}
+  /* 13k: login turned off, temporary password expired, or a temporary password that must be replaced first */
+  var acc=await myAccess();
+  if(acc&&acc.disabled){await sb.auth.signOut({scope:'local'});session=null;renderLogin('This login has been turned off. Ask the admin to turn it back on.');return;}
+  if(acc&&acc.expired){await sb.auth.signOut({scope:'local'});session=null;renderLogin('Your temporary password has expired (it is good for 72 hours). Ask the admin for a new one.');return;}
+  if(acc&&acc.must_change){renderOwnPw('');return;}
   /* which office, and is it open? (a paused office cannot read its own data, so this comes first) */
   var ost=await offStatus();
   if(ost&&ost.ok===false&&ost.status!=='none'){session=null;renderPaused(ost);return;}
@@ -5333,6 +5342,25 @@ function renderForgot(msg,ok){
     '<div class="msg '+(ok?'ok':'bad')+'" role="alert">'+esc(msg||'')+'</div>'+
     '<button class="btn primary" type="submit" style="justify-content:center">Email me a reset link</button>'+
     '<p class="small" style="margin:0"><button class="linkbtn" type="button" data-action="show-login">Back to sign in</button></p>'+
+  '</form></div>';
+}
+/* 13k: the signed-in person's own login state; null when the database does not have migration 13k yet */
+async function myAccess(){
+  try{var r=await sb.rpc('zulu_my_access');if(r.error||!r.data||typeof r.data!=='object')return null;return r.data;}catch(e){return null;}
+}
+/* 13k: signed in with a temporary password: choose your own before the portal opens */
+function renderOwnPw(msg){
+  try{if(typeof bootEnd==='function')bootEnd();}catch(e){}
+  $('root').innerHTML=
+  '<div class="login"><form class="logincard" data-form="ownpw" autocomplete="off">'+
+    '<div class="plate"><b>'+esc(db.settings.company)+'</b><span>Choose your own password</span></div>'+
+    '<h2 style="margin:0;font-size:22px">Choose your own password</h2>'+
+    '<p class="muted small" style="margin:0">You signed in with a temporary password from the admin. Choose your own password to open the portal. The temporary password stops working.</p>'+
+    field('New password','np','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters.'})+
+    field('Confirm new password','np2','',{type:'password',auto:'new-password',required:true,full:true})+
+    '<div class="msg bad" role="alert"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</div>'+
+    '<button class="btn primary" type="submit" style="justify-content:center">Save and open the portal</button>'+
+    '<p class="small" style="margin:0"><button class="linkbtn" type="button" data-action="ownpw-out">Sign out</button></p>'+
   '</form></div>';
 }
 function renderRecovery(msg){
@@ -8858,10 +8886,16 @@ function loginRows(){
   var rows=profiles.slice().sort(function(a,b){return String(a.role).localeCompare(String(b.role))||String(a.name).localeCompare(String(b.name));});
   return rows.map(function(p){
     var me=p.user_id===session.uid,m=canManage(p);
-    return '<tr><td><b>'+esc(p.name||'(no name)')+'</b>'+(me?' <span class="muted small">(you)</span>':'')+'</td><td>'+esc(ROLES[p.role]?ROLES[p.role].label:p.role)+'</td><td>'+esc(p.email)+'</td>'+
+    var off=!!p.disabled_at,tmp=!off&&!!p.pw_must_change,exp=tmp&&p.pw_temp_until&&new Date(p.pw_temp_until)<new Date();
+    var st=off?' <span class="pill p-overdue" title="Cannot sign in. Only the admin can turn it back on.">Turned off</span>':
+      tmp?' <span class="pill '+(exp?'p-overdue':'p-transit')+'" title="Must choose their own password at the next sign-in.">'+(exp?'Temporary password expired':'Temporary password'+(p.pw_temp_until?' · until '+esc(new Date(p.pw_temp_until).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):''))+'</span>':'';
+    var has13k=Object.prototype.hasOwnProperty.call(p,'disabled_at');
+    return '<tr'+(off?' style="opacity:.7"':'')+'><td><b>'+esc(p.name||'(no name)')+'</b>'+(me?' <span class="muted small">(you)</span>':'')+st+'</td><td>'+esc(ROLES[p.role]?ROLES[p.role].label:p.role)+'</td><td>'+esc(p.email)+'</td>'+
       '<td class="devcell" data-devuid="'+esc(p.user_id)+'">'+devCellHtml(p.user_id)+'</td>'+
       '<td><div class="rowact">'+(m?'<button class="btn sm" type="button" data-action="reset-email" data-id="'+esc(p.user_id)+'">Send reset email</button><button class="btn sm" type="button" data-action="set-pw" data-id="'+esc(p.user_id)+'">Set temporary password</button>':'<span class="muted small">Admin only</span>')+
       (m&&!me&&sessOn!==false?'<button class="btn sm" type="button" data-action="dev-out-user" data-id="'+esc(p.user_id)+'" title="Ends this login on every computer, phone and the Chrome extension. They sign in again with their password.">Sign out all devices</button>':'')+
+      (has13k&&m&&!me&&!off?'<button class="btn sm" type="button" data-action="login-off" data-id="'+esc(p.user_id)+'" title="Blocks this login at once on every device. Nothing is deleted. Only the admin can turn it back on.">Turn off login</button>':'')+
+      (has13k&&off&&!me&&session.role==='admin'?'<button class="btn sm primary" type="button" data-action="login-on" data-id="'+esc(p.user_id)+'">Turn back on</button>':'')+
       (m&&!me?'<button class="btn sm danger" type="button" data-action="del-login" data-id="'+esc(p.user_id)+'">Remove login</button>':'')+'</div></td></tr>';}).join('');
 }
 function loginsPanel(){
@@ -8922,7 +8956,7 @@ function pwForm(uid){
   var p=profiles.find(function(x){return x.user_id===uid;});if(!p||!canManage(p))return;
   openModal(sheetHead('New password for '+(p.name||p.email))+
   '<form class="form" data-form="pw"><input type="hidden" name="uid" value="'+esc(uid)+'">'+
-    field('Temporary password','pw','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters. The old password stops working straight away. It is never shown again; ask the person to change it from My account.'})+
+    field('Temporary password','pw','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters. The old password stops working straight away and the person is signed out everywhere. It is never shown again. At the next sign-in they must choose their own password; the temporary one is good for 72 hours.'})+
     '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save password</button></div></form>');
 }
 
@@ -9128,6 +9162,26 @@ var actions={
     sb.auth.signOut({scope:'others'}).then(function(r){
       if(r&&r.error){toast('Could not sign out the other devices: '+r.error.message);return;}
       toast('Your other computers and phones are signed out. This one stays signed in.');devLoad();
+    },function(){toast('Could not reach the server. Try again.');});},
+  'ownpw-out':function(){manualOut=true;sb.auth.signOut({scope:'local'}).then(function(){manualOut=false;session=null;renderLogin('');},function(){manualOut=false;session=null;renderLogin('');});},
+  'login-off':function(el){
+    var uid=el.dataset.id,p=profiles.find(function(x){return x.user_id===uid;});
+    if(!p||!canManage(p)||uid===session.uid)return;
+    if(!confirmTwice(el,'Click again to turn off '+(p.name||p.email)))return;
+    sb.rpc('zulu_login_set_access',{p_user:uid,p_on:false}).then(function(r){
+      if(r.error){toast(/zulu_login_set_access/.test(r.error.message)?'Run migration_2026_13k_login_access.sql in Supabase first, then try again.':'Not done: '+r.error.message);return;}
+      var n=(r.data&&r.data.ended)||0;
+      return fetchAll('profiles','*').then(function(x){profiles=x;sessOv=null;render();
+        toast((p.name||p.email)+'\'s login is turned off'+(n?' and signed out on '+n+(n===1?' device':' devices'):'')+'. Only the admin can turn it back on.');});
+    },function(){toast('Could not reach the server. Try again.');});},
+  'login-on':function(el){
+    var uid=el.dataset.id,p=profiles.find(function(x){return x.user_id===uid;});
+    if(!p||session.role!=='admin')return;
+    if(!confirmTwice(el,'Click again to turn on '+(p.name||p.email)))return;
+    sb.rpc('zulu_login_set_access',{p_user:uid,p_on:true}).then(function(r){
+      if(r.error){toast('Not done: '+r.error.message);return;}
+      return fetchAll('profiles','*').then(function(x){profiles=x;sessOv=null;render();
+        toast((p.name||p.email)+'\'s login is on again. They sign in with their password (or set a temporary one).');});
     },function(){toast('Could not reach the server. Try again.');});},
   'dev-out-user':function(el){
     var uid=el.dataset.id,p=profiles.find(function(x){return x.user_id===uid;});
@@ -9533,6 +9587,21 @@ var forms={
       renderForgot('If that email has a portal login, a reset link is on its way. Check your inbox and spam folder.',true);
     },function(){renderForgot('Could not reach the database. Check your internet connection.');});
   },
+  'ownpw':function(f){
+    var d=formData(f),btn=f.querySelector('button[type=submit]');
+    if(String(d.np).length<8){renderOwnPw('The new password must be at least 8 characters.');return;}
+    if(d.np!==d.np2){renderOwnPw('The two passwords do not match.');return;}
+    if(btn){btn.disabled=true;btn.textContent='Saving…';}
+    return sb.auth.updateUser({password:d.np}).then(function(u){
+      if(u.error){
+        return myAccess().then(function(a){
+          if(a&&a.expired){return sb.auth.signOut({scope:'local'}).then(function(){session=null;renderLogin('Your temporary password has expired (it is good for 72 hours). Ask the admin for a new one.');});}
+          renderOwnPw(/same|different/i.test(u.error.message||'')?'Choose a password that is different from the temporary one.':'Could not save the password: '+u.error.message);
+        });
+      }
+      return startSession();
+    },function(){renderOwnPw('Could not reach the server. Try again.');});
+  },
   'recover':function(f){
     var d=formData(f),btn=f.querySelector('button[type=submit]');
     if(String(d.np).length<8){renderRecovery('The new password must be at least 8 characters.');return;}
@@ -9677,7 +9746,7 @@ var forms={
     var d=formData(f);
     var btn=f.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Signing in…';}
     return sb.auth.signInWithPassword({email:String(d.email||'').trim(),password:String(d.pin||'')}).then(function(r){
-      if(r.error){renderLogin('That email or password is not correct.');return;}
+      if(r.error){renderLogin(/banned/i.test(String(r.error.message||'')+' '+String(r.error.code||''))?'This login is blocked: it was turned off, or its temporary password expired. Ask the admin.':'That email or password is not correct.');return;}
       var typed=String(d.pin||'');return startSession().then(function(){rememberPw(typed);});
     },function(e){renderLogin('Could not reach the database. Check your internet connection.');});
   },
