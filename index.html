@@ -5356,18 +5356,27 @@ function renderOwnPw(msg){
     '<div class="plate"><b>'+esc(db.settings.company)+'</b><span>Choose your own password</span></div>'+
     '<h2 style="margin:0;font-size:22px">Choose your own password</h2>'+
     '<p class="muted small" style="margin:0">You signed in with a temporary password from the admin. Choose your own password to open the portal. The temporary password stops working.</p>'+
-    field('New password','np','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters.'})+
+    field('New password','np','',{type:'password',auto:'new-password',required:true,full:true,hint:PW_RULE_TXT})+
     field('Confirm new password','np2','',{type:'password',auto:'new-password',required:true,full:true})+
     '<div class="msg bad" role="alert"'+(msg?'':' hidden')+'>'+esc(msg||'')+'</div>'+
     '<button class="btn primary" type="submit" style="justify-content:center">Save and open the portal</button>'+
     '<p class="small" style="margin:0"><button class="linkbtn" type="button" data-action="ownpw-out">Sign out</button></p>'+
   '</form></div>';
 }
+/* password rules, the same as the Supabase setting (24 Dec 2026): 8+ characters, capital, small letter, number */
+var PW_RULE_TXT='At least 8 characters, with a capital letter, a small letter and a number.';
+function pwRuleErr(p){p=String(p||'');
+  if(p.length<8)return 'The password must be at least 8 characters.';
+  if(!/[A-Z]/.test(p)||!/[a-z]/.test(p)||!/[0-9]/.test(p))return 'The password needs a capital letter (A-Z), a small letter (a-z) and a number (0-9).';
+  return '';}
+function pwErrText(e){var m=String(e&&e.message||''),c=String(e&&e.code||'');
+  if(/weak_password|should contain|at least one character|password should be|weak password/i.test(m+' '+c))return 'The password needs at least 8 characters, a capital letter, a small letter and a number.';
+  return m;}
 function renderRecovery(msg){
   $('root').innerHTML=
   '<div class="login"><form class="logincard" data-form="recover" autocomplete="off">'+
     '<div class="plate"><b>'+esc(db.settings.company)+'</b><span>Choose a new password</span></div>'+
-    field('New password','np','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters.'})+
+    field('New password','np','',{type:'password',auto:'new-password',required:true,full:true,hint:PW_RULE_TXT})+
     field('Confirm new password','np2','',{type:'password',auto:'new-password',required:true,full:true})+
     '<div class="msg bad" role="alert">'+esc(msg||'')+'</div>'+
     '<button class="btn primary" type="submit" style="justify-content:center">Save new password</button>'+
@@ -8618,7 +8627,7 @@ function pAccount(){
   '<section class="panel"><header><div><h2>Change password</h2><div class="muted small">Enter your current password, then choose a new one.</div></div></header>'+
   '<div class="pad"><form class="form" data-form="mypw" autocomplete="off">'+
     field('Current password','cur','',{type:'password',required:true,full:true})+
-    field('New password','np','',{type:'password',auto:'new-password',required:true,hint:'At least 8 characters.'})+
+    field('New password','np','',{type:'password',auto:'new-password',required:true,hint:PW_RULE_TXT})+
     field('Confirm new password','np2','',{type:'password',auto:'new-password',required:true})+
     '<div class="full msg" id="pwMsg" role="alert"></div>'+
     '<div class="formfoot"><button class="btn primary" type="submit">Change password</button></div></form></div></section>'+
@@ -8948,7 +8957,7 @@ function newLoginForm(){
     field('Name','name','',{required:true})+
     field('Email','email','',{type:'email',required:true})+
     attLoginFields()+
-    field('Starting password','pw','',{type:'password',auto:'new-password',required:true,hint:'At least 8 characters. Share it privately; it is never shown again. The person can change it from My account, or use Forgot your password.'})+
+    field('Starting password','pw','',{type:'password',auto:'new-password',required:true,hint:'At least 8 characters, with a capital letter, a small letter and a number. Share it privately; it is never shown again. The person can change it from My account, or use Forgot your password.'})+
     '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Create login</button></div></form>');
   bindNewLogin();
 }
@@ -8956,7 +8965,7 @@ function pwForm(uid){
   var p=profiles.find(function(x){return x.user_id===uid;});if(!p||!canManage(p))return;
   openModal(sheetHead('New password for '+(p.name||p.email))+
   '<form class="form" data-form="pw"><input type="hidden" name="uid" value="'+esc(uid)+'">'+
-    field('Temporary password','pw','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters. The old password stops working straight away and the person is signed out everywhere. It is never shown again. At the next sign-in they must choose their own password; the temporary one is good for 72 hours.'})+
+    field('Temporary password','pw','',{type:'password',auto:'new-password',required:true,full:true,hint:'At least 8 characters, with a capital letter, a small letter and a number. The old password stops working straight away and the person is signed out everywhere. It is never shown again. At the next sign-in they must choose their own password; the temporary one is good for 72 hours.'})+
     '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save password</button></div></form>');
 }
 
@@ -9562,7 +9571,7 @@ var forms={
   'mypw':function(f){
     var d=formData(f),btn=f.querySelector('button[type=submit]');
     if(!d.cur){pwMsg('Enter your current password.');return;}
-    if(String(d.np).length<8){pwMsg('The new password must be at least 8 characters.');return;}
+    var pe=pwRuleErr(d.np);if(pe){pwMsg(pe);return;}
     if(d.np!==d.np2){pwMsg('The new password and its confirmation do not match.');return;}
     if(d.np===d.cur){pwMsg('Choose a new password that is different from the current one.');return;}
     if(btn)btn.disabled=true;
@@ -9572,7 +9581,7 @@ var forms={
       if(r.error){pwMsg('Your current password is not correct.');if(btn)btn.disabled=false;return;}
       return sb.auth.updateUser({password:d.np}).then(function(u){
         if(btn)btn.disabled=false;
-        if(u.error){pwMsg('Could not change the password: '+u.error.message);return;}
+        if(u.error){pwMsg('Could not change the password: '+pwErrText(u.error));return;}
         rememberPw(d.np);f.reset();pwMsg('Your password was changed. Use the new one next time you sign in.',true);toast('Password changed');
         /* 13a: a new password also ends the sign-in on the person's other computers and phones (this one stays) */
         sb.auth.signOut({scope:'others'}).then(function(r){if(!r||!r.error)pwMsg('Your password was changed. Your other computers and phones are signed out; use the new password there.',true);devLoad();},function(){});
@@ -9589,14 +9598,14 @@ var forms={
   },
   'ownpw':function(f){
     var d=formData(f),btn=f.querySelector('button[type=submit]');
-    if(String(d.np).length<8){renderOwnPw('The new password must be at least 8 characters.');return;}
+    var pe=pwRuleErr(d.np);if(pe){renderOwnPw(pe);return;}
     if(d.np!==d.np2){renderOwnPw('The two passwords do not match.');return;}
     if(btn){btn.disabled=true;btn.textContent='Saving…';}
     return sb.auth.updateUser({password:d.np}).then(function(u){
       if(u.error){
         return myAccess().then(function(a){
           if(a&&a.expired){return sb.auth.signOut({scope:'local'}).then(function(){session=null;renderLogin('Your temporary password has expired (it is good for 72 hours). Ask the admin for a new one.');});}
-          renderOwnPw(/same|different/i.test(u.error.message||'')?'Choose a password that is different from the temporary one.':'Could not save the password: '+u.error.message);
+          renderOwnPw(/same|different/i.test(u.error.message||'')?'Choose a password that is different from the temporary one.':'Could not save the password: '+pwErrText(u.error));
         });
       }
       return startSession();
@@ -9604,12 +9613,12 @@ var forms={
   },
   'recover':function(f){
     var d=formData(f),btn=f.querySelector('button[type=submit]');
-    if(String(d.np).length<8){renderRecovery('The new password must be at least 8 characters.');return;}
+    var pe=pwRuleErr(d.np);if(pe){renderRecovery(pe);return;}
     if(d.np!==d.np2){renderRecovery('The two passwords do not match.');return;}
     if(btn)btn.disabled=true;
     var rid=null;
     return sb.auth.getUser().then(function(g){rid=g&&g.data&&g.data.user?g.data.user.id:null;return sb.auth.updateUser({password:d.np});}).then(function(u){
-      if(u.error){renderRecovery('Could not change the password: '+u.error.message);return;}
+      if(u.error){renderRecovery('Could not change the password: '+pwErrText(u.error));return;}
       return Promise.resolve().then(function(){return sb.auth.signOut();}).then(function(){session=null;renderLogin('Your password was changed. Sign in with the new one.',true);});
     },function(){renderRecovery('Could not reach the database. Try again.');});
   },
@@ -9685,7 +9694,7 @@ var forms={
   'pw':function(f){
     var d=formData(f),pw=String(d.pw||'');
     var p=profiles.find(function(x){return x.user_id===d.uid;});if(!p||!canManage(p)){toast('You cannot change this password.');return;}
-    if(pw.length<8){toast('Use at least 8 characters.');return;}
+    var pe=pwRuleErr(pw);if(pe){toast(pe);return;}
     var call=p.role==='sales'?sb.rpc('zulu_set_login_password',{p_user:d.uid,p_pw:pw}):sb.rpc('admin_set_password',{p_user:d.uid,p_pw:pw});
     return call.then(function(r){
       if(r.error){toast(/zulu_set_login_password/.test(r.error.message)?'Run migration_2026_10j_staff_password.sql in Supabase first, then try again.':r.error.message);return;}
@@ -9698,7 +9707,7 @@ var forms={
     if((role==='dispatcher'||role==='sales')&&emp){if(emp.title==='Sales agent')role='sales';else if(emp.title==='Dispatcher')role='dispatcher';}
     if(role==='dispatcher'&&(!emp||emp.title!=='Dispatcher')){toast('Choose which dispatcher this is.');return;}
     if(role==='sales'&&(!emp||emp.title!=='Sales agent')){toast('Choose which sales agent this is.');return;}
-    if(pw.length<8){toast('Use at least 8 characters for the password.');return;}
+    var pe=pwRuleErr(pw);if(pe){toast(pe);return;}
     var btn=f.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Creating…';}
     var fail=function(m){toast(m);if(btn){btn.disabled=false;btn.textContent='Create login';}};
     /* An earlier half-finished try can leave the email registered with no portal access.
