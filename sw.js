@@ -6,7 +6,7 @@
    - Never stores database data: requests to Supabase and other sites pass straight through.
    - Opens the app when someone taps one of its notifications. */
 var CACHE = 'zulu-shell-v5';             // same name as before, so the copy already saved on each computer is kept
-var ICONS = ['./manifest.webmanifest', './icon-192.png?v=3', './icon-512.png?v=3', './apple-touch-icon.png'];
+var ICONS = ['./manifest.webmanifest', './icon-192.png?v=4', './icon-512.png?v=4', './apple-touch-icon.png'];
 var WAIT_MS = 4000;                       // how long to wait for GitHub before opening the saved copy
 
 self.addEventListener('install', function (e) {
@@ -23,9 +23,9 @@ self.addEventListener('activate', function (e) {
 });
 
 var OFFLINE = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-  '<title>ZULU Logistics</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14305a;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px}' +
+  '<title>Haul Mate</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#14305a;color:#fff;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px}' +
   'button{margin-top:16px;font:inherit;padding:10px 20px;border-radius:6px;border:0;background:#8fd9ba;color:#13202b;font-weight:600}</style></head>' +
-  '<body><div><h1 style="font-size:1.4rem">You are offline</h1><p>The ZULU portal needs an internet connection.<br>Check your signal or Wi-Fi, then try again.</p>' +
+  '<body><div><h1 style="font-size:1.4rem">You are offline</h1><p>Haul Mate needs an internet connection.<br>Check your signal or Wi-Fi, then try again.</p>' +
   '<button onclick="location.reload()">Try again</button></div></body></html>';
 
 function tellPages(msg) {
