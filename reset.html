@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src https://ppwhvoemfkuiwckudlhm.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"><script>/* never shown inside another website */(function(){try{if(window.top===window.self)return;var same=false;try{same=window.top.location.origin===window.location.origin;}catch(e){}if(same)return;var s=document.createElement("style");s.textContent="html{display:none!important}";(document.head||document.documentElement).appendChild(s);try{window.top.location.replace(window.location.href);}catch(e){}}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Reset your password</title>
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef4ff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2433;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:40px 14px}
+.card{width:100%;max-width:460px;background:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(10,29,85,.10);overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;padding:20px 26px 16px}
+.co{font-weight:700;font-size:16px;color:#0a1d55}
+.via{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:#0a1d55}.via img{width:22px;height:22px;border-radius:5px}
+.bar{height:3px;background:linear-gradient(90deg,#2f6bff,#0a1d55)}
+.in{padding:26px}
+.badge{display:inline-block;border:1px solid #2f6bff;background:#eaf1ff;color:#1b47b8;border-radius:20px;padding:3px 11px;font-size:10px;font-weight:700;letter-spacing:1.4px}
+h1{font-size:23px;line-height:1.25;margin:14px 0 10px}
+p{font-size:14px;line-height:1.6;margin:0 0 12px;color:#3b4557}
+.facts{border-top:1px solid #e6e9ef;border-bottom:1px solid #e6e9ef;margin:14px 0 18px;padding:6px 0}
+.facts div{display:flex;padding:5px 0;font-size:14px}.facts span{width:90px;color:#5f6b7d;font-size:13px}.facts b{font-weight:600;word-break:break-all}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px}
+.pw{position:relative}
+input{width:100%;font:inherit;font-size:15px;padding:11px 64px 11px 12px;border:1px solid #cfd5df;border-radius:8px;outline:none}
+input:focus{border-color:#2f6bff;box-shadow:0 0 0 3px rgba(47,107,255,.18)}
+.show{position:absolute;right:6px;top:6px;border:0;background:#f1f4f8;border-radius:6px;padding:6px 9px;font:inherit;font-size:12px;cursor:pointer;color:#3b4557}
+ul.rules{list-style:none;padding:0;margin:10px 0 0;font-size:12.5px;color:#8a94a6}
+ul.rules li{padding:2px 0}ul.rules li:before{content:"○  "}ul.rules li.ok{color:#1b47b8}ul.rules li.ok:before{content:"✓  "}
+.btn{display:block;width:100%;margin-top:20px;border:0;border-radius:8px;background:#2f6bff;color:#fff;font:inherit;font-weight:700;font-size:15px;padding:13px;cursor:pointer;text-align:center;text-decoration:none}
+.btn[disabled]{opacity:.55;cursor:default}
+.err{background:#fdecec;color:#9b1c1c;border-radius:8px;padding:10px 12px;font-size:13px;margin-top:14px;display:none}
+.muted{font-size:12px;color:#8a94a6;margin-top:16px}
+.foot{text-align:center;font-size:11px;color:#8a94a6;padding:14px}
+.foot b{color:#0a1d55}.foot i{font-style:normal;color:#f28c28;font-weight:700}
+.big{font-size:40px;line-height:1;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div>
+<div class="card">
+  <div class="top"><div class="co" id="co">&nbsp;</div><div class="via"><img src="icon-192.png" alt=""><span id="portal">ZULU Portal</span></div></div>
+  <div class="bar"></div>
+  <div class="in" id="view"><p>Checking your reset link…</p></div>
+</div>
+<div class="foot">Powered by <i>Prohauls Services</i></div>
+</div>
+<script>
+(function(){
+'use strict';
+var SB_URL='https://ppwhvoemfkuiwckudlhm.supabase.co',SB_KEY='sb_publishable_5sgHPnVLB8R6xtEyjCZggQ_hIZ88-DZ';
+var view=document.getElementById('view');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var th='';try{th=new URLSearchParams(location.search).get('th')||'';}catch(e){}
+/* keep the link out of the address bar, the history and any copied link */
+try{if(th){sessionStorage.setItem('zrst',th);history.replaceState(null,'',location.pathname);}else th=sessionStorage.getItem('zrst')||'';}catch(e){}
+function call(body){
+  return fetch(SB_URL+'/functions/v1/zulu-reset',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})
+    .then(function(r){return r.json().catch(function(){return {};}).then(function(j){j._status=r.status;return j;});});
+}
+var home=location.pathname.replace(/reset\.html$/,'');
+function done(){try{sessionStorage.removeItem('zrst');}catch(e){}}
+function stop(title,text){
+  view.innerHTML='<span class="badge">PASSWORD RESET</span><h1>'+esc(title)+'</h1><p>'+esc(text)+'</p>'+
+    '<a class="btn" href="'+esc(home)+'">Go to the sign-in page</a>';
+}
+var MSG={
+  expired:['This reset link has expired','For your safety a reset link only works for a short time. On the sign-in page choose "Forgot your password?" to get a new one.'],
+  used:['This reset link was already used','Each reset link works only once. If you did not finish, ask for a new one with "Forgot your password?" on the sign-in page.'],
+  invalid:['This link does not work','Check that you opened the whole link from the newest reset email, or ask for a new one on the sign-in page.'],
+  temp_expired:['This login is locked','Your temporary password from the admin has expired. Ask the admin for a new temporary password.']
+};
+function rules(p){return [p.length>=8,/[A-Z]/.test(p),/[a-z]/.test(p),/[0-9]/.test(p)];}
+function form(d){
+  if(d.company)document.getElementById('co').textContent=d.company;
+  var when='';try{when=new Date(d.until).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});}catch(e){}
+  view.innerHTML='<span class="badge">PASSWORD RESET</span><h1>Choose a new password</h1>'+
+    '<p>Hello '+esc(d.name||'there')+', type your new password twice. Nobody else, including the admin, will ever see it.</p>'+
+    '<div class="facts"><div><span>Account</span><b>'+esc(d.email)+'</b></div></div>'+
+    '<form id="f" autocomplete="on"><input type="email" name="username" value="'+esc(d.email)+'" autocomplete="username" hidden>'+
+    '<label for="p1">New password</label><div class="pw"><input id="p1" type="password" autocomplete="new-password" maxlength="72" required><button class="show" type="button" data-for="p1">Show</button></div>'+
+    '<label for="p2">Confirm new password</label><div class="pw"><input id="p2" type="password" autocomplete="new-password" maxlength="72" required><button class="show" type="button" data-for="p2">Show</button></div>'+
+    '<ul class="rules" id="rules"><li>At least 8 characters</li><li>A capital letter (A-Z)</li><li>A small letter (a-z)</li><li>A number (0-9)</li><li>Both passwords match</li></ul>'+
+    '<div class="err" id="err"></div><button class="btn" id="go" type="submit" disabled>Save new password</button></form>'+
+    '<div class="muted">This link works once'+(when?', until '+esc(when):'')+'. After saving you are signed out on every device and sign in again with the new password.</div>';
+  var p1=document.getElementById('p1'),p2=document.getElementById('p2'),go=document.getElementById('go'),err=document.getElementById('err');
+  function check(){var r=rules(p1.value);r.push(p1.value!==''&&p1.value===p2.value);
+    var li=document.querySelectorAll('#rules li');r.forEach(function(ok,i){li[i].className=ok?'ok':'';});
+    go.disabled=!r.every(Boolean);return r.every(Boolean);}
+  function show(m){err.textContent=m;err.style.display='block';}
+  p1.addEventListener('input',check);p2.addEventListener('input',check);
+  Array.prototype.forEach.call(document.querySelectorAll('.show'),function(b){b.addEventListener('click',function(){
+    var i=document.getElementById(b.dataset.for);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide';});});
+  document.getElementById('f').addEventListener('submit',function(e){
+    e.preventDefault();
+    if(p1.value!==p2.value){show('The two passwords do not match.');return;}
+    var r=rules(p1.value);if(!r.every(Boolean)){show('The password needs at least 8 characters, a capital letter (A-Z), a small letter (a-z) and a number (0-9).');return;}
+    go.disabled=true;go.textContent='Saving…';err.style.display='none';
+    call({action:'complete',th:th,password:p1.value}).then(function(j){
+      if(j.ok){p1.value='';p2.value='';done();
+        view.innerHTML='<div class="big">✓</div><span class="badge">PASSWORD RESET</span><h1>Password successfully reset</h1><p>Your new password is saved and you were signed out on every device. Sign in with <b>'+esc(j.email||d.email)+'</b> and your new password.</p>'+
+          '<a class="btn" href="'+esc(home)+'">Go to the sign-in page</a>';return;}
+      if(MSG[j.code]){done();stop(MSG[j.code][0],MSG[j.code][1]);return;}
+      show(j.error||'Could not save. Try again.');go.textContent='Save new password';check();
+    },function(){show('Could not reach the portal. Check your internet and try again.');go.textContent='Save new password';check();});
+  });
+}
+if(!th){stop(MSG.invalid[0],MSG.invalid[1]);return;}
+call({action:'peek',th:th}).then(function(j){
+  if(j.code==='ok'){form(j);return;}
+  if(MSG[j.code]){done();stop(MSG[j.code][0],MSG[j.code][1]);return;}
+  stop('Something went wrong',j.error||'Please try again in a minute.');
+},function(){stop('Could not reach the portal','Check your internet connection and open the link again.');});
+})();
+</script>
+</body>
+</html>

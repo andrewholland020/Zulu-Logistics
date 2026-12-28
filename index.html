@@ -12838,6 +12838,237 @@ try{ROLES.admin.pages=ROLES.admin.pages.filter(function(p){return p!=='myattenda
 var gAttMe0=attMe;
 attMe=function(){if(session&&session.role==='admin')return null;return gAttMe0.apply(this,arguments);};
 
+/* ---------- 13p: invitation email for new logins (28 Dec 2026) ----------
+   Add login → "Send an invitation email" (default): the login is made exactly as before (zulu-create-login + the
+   profile functions), with a long random password that nobody sees; then zulu-invite emails the person a one-time
+   link to choose their own password. "Set a starting password myself" keeps the old way (no email).
+   Team → Logins: invitation status on each row, Resend invitation, Invitation status (with Revoke), link validity (admin).
+   Before migration 13p is run, everything here stays hidden and Add login works as before. */
+var gInv={list:null,at:0,on:null,busy:false,days:7};
+function invRandomPw(){var a=new Uint8Array(30);crypto.getRandomValues(a);
+  return 'Iv9'+Array.prototype.map.call(a,function(x){return 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'.charAt(x%57);}).join('')+'x7Q';}
+function invLoad(force){
+  if(gInv.busy||(!force&&gInv.list&&Date.now()-gInv.at<20000))return;
+  if(!force&&gInv.on===false)return;
+  gInv.busy=true;
+  Promise.all([sb.rpc('zulu_invites'),sb.rpc('zulu_invite_settings')]).then(function(rs){
+    gInv.busy=false;gInv.at=Date.now();
+    var r=rs[0];
+    if(r.error){if(/zulu_invites|PGRST202|42883|schema cache/i.test(String(r.error.code||'')+' '+String(r.error.message||'')))gInv.on=false;gInv.list=[];return;}
+    gInv.on=true;gInv.list=Array.isArray(r.data)?r.data:[];
+    if(rs[1]&&!rs[1].error&&rs[1].data&&rs[1].data.days)gInv.days=Number(rs[1].data.days)||7;
+    if(document.querySelector('[data-action="new-login"]'))render();
+  },function(){gInv.busy=false;});
+}
+function invOf(uid){return (gInv.list||[]).find(function(i){return i.user_id===uid;})||null;}
+function invWhen(s){try{return new Date(s).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){return '';}}
+var INV_ST={pending:['p-transit','Invitation sending…','The email is being sent now.'],sent:['p-sent','Invitation sent','Waiting for them to accept and choose a password.'],
+  failed:['p-overdue','Invitation failed','The email could not be sent.'],expired:['p-overdue','Invitation expired','The link no longer works. Use Resend invitation.'],
+  revoked:['p-cancel','Invitation revoked','The link was cancelled. Use Resend invitation for a new one.'],accepted:['p-paid','Invitation accepted','They chose their own password.']};
+function invPill(i){
+  if(!i)return '';
+  if(i.status==='accepted'&&i.accepted_at&&Date.now()-new Date(i.accepted_at)>7*864e5)return '';
+  var s=INV_ST[i.status]||INV_ST.pending;
+  var t=s[1]+(i.status==='sent'&&i.expires_at?' · until '+invWhen(i.expires_at):'');
+  return ' <span class="pill '+s[0]+'" data-invpill="'+esc(i.status)+'" title="'+esc(s[2])+'">'+esc(t)+'</span>';
+}
+function invOpen(i){return i&&(i.status==='pending'||i.status==='sent'||i.status==='failed');}
+/* 1) the login rows: status pill + buttons */
+var gInvRows0=loginRows;
+loginRows=function(){
+  var h=gInvRows0.apply(this,arguments);
+  invLoad(false);
+  if(gInv.on!==true)return h;
+  profiles.forEach(function(p){
+    var i=invOf(p.user_id);if(!i)return;
+    var uid=esc(p.user_id);
+    h=h.replace(new RegExp('(</td><td>[^<]*</td><td>[^<]*</td><td class="devcell" data-devuid="'+uid.replace(/[-]/g,'\\-')+'")'),invPill(i)+'$1');
+    if(!canManage(p)||p.user_id===session.uid)return;
+    var b='<button class="btn sm" type="button" data-action="inv-view" data-id="'+uid+'">Invitation status</button>'+
+      (i.status!=='accepted'?'<button class="btn sm" type="button" data-action="inv-resend" data-id="'+uid+'">Resend invitation</button>':'');
+    h=h.replace('<button class="btn sm" type="button" data-action="reset-email" data-id="'+uid+'">',b+'<button class="btn sm" type="button" data-action="reset-email" data-id="'+uid+'">');
+  });
+  return h;
+};
+/* 2) Logins panel: how long links work (admin can change it) */
+var gInvPanel0=loginsPanel;
+loginsPanel=function(){
+  var h=gInvPanel0.apply(this,arguments);
+  if(gInv.on!==true)return h;
+  var line='<div class="muted small" data-invdays="1" style="margin-top:4px">New logins get an invitation email. Its link works once, for <b>'+gInv.days+' day'+(gInv.days===1?'':'s')+'</b>.'+
+    (session.role==='admin'?' <a href="#" data-action="inv-days">Change</a>':'')+'</div>';
+  return h.replace('</div></div><button class="btn primary sm" type="button" data-action="new-login">',line+'</div></div><button class="btn primary sm" type="button" data-action="new-login">');
+};
+/* 3) Add login: invitation (default) or a starting password */
+var gInvForm0=newLoginForm;
+newLoginForm=function(){
+  gInvForm0.apply(this,arguments);
+  if(gInv.on!==true){invLoad(true);return;}
+  var f=document.querySelector('form[data-form="newlogin"]');if(!f||f.querySelector('[name="invmode"]'))return;
+  var pw=f.querySelector('[name="pw"]'),pwField=pw&&pw.closest('label.field');if(!pwField)return;
+  var box=document.createElement('div');box.className='field full';box.setAttribute('data-invbox','1');
+  box.innerHTML='<span>How will they get in?</span>'+
+    '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400"><input type="radio" name="invmode" value="invite" checked style="width:auto;margin-top:3px"><span><b>Send an invitation email</b> (recommended)<br><small class="muted">They get an email with a one-time link (works for '+gInv.days+' day'+(gInv.days===1?'':'s')+') and choose their own password. No password is ever emailed.</small></span></label>'+
+    '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400"><input type="radio" name="invmode" value="pw" style="width:auto;margin-top:3px"><span><b>Set a starting password myself</b><br><small class="muted">No email. You share the password privately.</small></span></label>'+
+    '<label class="field full" data-invmsg="1" style="margin-top:6px"><span>Message in the email (optional)</span><textarea name="invmsg" maxlength="500" placeholder="e.g. Welcome to the team! Your first shift starts Monday."></textarea></label>';
+  pwField.parentNode.insertBefore(box,pwField);
+  var sync=function(){var inv=f.querySelector('[name="invmode"]:checked').value==='invite';
+    pwField.style.display=inv?'none':'';pw.required=!inv;if(inv)pw.value='';
+    box.querySelector('[data-invmsg]').style.display=inv?'':'none';
+    var s=f.querySelector('button[type=submit]');if(s)s.textContent=inv?'Create login & send invitation':'Create login';};
+  Array.prototype.forEach.call(f.querySelectorAll('[name="invmode"]'),function(r){r.addEventListener('change',sync);});
+  sync();
+};
+function invSend(uid,msg,quiet){
+  return sb.functions.invoke('zulu-invite',{body:{action:'create',user_id:uid,message:msg||''}}).then(function(r){return fnErr(r).then(function(err){
+    if(err){toast(err.error==='not_deployed'?'Invitation emails are not set up yet: the "zulu-invite" function is not in Supabase.':(err.error||'Could not send the invitation.'));invLoad(true);return false;}
+    if(!quiet)toast('Invitation is being emailed.');
+    setTimeout(function(){invLoad(true);},4000);invLoad(true);return true;
+  });},function(){toast('Could not reach the portal server.');return false;});
+}
+var gInvSubmit0=forms['newlogin'];
+forms['newlogin']=function(f){
+  var m=f.querySelector('[name="invmode"]:checked');
+  if(!m||m.value!=='invite')return gInvSubmit0.apply(this,arguments);
+  var email=String((f.querySelector('[name="email"]')||{}).value||'').trim().toLowerCase();
+  var msg=String((f.querySelector('[name="invmsg"]')||{}).value||'').trim();
+  var pw=f.querySelector('[name="pw"]');pw.value=invRandomPw();   /* random, never shown or stored: they choose their own */
+  var before={};profiles.forEach(function(p){before[p.user_id]=1;});
+  var t0=toast;
+  return Promise.resolve(gInvSubmit0.apply(this,arguments)).then(function(){
+    pw.value='';
+    var p=profiles.find(function(x){return !before[x.user_id]&&String(x.email||'').toLowerCase()===email;});
+    if(!p)return;                    /* the login was not made (the usual error was shown) */
+    return invSend(p.user_id,msg,true).then(function(ok){if(ok)t0('Login created for '+email+'. The invitation email is on its way.');});
+  });
+};
+/* 4) actions */
+actions['inv-resend']=function(el){
+  var p=profiles.find(function(x){return x.user_id===el.dataset.id;});if(!p||!canManage(p))return;
+  var i=invOf(p.user_id);
+  if(invOpen(i)&&!confirmTwice(el,'Click again: the old link stops working'))return;
+  el.disabled=true;el.textContent='Sending…';
+  invSend(p.user_id,'',false).then(function(){closeModal();});
+};
+actions['inv-view']=function(el){
+  var p=profiles.find(function(x){return x.user_id===el.dataset.id;});if(!p||!canManage(p))return;
+  var i=invOf(p.user_id);if(!i)return;
+  var s=INV_ST[i.status]||INV_ST.pending;
+  var row=function(k,v){return v?'<tr><td class="muted" style="width:140px">'+esc(k)+'</td><td>'+esc(v)+'</td></tr>':'';};
+  openModal(sheetHead('Invitation · '+(p.name||p.email))+
+    '<div class="pad"><p><span class="pill '+s[0]+'">'+esc(s[1])+'</span> <span class="muted small">'+esc(s[2])+'</span></p>'+
+    '<div class="tablewrap"><table><tbody>'+row('Email',i.email)+row('Role',ROLES[i.role]?ROLES[i.role].label:i.role)+row('Invited by',i.invited_by_name)+
+    row('Created',invWhen(i.created_at))+row('Email sent',i.sent_at?invWhen(i.sent_at):'')+row('Link works until',i.status==='accepted'?'':invWhen(i.expires_at))+
+    row('Accepted',i.accepted_at?invWhen(i.accepted_at):'')+row('Revoked',i.revoked_at?invWhen(i.revoked_at):'')+
+    row('Send tries',String(i.attempts||0))+row('Problem',i.status==='failed'||i.status==='revoked'?i.last_error:'')+
+    row('Next try',i.retry?'Automatically within 2 hours':'')+'</tbody></table></div></div>'+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Close</button>'+
+    (invOpen(i)?'<button class="btn danger" type="button" data-action="inv-revoke" data-id="'+esc(i.id)+'">Revoke invitation</button>':'')+
+    (i.status!=='accepted'?'<button class="btn primary" type="button" data-action="inv-resend" data-id="'+esc(p.user_id)+'">Resend invitation</button>':'')+'</div>');
+};
+actions['inv-revoke']=function(el){
+  if(!confirmTwice(el,'Click again to revoke'))return;
+  el.disabled=true;
+  sb.rpc('zulu_invite_revoke',{p_id:el.dataset.id}).then(function(r){
+    if(r.error){toast(r.error.message);el.disabled=false;return;}
+    toast('Invitation revoked. The link no longer works.');closeModal();invLoad(true);
+  },function(){toast('Could not reach the database.');el.disabled=false;});
+};
+actions['inv-days']=function(){
+  if(session.role!=='admin')return;
+  openModal(sheetHead('Invitation link validity')+'<form class="form" data-form="inv-days">'+
+    field('Link works for','days',String(gInv.days),{type:'select',full:true,options:[['1','1 day'],['2','2 days'],['3','3 days'],['7','7 days'],['14','14 days'],['30','30 days']],hint:'For new invitations and resends. Links already sent keep their own date.'})+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');
+};
+forms['inv-days']=function(f){
+  var d=Number(formData(f).days)||7;
+  return sb.rpc('zulu_invite_settings_set',{p_days:d}).then(function(r){
+    if(r.error){toast(r.error.message);return;}
+    gInv.days=d;closeModal();toast('Invitation links now work for '+d+' day'+(d===1?'':'s')+'.');render();
+  },function(){toast('Could not reach the database.');});
+};
+
+/* ---------- 13q: branded "Forgot password" email + reset log (28 Dec 2026) ----------
+   Sign-in page → Forgot your password: sends through the Edge Function zulu-reset (branded email from the office's
+   mailbox, link to reset.html). Team → Logins → Send reset email: the same email, sent by the admin / accountant.
+   Logins panel (admin): link time 15 / 30 / 60 min + "Password reset log".
+   If zulu-reset is not in Supabase yet (or 13q not run), both buttons use Supabase's own reset email as before. */
+var gRst={on:null,min:60,busy:false};
+function rstInvoke(body){
+  return sb.functions.invoke('zulu-reset',{body:body}).then(function(r){return fnErr(r).then(function(err){return {err:err,data:r.data};});});
+}
+function rstFallback(err){return !err||err.error==='not_deployed'||/Failed to send|fetch|404|Server error/i.test(String(err.error||''));}
+var gRstForgot0=forms['forgot'];
+forms['forgot']=function(f){
+  var self=this,args=arguments;
+  var d=formData(f),email=String(d.email||'').trim(),btn=f.querySelector('button[type=submit]');
+  if(!email)return;
+  if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]{2,}$/.test(email)){renderForgot('Enter a valid email address, like name@company.com.');return;}
+  if(btn){btn.disabled=true;btn.textContent='Sending…';}
+  return rstInvoke({action:'request',email:email}).then(function(x){
+    if(!x.err){renderForgot('If that email has a portal login, a reset link is on its way. Check your inbox and spam folder. The link works once, for a short time.',true);return;}
+    if(x.err.code==='bad_email'){renderForgot(x.err.error);return;}
+    if(x.err.code==='limited'){renderForgot('Please wait a few minutes before asking for another email.');return;}
+    if(rstFallback(x.err))return gRstForgot0.apply(self,args);    /* old way: Supabase's own email */
+    renderForgot(x.err.error||'Could not send. Try again.');
+  },function(){return gRstForgot0.apply(self,args);});
+};
+var gRstMail0=actions['reset-email'];
+actions['reset-email']=function(el){
+  var p=profiles.find(function(x){return x.user_id===el.dataset.id;});if(!p||!canManage(p))return;
+  if(!confirmTwice(el,'Click again to email'))return;
+  rstInvoke({action:'request',email:p.email,by_admin:true,user_id:p.user_id}).then(function(x){
+    if(!x.err){toast('Reset email sent to '+p.email+'. The link works once, for '+gRst.min+' minutes.');return;}
+    if(x.err.code==='limited'){toast('Too many reset emails for '+p.email+' this hour. Try again later.');return;}
+    if(rstFallback(x.err)){el.dataset.armed='';sb.auth.resetPasswordForEmail(p.email,{redirectTo:resetUrl()}).then(function(r){
+      toast(r.error?'Could not send: '+r.error.message:'Reset email sent to '+p.email+'.');},function(){toast('Could not reach the database.');});return;}
+    toast(x.err.error||'Could not send the reset email.');
+  },function(){toast('Could not reach the portal server.');});
+};
+function rstLoad(){
+  if(gRst.busy||gRst.on!==null)return;gRst.busy=true;
+  sb.rpc('zulu_reset_settings').then(function(r){gRst.busy=false;
+    if(r.error){gRst.on=false;return;}
+    gRst.on=true;if(r.data&&r.data.minutes)gRst.min=Number(r.data.minutes)||60;
+    if(document.querySelector('[data-action="new-login"]'))render();
+  },function(){gRst.busy=false;});
+}
+var gRstPanel0=loginsPanel;
+loginsPanel=function(){
+  var h=gRstPanel0.apply(this,arguments);
+  rstLoad();
+  if(gRst.on!==true||session.role!=='admin')return h;
+  var line='<div class="muted small" data-rstline="1" style="margin-top:4px">Reset links work once, for <b>'+gRst.min+' minutes</b>. <a href="#" data-action="rst-min">Change</a> · <a href="#" data-action="rst-log">Password reset log</a></div>';
+  return h.replace('</div></div><button class="btn primary sm" type="button" data-action="new-login">',line+'</div></div><button class="btn primary sm" type="button" data-action="new-login">');
+};
+actions['rst-min']=function(){
+  if(session.role!=='admin')return;
+  openModal(sheetHead('Reset link time')+'<form class="form" data-form="rst-min">'+
+    field('A reset link works for','minutes',String(gRst.min),{type:'select',full:true,options:[['15','15 minutes'],['30','30 minutes'],['60','60 minutes']],hint:'For new reset emails of your office. Each link works only once.'})+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');
+};
+forms['rst-min']=function(f){
+  var m=Number(formData(f).minutes)||60;
+  return sb.rpc('zulu_reset_settings_set',{p_minutes:m}).then(function(r){
+    if(r.error){toast(r.error.message);return;}
+    gRst.min=m;closeModal();toast('Reset links now work for '+m+' minutes.');render();
+  },function(){toast('Could not reach the database.');});
+};
+var RST_KIND={requested:'Asked for a reset',sent:'Reset email sent',sent_supabase:'Reset email sent (Supabase email)',failed:'Email could not be sent',
+  completed:'Password reset done',bad_link:'Link refused (used or wrong)',expired_link:'Link expired',refused:'Password not saved',limited:'Too many requests',no_account:'No login'};
+actions['rst-log']=function(){
+  if(session.role!=='admin')return;
+  sb.rpc('zulu_reset_events').then(function(r){
+    if(r.error){toast(r.error.message);return;}
+    var rows=Array.isArray(r.data)?r.data:[];
+    openModal(sheetHead('Password reset log')+'<div class="pad"><p class="muted small">Last 200 reset events of your office\'s logins. No passwords or links are kept. Events are kept 180 days.</p>'+
+      (rows.length?'<div class="tablewrap"><table><thead><tr><th>When</th><th>Login</th><th>What happened</th><th>Note</th></tr></thead><tbody>'+rows.map(function(x){
+        var w='';try{w=new Date(x.at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}catch(e){}
+        return '<tr><td>'+esc(w)+'</td><td>'+esc(x.name||x.email||'')+'</td><td>'+esc(RST_KIND[x.kind]||x.kind)+(x.by?' <span class="muted small">by '+esc(x.by)+'</span>':'')+'</td><td class="muted small">'+esc(x.detail||'')+'</td></tr>';}).join('')+'</tbody></table></div>':'<p>No password resets yet.</p>')+
+      '</div><div class="formfoot"><button class="btn" type="button" data-action="close-modal">Close</button></div>');
+  },function(){toast('Could not reach the database.');});
+};
+
 })();
 </script>
 <script>
