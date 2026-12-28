@@ -2548,6 +2548,82 @@ table.nodev .devcell{display:none}
 .prm-o{padding:4px 9px;font-size:.78rem;cursor:pointer;user-select:none}.prm-o input{position:absolute;opacity:0;width:1px;height:1px}
 .prm-o.on{background:var(--surface2);font-weight:700}.prm-o.allow.on{background:#16a34a;color:#fff}.prm-o.deny.on{background:#dc2626;color:#fff}
 .prm-o:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* 25 Dec 2026: 8 new features (demo). Uses the portal's own theme colours. (copied from claude/new-features-14l/features.css, without the search part) */
+.fz-panel{margin-bottom:16px;padding:16px 18px}
+.fz-ph{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fz-ph h2{margin:0;font-size:1.02rem}
+.fz-note{margin:4px 0 18px;color:var(--muted);font-size:.86rem;line-height:1.5}
+.fz-acts{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fz-bad{color:var(--bad,#c0392b)}
+.fz-good{color:#16a34a}
+.fz-h3{margin:18px 0 8px;font-size:.95rem}
+.fz-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;margin:10px 0}
+.fz-wide{grid-column:1/-1}
+.fz-check{display:inline-flex;gap:8px;align-items:center;font-size:.9rem;white-space:nowrap}
+.fz-check input[type=checkbox]{width:18px!important;height:18px!important;min-width:0;flex:none;margin:0;padding:0;box-shadow:none}
+.fz-warn{background:var(--warn-soft,#fff4d6);border:1px solid var(--warn,#e0a800);color:var(--ink);padding:12px 14px;border-radius:12px;margin-bottom:12px}
+.fz-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fz-sample{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:var(--info-soft,#e8f1ff);border:1px dashed var(--info,#2563eb);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.fz-prog{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.fz-bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;min-width:80px}
+.fz-bar.sm{height:7px;display:inline-block;width:70px;vertical-align:middle;margin-right:6px}
+.fz-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.fz-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fz-steps li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.fz-steps li>span:nth-child(2){flex:1}
+.fz-steps li.done{opacity:.75}
+.fz-tick{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;border:2px solid var(--line);font-weight:800;color:#fff;flex:none}
+.fz-steps li.done .fz-tick{background:#16a34a;border-color:#16a34a}
+.fz-chip{font-size:.78rem!important;padding:4px 9px!important}
+.fz-teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:16px}
+.fz-team{padding:18px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
+.fz-team.lead{border:2px solid #16a34a;box-shadow:0 10px 26px rgba(22,163,74,.12)}
+.fz-teamh{display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.fz-teamh b{font-size:1.05rem;flex:1}
+.fz-medal{font-size:1.4rem}
+.fz-big{font-size:1.8rem;font-weight:800;margin-top:10px;color:var(--ink)}
+.fz-mini{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px;font-size:.84rem;color:var(--muted)}
+.fz-mini b{color:var(--ink)}
+.fz-pcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}
+.fz-pc{padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.fz-pcr{display:flex;align-items:center;gap:10px}
+.fz-pcr>span:nth-child(2){flex:1}
+.fz-av{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;background:var(--accent);color:#fff;font-weight:800;font-size:.8rem;flex:none}
+.fz-maint{text-align:center;padding:48px 20px;max-width:640px;margin:30px auto}
+.fz-maint-ic{font-size:2.6rem}
+.fz-party{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;transition:opacity .6s}
+.fz-party.out{opacity:0}
+.fz-party i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fzfall 2.4s cubic-bezier(.3,.6,.4,1) forwards}
+@keyframes fzfall{to{transform:translateY(105vh) rotate(720deg)}}
+.fz-party-card{position:absolute;left:50%;top:24%;transform:translateX(-50%);background:var(--surface);color:var(--ink);border-radius:18px;padding:18px 26px;box-shadow:0 18px 50px rgba(0,0,0,.25);display:flex;flex-direction:column;align-items:center;gap:4px;animation:fzpop .45s ease-out;text-align:center;max-width:90vw}
+.fz-party-card b{font-size:1.5rem}
+@keyframes fzpop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.fz-party i{animation:none;display:none}.fz-party-card{animation:none}}
+@media (max-width:760px){.fz-form{grid-template-columns:1fr}}
+.btn.fz-danger{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important}
+
+/* 28 Dec: make the 8 new features easy to find */
+.fz-newbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:var(--surface);border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line))}
+.fz-newt{font-size:.88rem;color:var(--ink)}
+.fz-newt b,.rail [data-page^="fz"]:after{background:#f47b20;color:#fff;border-radius:999px;padding:1px 7px;font-size:.66rem;font-weight:800;letter-spacing:.05em}
+.rail [data-page^="fz"]:after{content:"";width:8px;height:8px;padding:0!important;border-radius:50%;margin-left:auto;flex:none;box-shadow:0 0 0 3px rgba(244,123,32,.25)}
+.fz-tool select,.fz-tool input{width:auto;min-width:150px}
+.fz-au-d{display:block;font-size:.84rem;line-height:1.45}.fz-au-d s{color:var(--muted)}
+.fz-au-when{white-space:nowrap;font-size:.85rem}
+/* 28 Dec demo: pretend Google window + auto check-in note */
+.ddrv-g{padding:6px 4px}.ddrv-gh{display:flex;flex-direction:column;align-items:center;gap:4px;margin:4px 0 14px}.ddrv-glogo{font:700 28px/1 Roboto,Arial,sans-serif;letter-spacing:-1px}
+.ddrv-ask{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px;background:var(--surface2)}
+.fz-ci-auto{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* 13r additions */
+.nf-soon{display:flex;flex-direction:column;align-items:center;text-align:center;padding:48px 24px;gap:12px}
+.nf-soon h2{margin:4px 0 0;font-size:22px}
+.nf-soon p{max-width:560px;margin:0;color:var(--muted,#5b6b86);line-height:1.55}
+.nf-soon-ic{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#2f6bff,#1b47b8);box-shadow:0 12px 30px rgba(47,107,255,.35)}
+.nf-soon-ic svg{width:40px;height:40px}
+.nf-soon-pill{display:inline-block;padding:5px 14px;border-radius:999px;background:#f28c28;color:#fff;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+.nf-aufilt{align-items:end}
+
 </style>
 
 <div id="root"></div>
@@ -13558,6 +13634,347 @@ forms['obk-restore']=function(f){var d=formData(f);if(String(d.word||'').trim().
     closeModal();toast('Your office is back to that backup.');obkLoad();try{loadAll(true);}catch(e){}});},function(){btn.disabled=false;btn.textContent='Restore now';toast('Could not reach the server.');});};
 var gObkPH0=pageHtml;
 pageHtml=function(){if(ui.page==='obackups')return pOfficeBackups();return gObkPH0.apply(this,arguments);};
+
+/* ===== New features made real (28 Dec 2026, migration 2026_13r_new_features) =====
+   AI Assistant (Coming Soon) · Daily Check-in (Drivers) · Leaderboard (Dispatch) · Payroll Status + People (HR) ·
+   Getting Started + Branches + Audit Log (Company Settings). Data comes only from the 13r server functions. */
+var NF={ci:{},ciBusy:{},lb:{},lbBusy:{},ps:{},psBusy:{},hr:null,hrBusy:false,setup:null,setupBusy:false,br:null,brBusy:false,au:null,auBusy:false,auF:{days:'7',kind:'',user:'',q:''},err:{},signedIn:''};
+var NF_ST=['Got a load','Needs a load','Talked','No response','Off today','Other'];
+var NF_ST_CLS={'Got a load':'p-paid','Needs a load':'p-onoff','Talked':'p-transit','No response':'p-noresp','Off today':'p-booked','Other':'p-sent'};
+var NF_PST=['Draft','Finalized','Paid','On hold','Not paid'];
+function nfPill(t,c){return '<span class="pill '+(c||'p-booked')+'">'+esc(t)+'</span>';}
+function nfStats(a){return '<div class="stats">'+a.map(function(x){return statTile(x[0],x[1],x[2]||'');}).join('')+'</div>';}
+function nfPanel(title,body,right){return '<section class="panel fz-panel">'+(title?'<div class="fz-ph"><h2>'+esc(title)+'</h2>'+(right||'')+'</div>':'')+body+'</section>';}
+function nfTable(heads,rows,minw,empty){
+  if(!rows.length)return '<div class="empty">'+esc(empty||'Nothing to show yet.')+'</div>';
+  return '<div class="tablewrap"><table'+(minw?' style="min-width:'+minw+'px"':'')+'><thead><tr>'+heads.map(function(h){return '<th>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody>'+
+    rows.map(function(r){return '<tr>'+r.map(function(c){return '<td>'+c+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';
+}
+function nfNote(t){return '<p class="fz-note">'+esc(t)+'</p>';}
+function nfBtn(label,action,extra,cls){return '<button class="btn '+(cls||'sm')+'" type="button" data-action="'+action+'"'+(extra||'')+'>'+esc(label)+'</button>';}
+function nfAttr(k,v){return ' data-'+k+'="'+esc(v)+'"';}
+function nfEmpName(id){var e=getEmp(id);return e?e.name:'';}
+function nfInit(n){var w=String(n||'').trim().split(/\s+/).filter(Boolean);return w.length>1?(w[0][0]+w[w.length-1][0]).toUpperCase():w.length?w[0].slice(0,2).toUpperCase():'?';}
+function nfDownload(name,text){try{var b=new Blob([text],{type:'text/csv'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},500);}catch(e){toast('Could not download the file.');}}
+function nfCsv(rows){return rows.map(function(r){return r.map(function(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(',');}).join('\n');}
+function nfMsg(e){var m=String((e&&e.message)||e||'');return /does not exist|schema cache|Could not find the function/i.test(m)?'off':m||'Something went wrong.';}
+function nfRpc(fn,args){return sb.rpc(fn,args||{}).then(function(r){if(r.error)throw r.error;return r.data;});}
+function nfLoading(t,sub,key){var e=NF.err[key];
+  if(e==='off')return head(t,'Not set up on the server yet.');
+  if(e)return head(t,sub)+'<div class="fz-warn">'+esc(e)+' <button class="btn sm" type="button" data-action="nf-retry" data-k="'+esc(key)+'">Try again</button></div>';
+  return head(t,sub)+'<div class="empty">Loading…</div>';}
+function nfLoad(key,fn,args,set,page){
+  if(NF.err[key]){set(undefined);return Promise.resolve();}
+  return nfRpc(fn,args).then(function(d){set(d);if(ui.page===page)render();},function(e){NF.err[key]=nfMsg(e);set(undefined);if(ui.page===page)render();});
+}
+function nfParty(){try{return localStorage.getItem('hmParty|'+(session&&session.uid||''))!=='0';}catch(e){return true;}}
+function nfCelebrate(msg){
+  if(!nfParty())return;
+  var o=document.createElement('div');o.className='fz-party';o.setAttribute('role','status');
+  var bits='';for(var i=0;i<60;i++){bits+='<i style="left:'+(Math.round(Math.random()*100))+'%;animation-delay:'+(Math.random()*0.6).toFixed(2)+'s;background:'+['#f2c230','#2f6bff','#16a34a','#e11d48','#f97316','#7c3aed'][i%6]+'"></i>';}
+  o.innerHTML=bits+'<div class="fz-party-card"><b>Load booked!</b><span>'+esc(msg)+'</span></div>';
+  document.body.appendChild(o);setTimeout(function(){o.classList.add('out');},2600);setTimeout(function(){o.remove();},3300);
+}
+function nfDevice(u){u=String(u||'');if(!u)return '—';var os=/Android/.test(u)?'Android':/iPhone|iPad/.test(u)?'iPhone':/Mac OS/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'Computer',br=/Edg\//.test(u)?'Edge':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':/Firefox\//.test(u)?'Firefox':'Browser';return os+' · '+br;}
+function nfPeople(n){n=Number(n)||0;return n===1?'1 person':n+' people';}
+function nfField(k){return String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/_/g,' ').replace(/^./,function(c){return c.toUpperCase();});}
+
+/* ---------- AI Assistant: Coming Soon ---------- */
+function pAiSoon(){
+  return head('AI Assistant','')+
+    '<section class="panel fz-panel nf-soon"><div class="nf-soon-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2l1.9 4.9 4.9 1.9-4.9 1.9L12 16.8l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.6 14.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></div>'+
+    '<span class="nf-soon-pill">Coming Soon</span><h2>Your portal assistant is on its way</h2>'+
+    '<p>Soon you can ask questions about the portal in Roman Urdu, English or Urdu: how a page works, your own salary, attendance or commission. It will only show what your login is already allowed to see.</p></section>';
+}
+
+/* ---------- Daily check-in (Drivers) ---------- */
+function nfToday(){return (NF.ciToday)||TODAY;}
+function nfCiDay(){return ui.nfCiDay||nfToday();}
+function nfCiLoad(day){if(NF.ciBusy[day])return;NF.ciBusy[day]=true;
+  nfLoad('ci','zulu_checkin_list',{p_day:day},function(d){NF.ciBusy[day]=false;if(d){NF.ci[day]=d;if(d.today)NF.ciToday=d.today;}},'fzcheckin');}
+function pCheckin(){
+  var day=nfCiDay(),c=NF.ci[day],role=session.role,sal=role==='sales',mine=role==='dispatcher';
+  var sub=mine?'Mark what happened with each of your drivers today. The admin sees who was reached.':sal?'Today\'s check-in of the drivers you brought in, marked by their dispatcher. Only your own drivers are shown.':'Did every dispatcher talk to every driver? One line per driver per day.';
+  if(!c){nfCiLoad(day);return nfLoading('Daily check-in',sub,'ci');}
+  var rows=c.rows||[],today=day===c.today,canMark=!!c.can_mark&&today;
+  var done=rows.filter(function(r){return r.status;}).length,cnt={};NF_ST.forEach(function(s){cnt[s]=0;});rows.forEach(function(r){if(r.status)cnt[r.status]++;});
+  var y=addDays(c.today,-1);
+  var dayBtns='<span class="fz-acts">'+[[y,'Yesterday'],[c.today,'Today']].map(function(x){return '<button type="button" class="chip" data-action="nf-ci-day" data-day="'+x[0]+'" aria-pressed="'+(x[0]===day)+'">'+x[1]+'</button>';}).join('')+'</span>';
+  var left=rows.length-done;
+  var autoBox=mine&&ui.nfCiAuto&&today?'<div class="fz-warn fz-ci-auto"><b>You just checked in. Now set today\'s status for your drivers.</b> '+(left?plural(left,'driver')+' still to do.':'All done for today.')+' <button class="btn sm" type="button" data-action="nf-ci-later">Later</button></div>':'';
+  var tr=rows.map(function(r){
+    var st=canMark?'<span class="fz-acts">'+NF_ST.map(function(s){return '<button type="button" class="chip fz-chip" data-action="nf-ci-set" data-id="'+esc(r.driver_id)+'" data-st="'+esc(s)+'" aria-pressed="'+(r.status===s)+'">'+esc(s)+'</button>';}).join('')+'<button type="button" class="chip fz-chip" data-action="nf-ci-note" data-id="'+esc(r.driver_id)+'">+ Note</button></span>':(r.status?nfPill(r.status,NF_ST_CLS[r.status]):nfPill('Not reached','p-overdue'));
+    return ['<b>'+esc(r.name||'')+'</b><div class="small muted">'+esc(r.mc||'')+'</div>',esc(r.dispatcher||'—'),st,esc(r.note||'—'),esc(r.at?fmtStamp(r.at):'—')];});
+  var byDisp='';
+  if(!mine&&!sal){var g={};rows.forEach(function(r){var k=r.dispatcher||'—';g[k]=g[k]||{n:0,d:0};g[k].n++;if(r.status)g[k].d++;});
+    byDisp=nfPanel('By dispatcher',nfTable(['Dispatcher','Drivers','Reached','Missed'],Object.keys(g).sort().map(function(k){var m=g[k].n-g[k].d;return [esc(k),g[k].n,g[k].d,m?'<b class="fz-bad">'+m+'</b>':'0'];})));}
+  return head('Daily check-in',sub,'<button class="btn" type="button" data-action="nf-ci-csv">Download report</button>')+autoBox+
+    nfStats([['Reached',done,'of '+plural(rows.length,'driver')],['Missed',left,today?'so far today':'that day'],['Got a load',cnt['Got a load'],'drivers'],['Need a load',cnt['Needs a load'],'free trucks to fill']])+
+    nfPanel(fmtD(day),nfTable(['Driver','Dispatcher','Status','Note','When'],tr,900,mine?'No drivers are given to you yet.':'No drivers to show.'),dayBtns)+byDisp;
+}
+function nfCiSave(id,st,note){
+  var day=nfCiDay(),c=NF.ci[day];if(!c||!c.can_mark)return;
+  nfRpc('zulu_checkin_set',{p_driver:id,p_status:st,p_note:note}).then(function(d){
+    (c.rows||[]).forEach(function(r){if(r.driver_id===id){r.status=d.status;r.note=d.note;r.at=d.at;r.by=session.name||'';}});if(ui.page==='fzcheckin')render();
+  },function(e){toast(nfMsg(e)==='off'?'Not set up on the server yet.':nfMsg(e));});
+}
+
+/* ---------- Leaderboard (Dispatch) ---------- */
+function pLeader(){
+  var ym=curYm(),from=mFrom(ym),to=mTo(ym),k=from+'|'+to,d=NF.lb[k];
+  var sub=dmLabel(ym)+': which team booked the most. A celebration shows on screen when a load is booked.';
+  if(!d){if(!NF.lbBusy[k]){NF.lbBusy[k]=true;nfLoad('lb','zulu_leaderboard',{p_from:from,p_to:to},function(x){NF.lbBusy[k]=false;if(x)NF.lb[k]=x;},'fzleader');}return nfLoading('Team leaderboard',sub,'lb');}
+  var medal=['🥇','🥈','🥉'],teams=d.teams||[],ppl=d.people||[];
+  var party='<button class="btn" type="button" data-action="nf-party-try">Show the celebration</button> <label class="fz-check"><input type="checkbox" data-nfchange="party" '+(nfParty()?'checked':'')+'> Celebrate new loads</label>';
+  return head('Team leaderboard',sub,party)+
+    (teams.length?'<div class="fz-teams">'+teams.map(function(o,i){var lead=i===0&&Number(o.fee)>0;return '<div class="fz-team'+(lead?' lead':'')+'"><div class="fz-teamh"><span class="fz-medal">'+(Number(o.fee)>0?(medal[i]||''):'')+'</span><b>'+esc(o.name||'Team')+'</b>'+(lead?nfPill('Leading','p-paid'):nfPill('Chasing','p-onoff'))+'</div>'+
+      '<div class="small muted">Leader '+esc(o.leader||'—')+' · '+nfPeople(o.people)+'</div><div class="fz-big">'+money(o.fee)+'</div><div class="small muted">team gross (dispatch fee booked)</div>'+
+      '<div class="fz-mini"><span><b>'+o.loads+'</b> loads</span><span><b>'+o.delivered+'</b> delivered</span><span><b>'+money(o.collected)+'</b> collected</span><span><b>'+o.activated+'</b> drivers activated</span></div></div>';}).join('')+'</div>':nfPanel('','<div class="empty">No dispatch teams yet. Make them on Dispatch → Dispatch Team.</div>'))+
+    nfPanel(d.scope==='all'?'Per person · all teams':d.scope==='team'?'Per person · your team':'Your own gross',
+      nfTable(['#','Dispatcher','Team','Loads booked','Gross'],ppl.map(function(p,i){return [(Number(p.fee)>0?(medal[i]||String(i+1)):String(i+1)),'<b>'+esc(p.name||'')+'</b>'+(p.emp===session.empId?' <span class="muted small">(you)</span>':''),esc(p.team||'—'),p.loads,money(p.fee)];})))+
+    (d.scope==='all'?'':nfNote('Each team\'s total gross is shown for all teams. Gross per person is shown only for '+(d.scope==='team'?'your own team':'you')+'.'));
+}
+
+/* ---------- Payroll status (HR) ---------- */
+function nfPayFor(e){var ym=curYm(),c=null;try{c=calcPay(e,ym);}catch(err){c=null;}
+  if(!c||c.net==null)return {base:Number(e.base)||0,com:0,cut:0,net:Number(e.base)||0};
+  return {base:Math.round(c.base||0),com:Math.round(c.commission||0),cut:Math.round((c.fines||0)+(c.advance||0)),net:Math.round(c.net)};}
+function pPayStatus(){
+  var ym=curYm(),st=NF.ps[ym],sub=dmLabel(ym)+': every person\'s pay moves Draft → Finalized → Paid. The bank file has only the Finalized and Paid ones.';
+  if(!st){if(!NF.psBusy[ym]){NF.psBusy[ym]=true;nfLoad('ps','zulu_paystatus_list',{p_ym:ym},function(x){NF.psBusy[ym]=false;if(x)NF.ps[ym]=x;},'fzpaystatus');}return nfLoading('Payroll status',sub,'ps');}
+  var tot=0,cnt={};NF_PST.forEach(function(s){cnt[s]=0;});
+  var rows=db.employees.map(function(e){var p=nfPayFor(e),s=(st[e.id]&&st[e.id].status)||'Draft',slip=null;try{slip=slipFor(e.id,ym);}catch(x){}tot+=p.net;cnt[s]++;
+    var own=session.role==='accountant'&&e.id===session.empId;
+    return ['<b>'+esc(e.name)+'</b><div class="small muted">'+esc(e.title||'')+'</div>',rs(p.base),rs(p.com),p.cut?rs(-p.cut):'—','<b>'+rs(p.net)+'</b>'+(slip?'<div class="small muted">payslip issued</div>':''),
+      own?nfPill(s,'p-booked')+'<div class="small muted">set by the admin</div>':'<select data-nfchange="pay-st" data-id="'+esc(e.id)+'" aria-label="Status for '+esc(e.name)+'">'+NF_PST.map(function(x){return '<option'+(x===s?' selected':'')+'>'+x+'</option>';}).join('')+'</select>',
+      esc(st[e.id]&&st[e.id].by?st[e.id].by+' · '+fmtStamp(st[e.id].set_at):'—')];});
+  return head('Payroll status',sub,'<button class="btn primary" type="button" data-action="nf-pay-csv">Download bank CSV</button>')+
+    nfStats([['Total net pay',rs(tot),nfPeople(db.employees.length)],['Finalized',cnt['Finalized'],'ready for the bank'],['Paid',cnt['Paid'],'money sent'],['On hold / Not paid',cnt['On hold']+cnt['Not paid'],'need a look']])+
+    nfPanel('',nfTable(['Person','Base','Commission','Fines / advance','Net','Status','Last change'],rows,920))+
+    nfNote('Base, commission, fines and advance come from the Payrolls page (same sums). This page only adds the status and the bank file. Bank details in the file follow the bank details permission: without it the bank columns stay empty.');
+}
+function nfPayCsv(){
+  var ym=curYm(),st=NF.ps[ym]||{},list=db.employees.filter(function(e){var s=st[e.id]&&st[e.id].status;return s==='Finalized'||s==='Paid';});
+  if(!list.length)return toast('Mark at least one person Finalized first.');
+  toast('Making the bank file…');
+  Promise.all(list.map(function(e){return sb.rpc('zulu_bank_get',{p_emp:e.id}).then(function(r){return r.error?null:r.data;},function(){return null;});})).then(function(b){
+    var rows=[['Name','Bank','Account title','Account / IBAN','Amount (PKR)','Status']],miss=0;
+    list.forEach(function(e,i){var x=b[i];if(!x||!x.has)miss++;rows.push([e.name,x&&x.has?x.bank:'',x&&x.has?x.title:'',x&&x.has?x.acct:'',nfPayFor(e).net,st[e.id].status]);});
+    nfDownload('bank-payroll-'+ym+'.csv',nfCsv(rows));if(miss)toast(nfPeople(miss)+' without bank details you may see: their bank columns are empty.');
+  });
+}
+
+/* ---------- People (HR) ---------- */
+function nfHrLoad(){if(NF.hrBusy)return;NF.hrBusy=true;nfLoad('hr','zulu_hr_list',{},function(x){NF.hrBusy=false;if(x)NF.hr=x;},'fzpeople');}
+function nfMiss(h){var m=[];if(!h.address)m.push('Address');if(!h.emergency)m.push('Emergency contact');if(!h.bank)m.push('Bank details');if(h.id_status!=='Verified')m.push(h.id_status==='Waiting'?'ID check':'CNIC copy');if(!h.joined)m.push('Joining date');return m;}
+function nfMd(s){return s?String(s).slice(5,7):'';}
+function pPeople(){
+  var sub='Staff profiles: ID check, missing details, birthdays and history.';
+  if(!NF.hr){nfHrLoad();return nfLoading('People',sub,'hr');}
+  var mo=TODAY.slice(5,7),yr=Number(TODAY.slice(0,4)),emps=db.employees,H=NF.hr,hOf=function(e){return H[e.id]||{id_status:'Missing'};};
+  var bday=emps.filter(function(e){return nfMd(hOf(e).dob)===mo;}),anniv=emps.filter(function(e){var j=hOf(e).joined;return nfMd(j)===mo&&Number(String(j).slice(0,4))<yr;}),
+      joined=emps.filter(function(e){var j=hOf(e).joined;return j&&j.slice(0,7)===TODAY.slice(0,7);});
+  var card=function(t,list,fn){return '<div class="fz-pc"><b>'+esc(t)+'</b>'+(list.length?list.map(function(e){return '<div class="fz-pcr"><span class="fz-av">'+esc(nfInit(e.name))+'</span><span>'+esc(e.name)+'</span><span class="small muted">'+esc(fn(e))+'</span></div>';}).join(''):'<div class="small muted">None this month.</div>')+'</div>';};
+  return head('People',sub)+
+    '<div class="fz-pcs">'+card('🎂 Birthdays this month',bday,function(e){return fmtD(TODAY.slice(0,4)+String(hOf(e).dob).slice(4)).replace(/, \d{4}$/,'');})+card('🏅 Work anniversaries',anniv,function(e){return plural(yr-Number(String(hOf(e).joined).slice(0,4)),'year');})+card('👋 Joined this month',joined,function(e){return fmtD(hOf(e).joined);})+'</div>'+
+    nfPanel('Profiles',nfTable(['Person','Role','Joined','CNIC / ID','Missing details','Profile',''],emps.map(function(e){var h=hOf(e),m=nfMiss(h),pct=Math.round((5-m.length)/5*100);
+      return ['<b>'+esc(e.name)+'</b>',esc(e.title||''),esc(h.joined?fmtD(h.joined):'—'),nfPill(h.id_status||'Missing',h.id_status==='Verified'?'p-paid':h.id_status==='Waiting'?'p-onoff':'p-overdue'),esc(m.join(', ')||'—'),'<div class="fz-bar sm"><i style="width:'+pct+'%"></i></div><span class="small">'+pct+'%</span>',nfBtn('Open','nf-hr-open',nfAttr('id',e.id))];}),900))+
+    nfNote('Bank details stay in their locked place (the person\'s details window on HR → Teams). Here you only see whether they are on file.');
+}
+function nfHrOpen(id){var e=getEmp(id),h=(NF.hr||{})[id]||{id_status:'Missing',events:[]};if(!e)return;var adm=session.role==='admin';
+  openModal(sheetHead(e.name)+'<form data-form="nf-hr" class="fz-form"><input type="hidden" name="id" value="'+esc(id)+'">'+
+    '<label class="field"><span>Birthday</span><input type="date" name="dob" value="'+esc(h.dob||'')+'"></label>'+
+    '<label class="field"><span>Joined on</span><input type="date" name="joined" value="'+esc(h.joined||'')+'"></label>'+
+    '<label class="field"><span>CNIC / ID check</span><select name="id_status">'+['Missing','Waiting','Verified'].map(function(x){return '<option'+(x===(h.id_status||'Missing')?' selected':'')+'>'+x+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>Emergency contact</span><input name="emergency" maxlength="120" value="'+esc(h.emergency||'')+'" placeholder="Name and phone"></label>'+
+    '<label class="field fz-wide"><span>Address</span><input name="address" maxlength="300" value="'+esc(h.address||'')+'"></label>'+
+    '<div class="fz-wide small muted">Bank details: '+(h.bank?'on file':'not added yet')+' (open the person on HR → Teams → Bank details).</div>'+
+    '<div class="fz-wide"><button class="btn primary" type="submit">Save profile</button></div></form>'+
+    '<h3 class="fz-h3">History</h3>'+nfTable(['Date','What',''],(h.events||[]).map(function(x){return [esc(fmtD(x.day)),esc(x.what),adm?nfBtn('Remove','nf-hr-ev-del',nfAttr('id',x.id)):''];}),0,'No history lines yet.')+
+    '<form data-form="nf-hr-ev" class="fz-form"><input type="hidden" name="id" value="'+esc(id)+'"><label class="field"><span>Date</span><input type="date" name="day" required value="'+esc(TODAY)+'"></label><label class="field"><span>What happened</span><input name="what" maxlength="200" required placeholder="e.g. Promoted to team leader"></label><div class="fz-wide"><button class="btn" type="submit">Add to history</button></div></form>',true);}
+
+/* ---------- Getting started (Company Settings) ---------- */
+function nfSteps(){
+  var s=db.settings||{},S=NF.setup||{done:{},roles:0,branches:0},m=function(k){return !!S.done[k];};
+  return [
+    ['Your company','Add company phone and address',!!(s.phone&&s.address),'settings'],
+    ['Your company','Check the invoice email text',!!s.invoiceEmail,'settings'],
+    ['Your company','Check your dispatch months',m('months'),'settings','months'],
+    ['Your rules','Set payment methods for drivers',m('paymethods'),'settings','paymethods'],
+    ['Your rules','Choose who gets notified',m('notify'),'settings','notify'],
+    ['Your team','Make your dispatch teams',teamsList().length>0,'teams'],
+    ['Your team','Add your staff',db.employees.length>1,'team'],
+    ['Your team','Choose what each role can do',S.roles>0||m('roles'),'roles','roles'],
+    ['Your team','Set each person\'s salary and commission',db.employees.length>0&&db.employees.every(function(e){return !!e.payBasis;}),'team'],
+    ['Start working','Bring in your leads sheet',(db.followups||[]).length>0,'followups'],
+    ['Start working','Add your first driver',db.drivers.length>0,'drivers'],
+    ['Start working','Book your first load',db.loads.length>0,'loads'],
+    ['Start working','Send your first invoice',db.invoices.length>0,'invoices'],
+    ['Start working','Run your first payroll',(db.payslips||[]).length>0,'payroll'],
+    ['Your company','Add your branches (if you have more than one office)',S.branches>1||m('branches'),'fzbranches','branches']
+  ];
+}
+function pSetup(){
+  var sub='A new office follows these steps once. Most steps tick themselves when they are done.';
+  if(!NF.setup){if(!NF.setupBusy){NF.setupBusy=true;nfLoad('setup','zulu_setup_list',{},function(x){NF.setupBusy=false;if(x)NF.setup=x;},'fzsetup');}return nfLoading('Getting started',sub,'setup');}
+  var st=nfSteps(),done=st.filter(function(x){return x[2];}).length,pct=Math.round(done/st.length*100),groups=[];st.forEach(function(x){if(groups.indexOf(x[0])<0)groups.push(x[0]);});
+  var can=function(p){try{return rolePages().indexOf(p)>-1;}catch(e){return false;}};
+  return head('Getting started',sub)+
+    '<section class="panel fz-panel"><div class="fz-prog"><div><b>'+done+' of '+st.length+' steps done</b><span class="muted small"> · '+pct+'%</span></div><div class="fz-bar"><i style="width:'+pct+'%"></i></div></div>'+
+    groups.map(function(g){return '<h3 class="fz-h3">'+esc(g)+'</h3><ol class="fz-steps">'+st.filter(function(x){return x[0]===g;}).map(function(x){
+      return '<li class="'+(x[2]?'done':'')+'"><span class="fz-tick" aria-hidden="true">'+(x[2]?'✓':'')+'</span><span>'+esc(x[1])+(x[2]?' <span class="small muted">(done)</span>':'')+'</span>'+
+        (x[2]?(x[4]&&NF.setup.done[x[4]]?nfBtn('Undo','nf-step',nfAttr('k',x[4])+nfAttr('on','0')):''):(x[4]?nfBtn('Mark done','nf-step',nfAttr('k',x[4])+nfAttr('on','1')):'')+(can(x[3])?'<button class="btn sm" type="button" data-action="nav" data-page="'+x[3]+'">Open</button>':''))+'</li>';}).join('')+'</ol>';}).join('')+'</section>';
+}
+
+/* ---------- Branches (Company Settings) ---------- */
+function nfBrLoad(){if(NF.brBusy)return;NF.brBusy=true;nfLoad('br','zulu_branch_list',{},function(x){NF.brBusy=false;if(x)NF.br=x;},'fzbranches');}
+function pBranches(){
+  var sub='One company, several offices. Every number can be shown for one branch or all of them.';
+  if(!NF.br){nfBrLoad();return nfLoading('Branches',sub,'br');}
+  var B=NF.br.branches||[],E=NF.br.emp||{},edit=!!NF.br.can_edit,sel=ui.nfBr||'',ym=curYm(),from=mFrom(ym),to=mTo(ym);
+  var stat=B.map(function(b){var ids=db.employees.filter(function(e){return String(E[e.id])===String(b.id);}).map(function(e){return e.id;}),o={b:b,staff:ids.length,drv:0,n:0,fee:0};
+    db.drivers.forEach(function(d){if(ids.indexOf(d.dispatcherId)>-1)o.drv++;});
+    db.loads.forEach(function(l){if(ids.indexOf(l.dispatcherId)<0||isCx(l))return;if(l.pickup>=from&&l.pickup<=to){o.n++;o.fee+=loadFee(l);}});return o;});
+  var shown=sel?stat.filter(function(o){return String(o.b.id)===sel;}):stat,tot={n:0,fee:0,drv:0,staff:0};shown.forEach(function(o){tot.n+=o.n;tot.fee+=o.fee;tot.drv+=o.drv;tot.staff+=o.staff;});
+  var none=db.employees.filter(function(e){return !E[e.id];}).length;
+  return head('Branches',sub,B.length?'<select data-nfchange="br-sel" aria-label="Branch"><option value="">All branches</option>'+B.map(function(b){return '<option value="'+b.id+'"'+(String(b.id)===sel?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</select>':'')+
+    nfStats([['Loads this month',tot.n,sel?'this branch':'all branches'],['Dispatch fee',money(tot.fee),'booked this month'],['Drivers',tot.drv,'with a dispatcher here'],['Staff',tot.staff,none&&!sel?nfPeople(none)+' without a branch':'people']])+
+    nfPanel('Branches',nfTable(['Branch','City','Staff','Drivers','Loads','Dispatch fee',''],stat.map(function(o){return ['<b>'+esc(o.b.name)+'</b>',esc(o.b.city||'—'),o.staff,o.drv,o.n,money(o.fee),edit?'<span class="fz-acts">'+nfBtn('Edit','nf-br-edit',nfAttr('id',o.b.id))+nfBtn('Delete','nf-br-del',nfAttr('id',o.b.id))+'</span>':''];}),0,'No branches yet. Add your first one (e.g. Head office).'),edit?nfBtn('Add branch','nf-br-edit','',''):'')+
+    (B.length?nfPanel('Who works where',nfTable(['Person','Role','Branch'],db.employees.map(function(e){return ['<b>'+esc(e.name)+'</b>',esc(e.title||''),edit?'<select data-nfchange="emp-br" data-id="'+esc(e.id)+'" aria-label="Branch of '+esc(e.name)+'"><option value="">No branch</option>'+B.map(function(b){return '<option value="'+b.id+'"'+(String(E[e.id])===String(b.id)?' selected':'')+'>'+esc(b.name)+'</option>';}).join('')+'</select>':esc((B.filter(function(b){return String(b.id)===String(E[e.id]);})[0]||{}).name||'—')];}))):'');
+}
+
+/* ---------- Audit log (Company Settings, admin) ---------- */
+function nfAuLoad(){if(NF.auBusy)return;NF.auBusy=true;var f=NF.auF,from=f.days?addDays(TODAY,-(Number(f.days)-1)):null;
+  nfLoad('au','zulu_audit_list',{p_from:from,p_to:null,p_kind:f.kind||null,p_user:f.user||null,p_q:f.q||null,p_limit:500},function(x){NF.auBusy=false;if(x)NF.au=x;},'fzaudit');}
+function pAudit(){
+  var sub='Who did what and when: every add, change and delete, sign-ins and logins. Kept 90 days. Nobody can change or delete it.';
+  if(!NF.au){nfAuLoad();return nfLoading('Audit log',sub,'au');}
+  var A=NF.au,f=NF.auF,rows=A.rows||[];
+  var filt='<form class="fz-form nf-aufilt" data-form="nf-au"><label class="field"><span>Period</span><select name="days">'+[['1','Today'],['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days']].map(function(x){return '<option value="'+x[0]+'"'+(f.days===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>Kind</span><select name="kind"><option value="">All</option>'+(A.kinds||[]).slice().sort().map(function(k){return '<option'+(f.kind===k?' selected':'')+'>'+esc(k)+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>Person</span><select name="user"><option value="">Everyone</option>'+(A.people||[]).slice().sort(function(a,b){return String(a.who).localeCompare(String(b.who));}).map(function(p){return '<option value="'+esc(p.user_id)+'"'+(f.user===p.user_id?' selected':'')+'>'+esc(p.who)+'</option>';}).join('')+'</select></label>'+
+    '<label class="field"><span>Search</span><input name="q" value="'+esc(f.q)+'" placeholder="Load no., name, field"></label><div class="fz-acts"><button class="btn primary" type="submit">Show</button></div></form>';
+  var tr=rows.map(function(a,i){var n=(a.changes||[]).length;
+    return [esc(fmtStamp(a.at)),'<b>'+esc(a.who)+'</b><div class="small muted">'+esc(ROLES[a.role]?ROLES[a.role].label:a.role||'')+'</div>',esc(a.kind),
+      nfPill(a.act,a.act==='Deleted'?'p-overdue':a.act==='Added'?'p-paid':a.act==='Changed'?'p-transit':'p-booked')+' '+esc(a.item||''),
+      n?nfBtn(plural(n,'change'),'nf-au-view',nfAttr('i',i)):'<span class="muted">—</span>',esc(nfDevice(a.ua))];});
+  return head('Audit log',sub,'<button class="btn" type="button" data-action="nf-au-csv">Download CSV</button>')+nfPanel('',filt)+
+    nfPanel((rows.length===1?'1 entry':rows.length+' entries')+(rows.length>=500?' (newest 500, narrow the filters)':''),nfTable(['When','Who','Kind','What','Details','Device'],tr,940,'Nothing in this period.'))+
+    nfNote('Passwords, bank numbers, ID numbers and links are never written in the log; such fields show as (hidden).');
+}
+
+/* ---------- menu places ---------- */
+var NF_PLACE=[
+  ['fzcheckin','Daily Check-in','drivers','driverov',['admin','accountant','dispatcher','sales'],pCheckin],
+  ['fzleader','Leaderboard','dispatch','teams',['admin','accountant','dispatcher'],pLeader],
+  ['fzpaystatus','Payroll Status','hr','payroll',['admin','accountant'],pPayStatus],
+  ['fzpeople','People','hr','team',['admin','accountant'],pPeople],
+  ['fzsetup','Getting Started','settings',null,['admin'],pSetup],
+  ['fzbranches','Branches','settings',null,['admin'],pBranches],
+  ['fzaudit','Audit Log','settings',null,['admin'],pAudit]
+];
+var NF_PAGES={aiassist:pAiSoon};
+NF_PLACE.forEach(function(x){
+  LABELS[x[0]]=x[1];NAVSUB[x[0]]=x[1];NF_PAGES[x[0]]=x[5];
+  var g=NAV.filter(function(n){return n.k===x[2];})[0];
+  if(g&&g.pages.indexOf(x[0])<0){var at=x[3]?g.pages.indexOf(x[3]):-1;if(at>-1)g.pages.splice(at+1,0,x[0]);else g.pages.push(x[0]);}
+  x[4].forEach(function(r){if(ROLES[r]&&ROLES[r].pages.indexOf(x[0])<0)ROLES[r].pages.push(x[0]);});
+});
+(function(){
+  var SP='<path d="M12 3.2l1.9 4.9 4.9 1.9-4.9 1.9L12 16.8l-1.9-4.9-4.9-1.9 4.9-1.9z"/><path d="M18.6 14.6l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>';
+  if(typeof ICONS==='object'){ICONS.ai=SP;ICONS.aiassist=SP;}
+  LABELS.aiassist='AI Assistant';NAVSUB.aiassist='AI Assistant';if(typeof MSHORT!=='undefined')MSHORT.aiassist='AI';
+  if(!NAV.some(function(n){return n.k==='ai';}))NAV.splice(1,0,{k:'ai',label:'AI Assistant',icon:'ai',pages:['aiassist']});
+  Object.keys(ROLES).forEach(function(r){var p=ROLES[r].pages;if(p.indexOf('aiassist')<0)p.splice(1,0,'aiassist');});
+  if(typeof GN_IC==='object'){var G={fzaudit:'<path d="M8 3h8l4 4v14H4V3z"/><path d="M8 9h4M8 13h8M8 17h5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    fzcheckin:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 12l2.2 2.2L15.5 9.5"/>',
+    fzleader:'<path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/>',
+    fzpaystatus:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M8 15l2 2 4-4"/>',
+    fzpeople:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.3"/><path d="M5.5 16.5c.6-1.7 1.9-2.6 3.5-2.6s2.9.9 3.5 2.6M15 10h3M15 13h3"/>',
+    fzsetup:'<path d="M5 4v17M5 4h11l-2 4 2 4H5"/>',fzbranches:'<path d="M4 21V8l5-3v16M9 21h11V11l-6-3v13"/><path d="M12 13h2M12 16h2M16 13h1M16 16h1"/>',aiassist:SP};
+    Object.keys(G).forEach(function(k){if(!GN_IC[k])GN_IC[k]=G[k];});}
+})();
+function nfNewBar(){
+  if(!session)return '';var k='hmNew13r|'+(session.uid||'');try{if(localStorage.getItem(k)==='1')return '';}catch(e){}
+  var mine=NF_PLACE.filter(function(x){try{return rolePages().indexOf(x[0])>-1;}catch(e){return false;}});if(!mine.length)return '';
+  return '<div class="fz-newbar"><span class="fz-newt"><b>NEW</b> '+plural(mine.length,'new page')+' for you:</span><span class="fz-acts">'+mine.map(function(x){return '<button class="btn sm" type="button" data-action="nav" data-page="'+x[0]+'">'+esc(x[1])+'</button>';}).join('')+'<button class="btn sm" type="button" data-action="nf-new-hide" aria-label="Hide">✕</button></span></div>';
+}
+var nfPage0=pageHtml;
+pageHtml=function(){
+  var p=ui.page;
+  if(session&&NF.signedIn!==session.uid){NF.signedIn=session.uid;try{var sk='hmAudSign|'+session.uid;if(sessionStorage.getItem(sk)!=='1'){sessionStorage.setItem(sk,'1');sb.rpc('zulu_audit_signin').then(function(){},function(){});}}catch(e){}}
+  if(p!=='fzcheckin')ui.nfCiAuto=false;
+  if(session&&NF_PAGES[p]&&rolePages().indexOf(p)>-1)return NF_PAGES[p]();
+  var h=nfPage0.apply(this,arguments);
+  if(p==='overview'||p==='salesdash')h=nfNewBar()+h;
+  return h;
+};
+
+/* ---------- actions ---------- */
+Object.assign(actions,{
+  'nf-retry':function(el){var k=el.dataset.k;NF.err[k]='';if(k==='ci')NF.ciBusy={};if(k==='lb')NF.lbBusy={};if(k==='ps')NF.psBusy={};if(k==='hr')NF.hrBusy=false;if(k==='setup')NF.setupBusy=false;if(k==='br')NF.brBusy=false;if(k==='au')NF.auBusy=false;render();},
+  'nf-new-hide':function(){try{localStorage.setItem('hmNew13r|'+(session.uid||''),'1');}catch(e){}render();},
+  'nf-ci-day':function(el){ui.nfCiDay=el.dataset.day;render();},
+  'nf-ci-set':function(el){nfCiSave(el.dataset.id,el.dataset.st,null);},
+  'nf-ci-note':function(el){var c=NF.ci[nfCiDay()]||{},r=(c.rows||[]).filter(function(x){return x.driver_id===el.dataset.id;})[0];if(!r||!c.can_mark)return;
+    openModal(sheetHead('Note for '+(r.name||''))+'<form data-form="nf-ci-note" class="fz-form"><input type="hidden" name="id" value="'+esc(r.driver_id)+'"><label class="field fz-wide"><span>What did the driver say?</span><input name="note" maxlength="200" value="'+esc(r.note||'')+'"></label><div class="fz-wide"><button class="btn primary" type="submit">Save note</button></div></form>');},
+  'nf-ci-later':function(){ui.nfCiAuto=false;ui.page=session.role==='sales'?'salesdash':'overview';render();},
+  'nf-ci-csv':function(){var day=nfCiDay(),c=NF.ci[day];if(!c)return;var rows=[['Date','Driver','MC','Dispatcher','Status','Note','When']];(c.rows||[]).forEach(function(r){rows.push([day,r.name,r.mc,r.dispatcher||'',r.status||'Not reached',r.note||'',r.at?fmtStamp(r.at):'']);});nfDownload('check-ins-'+day+'.csv',nfCsv(rows));},
+  'nf-party-try':function(){nfCelebrate((session.name||'You')+' booked a load');},
+  'nf-pay-csv':function(){nfPayCsv();},
+  'nf-hr-open':function(el){nfHrOpen(el.dataset.id);},
+  'nf-hr-ev-del':function(el){if(!confirmTwice(el,'Click again to remove'))return;nfRpc('zulu_hr_event_delete',{p_id:Number(el.dataset.id)}).then(function(){NF.hr=null;NF.hrBusy=false;closeModal();render();toast('Removed.');},function(e){toast(nfMsg(e));});},
+  'nf-step':function(el){nfRpc('zulu_setup_mark',{p_step:el.dataset.k,p_done:el.dataset.on==='1'}).then(function(){NF.setup=null;NF.setupBusy=false;render();},function(e){toast(nfMsg(e));});},
+  'nf-br-edit':function(el){var b=el.dataset.id?((NF.br&&NF.br.branches)||[]).filter(function(x){return String(x.id)===el.dataset.id;})[0]:null;
+    openModal(sheetHead(b?'Edit branch':'Add branch')+'<form data-form="nf-br" class="fz-form"><input type="hidden" name="id" value="'+esc(b?b.id:'')+'"><label class="field"><span>Name</span><input name="name" required maxlength="60" value="'+esc(b?b.name:'')+'" placeholder="e.g. Head office"></label><label class="field"><span>City</span><input name="city" maxlength="60" value="'+esc(b?b.city:'')+'"></label><div class="fz-wide"><button class="btn primary" type="submit">Save</button></div></form>');},
+  'nf-br-del':function(el){if(!confirmTwice(el,'Click again to delete'))return;nfRpc('zulu_branch_delete',{p_id:Number(el.dataset.id)}).then(function(){NF.br=null;NF.brBusy=false;ui.nfBr='';render();toast('Branch deleted. Its people now have no branch.');},function(e){toast(nfMsg(e));});},
+  'nf-au-view':function(el){var a=((NF.au&&NF.au.rows)||[])[Number(el.dataset.i)];if(!a)return;
+    openModal(sheetHead(a.act+' · '+(a.item||a.kind))+'<div class="ld-grid">'+ldRow('When',esc(fmtStamp(a.at)))+ldRow('Who',esc(a.who+(a.role?' ('+(ROLES[a.role]?ROLES[a.role].label:a.role)+')':'')))+ldRow('Kind',esc(a.kind))+ldRow('Device',esc(nfDevice(a.ua)))+'</div>'+
+      nfTable(['Field','Before','After'],(a.changes||[]).map(function(c){return ['<b>'+esc(nfField(c[0]))+'</b>',esc(c[1]),esc(c[2])];})),true);},
+  'nf-au-csv':function(){var rows=[['When','Who','Role','Kind','What','Item','Field','Before','After','Device']];((NF.au&&NF.au.rows)||[]).forEach(function(a){var ch=a.changes&&a.changes.length?a.changes:[['','','']];ch.forEach(function(c){rows.push([fmtStamp(a.at),a.who,a.role,a.kind,a.act,a.item,c[0],c[1],c[2],nfDevice(a.ua)]);});});nfDownload('audit-log-'+TODAY+'.csv',nfCsv(rows));}
+});
+function nfFd(f){var o={};new FormData(f).forEach(function(v,k){o[k]=v;});return o;}
+Object.assign(forms,{
+  'nf-ci-note':function(f){var d=nfFd(f);closeModal();nfCiSave(d.id,null,String(d.note||'').slice(0,200));},
+  'nf-hr':function(f){var d=nfFd(f),id=d.id;delete d.id;nfRpc('zulu_hr_save',{p_emp:id,p:d}).then(function(){NF.hr=null;NF.hrBusy=false;closeModal();render();toast('Profile saved.');},function(e){toast(nfMsg(e));});},
+  'nf-hr-ev':function(f){var d=nfFd(f);nfRpc('zulu_hr_event_add',{p_emp:d.id,p_day:d.day,p_what:d.what}).then(function(){NF.hr=null;NF.hrBusy=false;nfRpc('zulu_hr_list').then(function(x){NF.hr=x;nfHrOpen(d.id);render();});},function(e){toast(nfMsg(e));});},
+  'nf-br':function(f){var d=nfFd(f);nfRpc('zulu_branch_save',{p_id:d.id?Number(d.id):null,p_name:d.name,p_city:d.city||''}).then(function(){NF.br=null;NF.brBusy=false;closeModal();render();toast('Saved.');},function(e){toast(nfMsg(e));});},
+  'nf-au':function(f){var d=nfFd(f);NF.auF={days:d.days||'7',kind:d.kind||'',user:d.user||'',q:String(d.q||'').slice(0,60)};NF.au=null;NF.auBusy=false;render();}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t||!t.dataset||!t.dataset.nfchange)return;var k=t.dataset.nfchange;
+  if(k==='pay-st'){var ym=curYm();t.disabled=true;nfRpc('zulu_paystatus_set',{p_ym:ym,p_emp:t.dataset.id,p_status:t.value}).then(function(){NF.ps[ym]=null;NF.psBusy[ym]=false;render();toast('Saved.');},function(er){toast(nfMsg(er));NF.ps[ym]=null;NF.psBusy[ym]=false;render();});}
+  else if(k==='party'){try{localStorage.setItem('hmParty|'+(session.uid||''),t.checked?'1':'0');}catch(x){}}
+  else if(k==='br-sel'){ui.nfBr=t.value;render();}
+  else if(k==='emp-br'){t.disabled=true;nfRpc('zulu_branch_assign',{p_emp:t.dataset.id,p_branch:t.value?Number(t.value):null}).then(function(){NF.br=null;NF.brBusy=false;render();},function(er){toast(nfMsg(er));NF.br=null;NF.brBusy=false;render();});}
+});
+
+/* after the dispatcher's attendance Check in, Daily Check-in opens by itself (once a day, only when drivers are left) */
+(function(){
+  if(typeof attCheckIn!=='function')return;var ci0=attCheckIn;
+  attCheckIn=function(){
+    var p=ci0.apply(this,arguments);
+    if(session&&session.role==='dispatcher'&&p&&p.then)p.then(function(){
+      try{
+        var me=attMe(),row=me&&attRow(me.user_id,attToday());var m=document.getElementById('modal');
+        if(!row||!row.check_time||(m&&!m.hidden))return;
+        var key='hmCiAuto|'+(session.uid||'')+'|'+TODAY;try{if(localStorage.getItem(key)==='1')return;}catch(e){}
+        nfRpc('zulu_checkin_list',{p_day:null}).then(function(d){
+          if(!d||!d.can_mark)return;NF.ci[d.day]=d;NF.ciToday=d.today;
+          var left=(d.rows||[]).filter(function(r){return !r.status;}).length;if(!left)return;
+          var mm=document.getElementById('modal');if(mm&&!mm.hidden)return;
+          try{localStorage.setItem(key,'1');}catch(e){}
+          ui.nfCiDay=d.day;ui.nfCiAuto=true;ui.page='fzcheckin';render();window.scrollTo(0,0);
+        },function(){});
+      }catch(e){}
+    });
+    return p;
+  };
+})();
+
+/* celebration when a new load is saved; leaderboard numbers refresh */
+(function(){var f0=forms.load;if(!f0)return;forms.load=function(f){var nl=db.loads.length,r=f0.apply(this,arguments);
+  setTimeout(function(){try{if(db.loads.length>nl){NF.lb={};var l=db.loads[db.loads.length-1];nfCelebrate((session.name||'You')+' booked '+(l.ref||'a load')+(l.origin?' · '+l.origin+' to '+l.dest:''));}}catch(e){}},80);return r;};})();
 
 })();
 </script>
