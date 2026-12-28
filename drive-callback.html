@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Connecting Google Drive · Haul Mate</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f7fc;color:#14213d;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){body{background:#0d1526;color:#e6ecf7}}
+p{margin:0 20px;text-align:center}
+</style>
+</head>
+<body>
+<p id="m">Connecting Google Drive… returning to the portal.</p>
+<script>
+/* Google sends the admin back here with a one-time answer (?code=…&state=…, or ?error=…).
+   It is kept only in this tab (sessionStorage), removed from the address bar, and the portal uses it once. */
+(function(){
+  var q=new URLSearchParams(location.search),d={};
+  if(q.get('error'))d.error=String(q.get('error')).slice(0,60);
+  else if(q.get('code')&&q.get('state')){d.code=String(q.get('code')).slice(0,1000);d.state=String(q.get('state')).slice(0,100);}
+  try{history.replaceState(null,'',location.pathname);}catch(e){}
+  try{if(d.code||d.error)sessionStorage.setItem('zuluDriveCb',JSON.stringify(d));}catch(e){document.getElementById('m').textContent='Your browser blocked this step. Go back to the portal and try again.';return;}
+  location.replace('/');
+})();
+</script>
+</body>
+</html>

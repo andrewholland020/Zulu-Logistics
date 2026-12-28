@@ -2428,6 +2428,21 @@ html.railmini .g-railarrow svg{transform:rotate(180deg)}
 .devfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
 table.nodev .devcell{display:none}
 .znote{margin:10px 0 0;padding:9px 12px;border-radius:10px;border:1px solid #f3c77a;background:#fff7e6;color:#7a4a00;font-size:.86rem;line-height:1.45}html[data-mode=dark] .znote{background:#3a2a0d;color:#ffd99a;border-color:#7a5a20}
+
+/* 28 Dec: staff bank details */
+.bnk-line{font-size:.95rem}.bnk-num{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;background:var(--surface2)}
+.bnk-num b{font-size:1.02rem;letter-spacing:.04em;word-break:break-all}.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+
+/* 28 Dec: Roles & Permissions */
+.prm-mx{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.prm-sec{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.prm-sec h3{margin:0 0 6px;font-size:.92rem}
+.prm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.prm-row:first-of-type{border-top:0}.prm-row>span:first-child{display:flex;flex-direction:column;font-size:.88rem}.prm-row small{font-size:.74rem}
+.prm-tri{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex:none}
+.prm-o{padding:4px 9px;font-size:.78rem;cursor:pointer;user-select:none}.prm-o input{position:absolute;opacity:0;width:1px;height:1px}
+.prm-o.on{background:var(--surface2);font-weight:700}.prm-o.allow.on{background:#16a34a;color:#fff}.prm-o.deny.on{background:#dc2626;color:#fff}
+.prm-o:focus-within{outline:2px solid var(--accent);outline-offset:-2px}
 </style>
 
 <div id="root"></div>
@@ -13068,6 +13083,374 @@ actions['rst-log']=function(){
       '</div><div class="formfoot"><button class="btn" type="button" data-action="close-modal">Close</button></div>');
   },function(){toast('Could not reach the database.');});
 };
+
+/* ===== Google Drive copy of the backups (28 Dec 2026, migration 2026_13l, Edge Function zulu-drive) =====
+   Company settings → "Google Drive backup copy" (only the admin of the HQ office; the database checks it again).
+   Connect opens Google's own page (scope drive.file: the portal only sees the files it made). Google sends the
+   admin back to drive-callback.html, which keeps the one-time answer in this tab's sessionStorage and returns here. */
+var drv={st:null,err:'',busy:false,at:0,cb:false,working:false};
+function drvLoad(force){
+  if(!session||session.role!=='admin'||drv.busy)return;
+  if(!force&&drv.at&&Date.now()-drv.at<30000)return;
+  drv.busy=true;
+  sb.rpc('zulu_drive_status').then(function(r){drv.busy=false;drv.at=Date.now();
+    if(r.error){var m=String(r.error.message||'');drv.err=(/zulu_drive_status|does not exist|schema cache/i.test(m)||r.error.code==='42501')?'off':m;drv.st=null;}
+    else{drv.err='';drv.st=r.data||{connected:false};}
+    var el=$('drivePanel');if(el)el.outerHTML=drivePanel();
+  },function(){drv.busy=false;});
+}
+function drvSize(n){n=Number(n)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':n>=1024?Math.round(n/1024)+' KB':n+' bytes';}
+function drivePanel(){
+  if(!session||session.role!=='admin')return '';
+  if(drv.err==='off')return '<section class="panel" id="drivePanel" hidden></section>';
+  var top='<header><div><h2>Google Drive backup copy</h2><div class="muted small">Every night\'s backup is also saved in a Google Drive you choose. The file is locked with the backup password, and the portal can only see the files it made there (folder "Haul Mate Backups"). The newest 14 copies are kept.</div></div></header>';
+  if(!drv.st&&!drv.err){setTimeout(function(){drvLoad(true);},0);return '<section class="panel" id="drivePanel">'+top+'<div class="pad muted">Loading…</div></section>';}
+  setTimeout(function(){drvLoad(false);},0);
+  var s=drv.st||{},h='';
+  if(drv.err)h='<div class="msg bad">'+esc(drv.err)+'</div>';
+  else if(s.connected){
+    var bad=!!s.last_error;
+    h='<div class="mb-row"><span class="mb-dot '+(bad?'bad':'ok')+'"></span><div><b>'+esc(s.email||'Google account')+'</b>'+
+      '<div class="muted small">Connected '+esc(fmtStamp(s.connected_at))+(s.connected_by?' by '+esc(s.connected_by):'')+'</div>'+
+      '<div class="muted small">'+(s.last_ok_at?'Last copy: '+esc(s.last_name||'')+' · '+esc(drvSize(s.last_size))+' · '+esc(fmtStamp(s.last_ok_at))+(s.kept?' · '+esc(s.kept)+' kept':''):'No copy yet. The first one is saved after tonight\'s backup.')+'</div>'+
+      (bad?'<div class="small" style="color:var(--bad)">Last problem ('+esc(fmtStamp(s.last_error_at))+'): '+esc(s.last_error)+'</div>':'')+
+      '</div></div><div class="actions" style="margin-top:10px"><button class="btn" type="button" data-action="drive-connect">Use another Google account</button><button class="btn danger" type="button" data-action="drive-disconnect">Disconnect</button></div>';
+  } else {
+    h='<div class="mb-row"><span class="mb-dot bad" style="background:var(--muted,#888)"></span><div><b>Not connected</b><div class="muted small">Backups are kept on GitHub only. Connect any Gmail / Google account to keep a second copy in its Google Drive.</div></div></div>'+
+      '<div class="actions" style="margin-top:10px"><button class="btn primary" type="button" data-action="drive-connect">Connect Google Drive</button></div>';
+  }
+  return '<section class="panel" id="drivePanel">'+top+'<div class="pad">'+h+'</div></section>';
+}
+actions['drive-connect']=function(el){
+  if(session.role!=='admin'||drv.working)return;drv.working=true;el.disabled=true;el.textContent='Opening Google…';
+  sb.functions.invoke('zulu-drive',{body:{action:'start'}}).then(function(r){return fnErr(r).then(function(err){
+    if(err||!r.data||!/^https:\/\/accounts\.google\.com\//.test(String(r.data.url||''))){drv.working=false;el.disabled=false;el.textContent='Connect Google Drive';
+      toast(err&&err.error==='not_deployed'?'Google Drive is not set up on the server yet.':(err&&err.error)||'Could not open Google. Try again.');return;}
+    location.assign(r.data.url);
+  });},function(){drv.working=false;el.disabled=false;toast('Could not open Google. Check your internet.');});
+};
+actions['drive-disconnect']=function(el){
+  if(session.role!=='admin')return;
+  if(!confirmTwice(el,'Click again to disconnect'))return;
+  el.disabled=true;
+  sb.functions.invoke('zulu-drive',{body:{action:'disconnect'}}).then(function(r){return fnErr(r).then(function(err){
+    el.disabled=false;
+    if(err){toast(err.error||'Could not disconnect.');return;}
+    toast('Google Drive disconnected. Files already in that Drive stay there.');drvLoad(true);
+  });},function(){el.disabled=false;toast('Could not disconnect. Check your internet.');});
+};
+/* Google's answer, kept by drive-callback.html in this tab: used once, then removed */
+function drvCallback(){
+  if(drv.cb||!session)return;drv.cb=true;
+  var raw=null;try{raw=sessionStorage.getItem('zuluDriveCb');sessionStorage.removeItem('zuluDriveCb');}catch(e){}
+  if(!raw)return;
+  var d={};try{d=JSON.parse(raw)||{};}catch(e){}
+  if(session.role!=='admin')return;
+  ui.page='settings';
+  if(d.error){setTimeout(function(){toast(d.error==='access_denied'?'Google Drive was not connected (you pressed Cancel on Google\'s page).':'Google Drive was not connected: '+d.error);},300);return;}
+  if(!d.code||!d.state)return;
+  setTimeout(function(){toast('Connecting Google Drive…');},300);
+  sb.functions.invoke('zulu-drive',{body:{action:'finish',code:String(d.code),state:String(d.state)}}).then(function(r){return fnErr(r).then(function(err){
+    if(err){toast(err.error||'Could not connect Google Drive.');drvLoad(true);return;}
+    toast('Google Drive connected: '+((r.data&&r.data.email)||''));drvLoad(true);
+  });},function(){toast('Could not connect Google Drive. Check your internet.');});
+}
+var gDrvPS0=pSettings;
+pSettings=function(){var h=gDrvPS0.apply(this,arguments);if(session&&session.role==='admin'){var i=h.lastIndexOf('<section class="panel"><header><h2>Where the data lives');h=i>-1?h.slice(0,i)+drivePanel()+h.slice(i):h+drivePanel();}return h;};
+var gDrvRN0=renderNow;
+renderNow=function(){if(session&&!drv.cb)drvCallback();return gDrvRN0.apply(this,arguments);};
+
+/* ===== Staff bank details (28 Dec 2026, migration 2026_13m_emp_bank) =====
+   My payslips → "My bank details" (own). Employee details window → "Bank details" (only if the database allows).
+   Team (admin) → "Bank details access": give / stop permission for any login, see who looked.
+   The full number is shown only after "Show" (each view is logged). Everything is checked again in the database. */
+var bnk={list:null,err:'',busy:false,at:0};
+function bnkOff(e){var m=String(e&&e.message||'');return /zulu_bank_|does not exist|schema cache/i.test(m);}
+function bnkLoad(force,cb){
+  if(!session||bnk.busy)return;if(!force&&bnk.at&&Date.now()-bnk.at<20000){if(cb)cb();return;}
+  bnk.busy=true;
+  sb.rpc('zulu_bank_list').then(function(r){bnk.busy=false;bnk.at=Date.now();
+    if(r.error){bnk.list=null;bnk.err=bnkOff(r.error)?'off':String(r.error.message||'');}else{bnk.err='';bnk.list=r.data||[];}
+    bnkPaint();if(cb)cb();
+  },function(){bnk.busy=false;});
+}
+function bnkRow(emp){return (bnk.list||[]).find(function(x){return x.emp_id===emp;})||null;}
+function bnkMask(x){return x&&x.has?esc(x.bank)+' · '+esc(x.title)+' · <span class="mono">•••• '+esc(x.last4||'')+'</span>':'<span class="muted">Not added yet</span>';}
+function bnkCardBody(emp,mine){
+  if(bnk.err==='off')return '';
+  if(!bnk.list&&!bnk.err)return '<div class="muted small">Loading…</div>';
+  if(bnk.err)return '<div class="msg bad">'+esc(bnk.err)+'</div>';
+  var x=bnkRow(emp);
+  if(!x)return '<p class="muted small" style="margin:0">Hidden. Bank details are seen only by the employee, the admin, and people the admin allows.</p>';
+  return '<div class="bnk-line">'+bnkMask(x)+'</div><div class="bnk-full" data-bnk-full="'+esc(emp)+'"></div>'+
+    '<div class="actions" style="margin-top:8px">'+(x.has?'<button class="btn sm" type="button" data-action="bnk-show" data-id="'+esc(emp)+'">Show full number</button>':'')+
+    (x.can_edit?'<button class="btn sm'+(x.has?'':' primary')+'" type="button" data-action="bnk-edit" data-id="'+esc(emp)+'">'+(x.has?'Change':'Add bank details')+'</button>':'')+
+    (x.has&&x.why==='admin'&&!mine?'<button class="btn sm danger" type="button" data-action="bnk-remove" data-id="'+esc(emp)+'">Remove</button>':'')+'</div>'+
+    (mine?'<p class="muted small" style="margin:8px 0 0">Only you and the admin can see these (and people the admin allows). The number is stored locked.</p>':'');
+}
+function bnkPaint(){
+  document.querySelectorAll('[data-bnk-card]').forEach(function(el){var h=bnkCardBody(el.dataset.bnkCard,el.dataset.mine==='1');if(!h&&bnk.err==='off'){el.hidden=true;return;}el.querySelector('.bnk-body').innerHTML=h;});
+}
+function bnkCard(emp,mine,tag){
+  if(!emp)return '';setTimeout(function(){bnkLoad(false);},0);
+  return '<'+(tag||'section')+' class="'+(tag?'ld-card':'panel')+' bnk-card" data-bnk-card="'+esc(emp)+'" data-mine="'+(mine?'1':'0')+'">'+(tag?'<h3>Bank details</h3>':'<header><h2>My bank details</h2></header>')+'<div class="'+(tag?'':'pad ')+'bnk-body">'+bnkCardBody(emp,mine)+'</div></'+(tag||'section')+'>';
+}
+actions['bnk-show']=function(el){
+  var emp=el.dataset.id;el.disabled=true;
+  sb.rpc('zulu_bank_get',{p_emp:emp}).then(function(r){el.disabled=false;
+    if(r.error){toast(r.error.message||'Not allowed.');return;}
+    var d=r.data||{},box=document.querySelector('[data-bnk-full="'+(window.CSS&&CSS.escape?CSS.escape(emp):emp)+'"]');
+    if(box)box.innerHTML='<div class="bnk-num"><span class="muted small">IBAN / account number</span><b class="mono">'+esc(d.acct||'')+'</b></div>';
+    el.remove();setTimeout(function(){if(box&&box.isConnected)box.innerHTML='';},60000);
+  },function(){el.disabled=false;toast('Could not reach the database.');});
+};
+actions['bnk-edit']=function(el){
+  var emp=el.dataset.id,x=bnkRow(emp)||{},e=getEmp(emp);
+  var open=function(cur){
+    openModal(sheetHead('Bank details'+(e?' · '+e.name:''))+
+      '<form class="form" data-form="bnk-save"><input type="hidden" name="emp" value="'+esc(emp)+'">'+
+      field('Bank name','bank',cur.bank||x.bank||'',{required:true})+
+      field('Account title','title',cur.title||x.title||(e?e.name:''),{required:true})+
+      field('IBAN or account number','acct',cur.acct||'',{required:true,full:true,hint:'Example: PK36MEZN0000123456789012. It is stored locked; lists show only the last 4.'})+
+      '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');
+  };
+  if(x.has)sb.rpc('zulu_bank_get',{p_emp:emp}).then(function(r){open(r.error?{}:(r.data||{}));},function(){open({});});else open({});
+};
+forms['bnk-save']=function(f){
+  var d=formData(f),btn=f.querySelector('[type=submit]');if(btn)btn.disabled=true;
+  sb.rpc('zulu_bank_set',{p_emp:d.emp,p_bank:d.bank,p_title:d.title,p_acct:d.acct}).then(function(r){if(btn)btn.disabled=false;
+    if(r.error){toast(r.error.message||'Could not save.');return;}
+    closeModal();toast('Bank details saved.');bnkLoad(true,function(){if(ui.page==='team'||ui.page==='mypay')render();});
+  },function(){if(btn)btn.disabled=false;toast('Could not reach the database.');});
+};
+actions['bnk-remove']=function(el){
+  if(!confirmTwice(el,'Click again to remove'))return;
+  sb.rpc('zulu_bank_remove',{p_emp:el.dataset.id}).then(function(r){if(r.error){toast(r.error.message);return;}toast('Bank details removed.');bnkLoad(true);});
+};
+/* ---- admin: who may see bank details ---- */
+var bnkG={list:null,err:''};
+function bnkGLoad(){sb.rpc('zulu_bank_grants').then(function(r){bnkG.err=r.error?(bnkOff(r.error)?'off':String(r.error.message)):'';bnkG.list=r.error?null:(r.data||[]);var el=$('bnkAccess');if(el)el.outerHTML=bnkAccessPanel();});}
+function bnkAccessPanel(){
+  if(!session||session.role!=='admin')return '';
+  if(bnkG.err==='off')return '<section class="panel" id="bnkAccess" hidden></section>';
+  if(!bnkG.list&&!bnkG.err){setTimeout(bnkGLoad,0);}
+  var rows=bnkG.list||[];
+  return '<section class="panel" id="bnkAccess"><header><div><h2>Bank details access</h2><div class="muted small">Each person sees only their own bank details. You (admin) see everyone\'s. Give permission here if someone else must see them (for example for the bank payroll file).</div></div>'+
+    '<div class="actions"><button class="btn sm" type="button" data-action="bnk-log">Who looked</button><button class="btn sm primary" type="button" data-action="bnk-grant">Give permission</button></div></header>'+
+    (bnkG.err?'<div class="pad"><div class="msg bad">'+esc(bnkG.err)+'</div></div>':!bnkG.list?'<div class="pad muted">Loading…</div>':rows.length?
+      '<div class="tablewrap"><table><thead><tr><th>Person</th><th>Role</th><th>May see</th><th>Since</th><th></th></tr></thead><tbody>'+rows.map(function(g){
+        return '<tr><td><b>'+esc(g.who||'')+'</b></td><td>'+esc(ROLES[g.role]?ROLES[g.role].label:(g.role||''))+'</td><td>'+esc(g.emp||'')+'</td><td>'+esc(fmtStamp(g.at))+'</td><td><button class="btn sm danger" type="button" data-action="bnk-ungrant" data-u="'+esc(g.user_id)+'" data-e="'+esc(g.emp_id)+'">Stop</button></td></tr>';}).join('')+'</tbody></table></div>':
+      '<div class="pad muted small">Nobody else has permission. Only each employee and the admin can see bank details.</div>')+'</section>';
+}
+actions['bnk-grant']=function(){
+  var ppl=(profiles||[]).filter(function(p){return p.user_id!==session.uid&&!p.disabled_at;});
+  openModal(sheetHead('Give permission to see bank details')+
+    '<form class="form" data-form="bnk-grant">'+
+    field('Person','user',(ppl[0]||{}).user_id||'',{type:'select',options:ppl.length?ppl.map(function(p){return [p.user_id,(p.name||p.email)+' · '+(ROLES[p.role]?ROLES[p.role].label:p.role)];}):[['','No other logins']],required:true})+
+    field('May see the bank details of','emp','*',{type:'select',options:[['*','All employees']].concat((db.employees||[]).map(function(e){return [e.id,e.name+' · '+(e.title||'')];}))})+
+    '<p class="muted small" style="grid-column:1/-1;margin:0">They can see, not change. Admins and accountants still need their 2-step code. Every look is logged.</p>'+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Give permission</button></div></form>');
+};
+forms['bnk-grant']=function(f){var d=formData(f);if(!d.user)return;
+  sb.rpc('zulu_bank_grant',{p_user:d.user,p_emp:d.emp||'*',p_on:true}).then(function(r){if(r.error){toast(r.error.message);return;}closeModal();toast('Permission given.');bnkGLoad();});};
+actions['bnk-ungrant']=function(el){if(!confirmTwice(el,'Click again'))return;
+  sb.rpc('zulu_bank_grant',{p_user:el.dataset.u,p_emp:el.dataset.e,p_on:false}).then(function(r){if(r.error){toast(r.error.message);return;}toast('Permission stopped.');bnkGLoad();});};
+actions['bnk-log']=function(){
+  sb.rpc('zulu_bank_log_list',{p_limit:200}).then(function(r){if(r.error){toast(r.error.message);return;}var L=r.data||[];
+    openModal(sheetHead('Bank details: who looked or changed')+(L.length?'<div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Employee</th></tr></thead><tbody>'+
+      L.map(function(x){return '<tr><td>'+esc(fmtStamp(x.at))+'</td><td>'+esc(x.who)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.emp||(x.action.indexOf('allowed')===0||x.action.indexOf('stopped')===0?'All employees':''))+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="muted">Nothing yet.</p>'),true);});
+};
+/* ---- hooks into existing pages (nothing old changed) ---- */
+var gBnkMP0=pMyPay;
+pMyPay=function(){var h=gBnkMP0.apply(this,arguments);if(!session||!session.empId)return h;var i=h.indexOf('<section class="panel">');var c=bnkCard(session.empId,true);return i>-1?h.slice(0,i)+c+h.slice(i):h+c;};
+var gBnkTeam0=pTeam;
+pTeam=function(){var h=gBnkTeam0.apply(this,arguments);return session&&session.role==='admin'?h+bnkAccessPanel():h;};
+var gBnkED0=empDetail;
+empDetail=function(id){var r=gBnkED0.apply(this,arguments);try{var m=$('modal'),ld=m&&!m.hidden?m.querySelector('.ld'):null;if(ld&&getEmp(id)){var d=document.createElement('div');d.innerHTML=bnkCard(id,false,'div');ld.appendChild(d.firstChild);bnkLoad(true);}}catch(e){}return r;};
+
+/* ===== Roles & Permissions (28 Dec 2026, migration 2026_13n_permissions) =====
+   Company Settings → Roles & Permissions (admin): custom roles with Allow / Deny per feature, a role for ANY employee,
+   a person's own Allow / Deny, change log. For everyone else the menu and buttons follow their permissions
+   (the database refuses the rest anyway). With nothing set, nothing changes. */
+var PRM={me:null,busy:false,uid:'',rl:null,rlErr:''};
+var PRM_PAGES={'loads.view':['loads'],'invoices.view':['invoices','payments'],'drivers.view':['drivers','driverov'],'brokers.view':['customers'],
+  'payroll.view':['payroll'],'staff.view':['team'],'followups.view':['followups'],'dailyreports.view':['salesdaily','dailyreport'],
+  'reports.monthly':['mreport'],'reports.dispatch':['dispreports'],'reports.sales':['salesreports']};
+/* pages that work for every role and may be added by an Allow (others have their own role check inside) */
+var PRM_EXTRA={'loads.view':['loads'],'invoices.view':['invoices'],'drivers.view':['drivers','driverov'],'brokers.view':['customers'],'payroll.view':['payroll'],
+  'staff.view':['team'],'dailyreports.view':['salesdaily'],'reports.dispatch':['dispreports'],'reports.sales':['salesreports']};
+var PRM_ACT={'loads.add':['new-load'],'loads.edit':['edit-load','deliver-load'],'loads.delete':['delete-load'],
+  'invoices.add':['new-invoice','make-invoice','create-invoice'],'invoices.edit':['edit-invoice','inv-add-line','inv-del-line'],'invoices.delete':['delete-invoice'],
+  'drivers.add':['new-driver','sales-new-driver'],'drivers.edit':['edit-driver','sales-edit-driver','trk-add','trk-del'],'drivers.delete':['delete-driver'],
+  'brokers.add':['new-customer'],'brokers.edit':['edit-customer'],'brokers.delete':['delete-customer'],
+  'expenses.add':['new-expense'],'expenses.edit':['edit-expense'],'expenses.delete':['delete-expense'],
+  'payroll.edit':['edit-slip','delete-slip','delete-run','del-item'],'staff.edit':['new-emp','edit-emp','delete-emp'],
+  'followups.add':['fu-new'],'followups.edit':['fu-edit'],'followups.delete':['fu-delete'],'dailyreports.edit':['dr-edit'],'dailyreports.delete':['dr-delete']};
+/* what each built-in role has when nothing is set (shown in the editor) */
+var PRM_DEF={
+  accountant:{'loads.view':'Yes','loads.add':'Yes','loads.edit':'Yes','loads.delete':'Yes','invoices.view':'Yes','invoices.add':'Yes','invoices.edit':'Yes','invoices.delete':'Yes','drivers.view':'Yes','drivers.add':'Yes','drivers.edit':'Yes','drivers.delete':'Yes','brokers.view':'Yes','brokers.add':'Yes','brokers.edit':'Yes','brokers.delete':'Yes','expenses.view':'No','expenses.add':'No','expenses.edit':'No','expenses.delete':'No','payroll.view':'Yes','payroll.edit':'Yes (not own)','staff.view':'Yes','staff.edit':'Yes','bank.view':'Own','followups.view':'No','followups.add':'No','followups.edit':'No','followups.delete':'No','dailyreports.view':'Yes','dailyreports.add':'Yes','dailyreports.edit':'Yes','dailyreports.delete':'Yes','reports.monthly':'No','reports.dispatch':'Yes','reports.sales':'Yes','settings.edit':'Yes'},
+  dispatcher:{'loads.view':'Own','loads.add':'Yes','loads.edit':'Own','loads.delete':'Own','invoices.view':'Own','invoices.add':'No','invoices.edit':'No','invoices.delete':'No','drivers.view':'Yes','drivers.add':'Yes','drivers.edit':'Yes','drivers.delete':'No','brokers.view':'Yes','brokers.add':'Yes','brokers.edit':'Yes','brokers.delete':'No','expenses.view':'No','expenses.add':'No','expenses.edit':'No','expenses.delete':'No','payroll.view':'Own','payroll.edit':'No','staff.view':'Yes','staff.edit':'No','bank.view':'Own','followups.view':'No','followups.add':'No','followups.edit':'No','followups.delete':'No','dailyreports.view':'No','dailyreports.add':'No','dailyreports.edit':'No','dailyreports.delete':'No','reports.monthly':'No','reports.dispatch':'Own','reports.sales':'No','settings.edit':'No'},
+  sales:{'loads.view':'Own drivers','loads.add':'No','loads.edit':'No','loads.delete':'No','invoices.view':'Own drivers','invoices.add':'No','invoices.edit':'No','invoices.delete':'No','drivers.view':'Own','drivers.add':'Yes','drivers.edit':'Own','drivers.delete':'No','brokers.view':'No','brokers.add':'No','brokers.edit':'No','brokers.delete':'No','expenses.view':'No','expenses.add':'No','expenses.edit':'No','expenses.delete':'No','payroll.view':'Own','payroll.edit':'No','staff.view':'Yes','staff.edit':'No','bank.view':'Own','followups.view':'Own','followups.add':'Yes','followups.edit':'Own','followups.delete':'Own','dailyreports.view':'Own','dailyreports.add':'Yes','dailyreports.edit':'Own','dailyreports.delete':'No','reports.monthly':'No','reports.dispatch':'No','reports.sales':'Own','settings.edit':'No'}};
+function prmGet(k){return PRM.me&&PRM.me[k]||'';}
+function prmLoad(){
+  if(!session||session.role==='admin'||PRM.busy)return;PRM.busy=true;var u=session.uid;
+  sb.rpc('zulu_my_perms').then(function(r){PRM.busy=false;PRM.uid=u;PRM.me=r.error?{}:(r.data||{});prmCss();render();},function(){PRM.busy=false;PRM.uid=u;PRM.me={};});
+}
+function prmCss(){
+  var el=document.getElementById('prmCss');if(!el){el=document.createElement('style');el.id='prmCss';document.head.appendChild(el);}
+  var sel=[];Object.keys(PRM_ACT).forEach(function(k){if(prmGet(k)==='deny')PRM_ACT[k].forEach(function(a){sel.push('[data-action="'+a+'"]');});});
+  el.textContent=sel.length?sel.join(',')+'{display:none!important}':'';
+}
+var gPrmRP0=rolePages;
+rolePages=function(){
+  var p=gPrmRP0.apply(this,arguments);
+  if(!session||session.role==='admin'||!PRM.me||PRM.uid!==session.uid)return p;
+  var out=p.slice();
+  Object.keys(PRM_PAGES).forEach(function(k){if(prmGet(k)==='deny')out=out.filter(function(x){return PRM_PAGES[k].indexOf(x)<0;});});
+  Object.keys(PRM_EXTRA).forEach(function(k){if(prmGet(k)==='allow')PRM_EXTRA[k].forEach(function(x){if(out.indexOf(x)<0&&!(x==='dispreports'&&session.role==='dispatcher'))out.push(x);});});
+  return out;
+};
+var gPrmCW0=canWrite;
+canWrite=function(coll){
+  var base=gPrmCW0.apply(this,arguments);if(!session||session.role==='admin'||!PRM.me)return base;
+  var K={loads:'loads',invoices:'invoices',drivers:'drivers',customers:'brokers',expenses:'expenses',employees:'staff',followups:'followups',salesreports:'dailyreports'}[coll];
+  if(!K)return base;
+  if(prmGet(K+'.add')==='allow'||prmGet(K+'.edit')==='allow'||prmGet(K+'.delete')==='allow')return true;
+  if(prmGet(K+'.add')==='deny'&&prmGet(K+'.edit')==='deny'&&prmGet(K+'.delete')==='deny')return false;
+  return base;
+};
+
+/* ---------- admin page ---------- */
+NAVSUB.roles='Roles & Permissions';LABELS.roles='Roles & Permissions';
+(function(){var g=NAV.filter(function(n){return n.k==='settings';})[0];if(g&&g.pages.indexOf('roles')<0)g.pages.push('roles');if(ROLES.admin.pages.indexOf('roles')<0){var i=ROLES.admin.pages.indexOf('settings');ROLES.admin.pages.splice(i>-1?i+1:ROLES.admin.pages.length,0,'roles');}})();
+if(typeof GN_IC==='object'&&!GN_IC.roles)GN_IC.roles='<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>';
+function prmRL(){
+  sb.rpc('zulu_roles_list').then(function(r){if(r.error){PRM.rlErr=/zulu_roles_list|does not exist|schema cache/i.test(String(r.error.message))?'off':String(r.error.message);PRM.rl=null;}else{PRM.rlErr='';PRM.rl=r.data;}if(ui.page==='roles')render();});
+}
+function prmCount(p){var a=0,d=0;Object.keys(p||{}).forEach(function(k){if(p[k]==='allow')a++;else if(p[k]==='deny')d++;});return (a?a+' allowed':'')+(a&&d?', ':'')+(d?d+' denied':'')||'Nothing set';}
+function prmEmpRole(empId){var e=getEmp(empId),p=(profiles||[]).find(function(x){return x.emp_id===empId;});return p?p.role:(e&&e.title==='Dispatcher'?'dispatcher':e&&e.title==='Sales agent'?'sales':e&&e.title==='Accountant'?'accountant':'');}
+function pRoles(){
+  if(session.role!=='admin')return '';
+  if(PRM.rlErr==='off')return head('Roles & Permissions','Not set up on the server yet.');
+  if(!PRM.rl&&!PRM.rlErr){setTimeout(prmRL,0);return head('Roles & Permissions','Loading…');}
+  if(PRM.rlErr)return head('Roles & Permissions','')+'<div class="msg bad">'+esc(PRM.rlErr)+'</div>';
+  var R=PRM.rl,roles=R.roles||[],asg=R.assign||{},own=R.own||{};
+  var rname=function(id){var r=roles.find(function(x){return x.id===id;});return r?r.name:'';};
+  return head('Roles & Permissions','Give any employee a custom role, or their own Allow / Deny. Nothing set = their normal role. The database checks every permission, not only the screen.',
+      '<button class="btn" type="button" data-action="prm-log">Changes log</button><button class="btn primary" type="button" data-action="prm-role-new">New role</button>')+
+    '<section class="panel"><header><div><h2>Custom roles</h2><div class="muted small">A role is a set of Allow / Deny. You can give it to anyone: accountant, dispatcher, sales agent or any other title.</div></div></header>'+
+    (roles.length?'<div class="tablewrap"><table><thead><tr><th>Role</th><th>Permissions</th><th>Given to</th><th></th></tr></thead><tbody>'+roles.map(function(r){
+      return '<tr><td><b>'+esc(r.name)+'</b></td><td>'+esc(prmCount(r.perms))+'</td><td>'+(r.people.length?r.people.map(function(e){var x=getEmp(e);return esc(x?x.name:e);}).join(', '):'<span class="muted">Nobody yet</span>')+'</td>'+
+        '<td class="nowrap"><button class="btn sm" type="button" data-action="prm-role-edit" data-id="'+r.id+'">Edit</button> <button class="btn sm danger" type="button" data-action="prm-role-del" data-id="'+r.id+'">Delete</button></td></tr>';}).join('')+'</tbody></table></div>':
+      '<div class="pad muted small">No custom roles yet. Press "New role".</div>')+'</section>'+
+    '<section class="panel"><header><div><h2>People</h2><div class="muted small">Every employee of the office. The admin always has every right and is never limited.</div></div></header>'+
+    '<div class="tablewrap"><table><thead><tr><th>Employee</th><th>Title</th><th>Login</th><th>Custom role</th><th>Own permissions</th></tr></thead><tbody>'+
+      (db.employees||[]).map(function(e){var pr=(profiles||[]).find(function(x){return x.emp_id===e.id;}),isAdm=pr&&pr.role==='admin';
+        return '<tr><td><b>'+esc(e.name)+'</b></td><td>'+esc(e.title||'')+'</td><td>'+(pr?esc(ROLES[pr.role]?ROLES[pr.role].label:pr.role):'<span class="muted">No login yet</span>')+'</td>'+
+          '<td>'+(isAdm?'<span class="muted small">Admin: everything</span>':'<select data-prm-assign="'+esc(e.id)+'" aria-label="Custom role for '+esc(e.name)+'"><option value="">None (normal rights)</option>'+roles.map(function(r){return '<option value="'+r.id+'"'+(asg[e.id]===r.id?' selected':'')+'>'+esc(r.name)+'</option>';}).join('')+'</select>')+'</td>'+
+          '<td>'+(isAdm?'':'<button class="btn sm" type="button" data-action="prm-own" data-id="'+esc(e.id)+'">'+esc(own[e.id]?prmCount(own[e.id]):'Set')+'</button>')+'</td></tr>';}).join('')+
+    '</tbody></table></div></section>'+
+    '<p class="muted small">Always kept, whatever is set: office separation, the 2-step code for admin and accountant, own-pay lock, money limits. "Manage roles", "Restore backups" and "Logins &amp; passwords" stay with the admin only. To edit something, a person also needs to be able to see it.</p>';
+}
+function prmMatrix(cur,baseRole){
+  var cat=(PRM.rl&&PRM.rl.catalog)||[],secs=[];cat.forEach(function(c){if(secs.indexOf(c.s)<0)secs.push(c.s);});
+  return '<div class="prm-mx">'+secs.map(function(s){
+    return '<div class="prm-sec"><h3>'+esc(s)+'</h3>'+cat.filter(function(c){return c.s===s;}).map(function(c){var v=cur[c.k]||'';
+      var def=baseRole?(PRM_DEF[baseRole]||{})[c.k]:['accountant','dispatcher','sales'].map(function(r){return ({accountant:'A',dispatcher:'D',sales:'S'})[r]+': '+((PRM_DEF[r]||{})[c.k]||'-');}).join(' · ');
+      if(c.locked)return '<div class="prm-row"><span>'+esc(c.l)+'</span><span class="muted small">Admin only</span></div>';
+      return '<div class="prm-row"><span>'+esc(c.l)+'<small class="muted">'+(def?'Normal: '+esc(def):'')+'</small></span><span class="prm-tri" role="radiogroup" aria-label="'+esc(c.l)+'">'+
+        [['','Normal'],['allow','Allow'],['deny','Deny']].map(function(o){return '<label class="prm-o'+(o[0]===v?' on':'')+(o[0]?' '+o[0]:'')+'"><input type="radio" name="p:'+esc(c.k)+'" value="'+o[0]+'"'+(o[0]===v?' checked':'')+'>'+o[1]+'</label>';}).join('')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';
+}
+function prmRead(f){var o={};f.querySelectorAll('input[type=radio]:checked').forEach(function(i){if(i.value)o[i.name.slice(2)]=i.value;});return o;}
+actions['prm-role-new']=function(){prmRoleForm(null);};
+actions['prm-role-edit']=function(el){prmRoleForm(Number(el.dataset.id));};
+function prmRoleForm(id){
+  var r=id?(PRM.rl.roles||[]).find(function(x){return x.id===id;}):{name:'',perms:{}};if(!r)return;
+  openModal(sheetHead(id?'Edit role':'New role')+'<form class="form prm-form" data-form="prm-role" style="grid-template-columns:1fr"><input type="hidden" name="id" value="'+(id||'')+'">'+
+    field('Role name','name',r.name,{required:true,hint:'For example "Senior dispatcher" or "Payroll helper". You give it to people on the People list.'})+
+    prmMatrix(r.perms||{},'')+'<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save role</button></div></form>',true);
+}
+forms['prm-role']=function(f){var d=formData(f),p=prmRead(f);
+  sb.rpc('zulu_role_save',{p_id:d.id?Number(d.id):null,p_name:d.name,p_perms:p}).then(function(r){if(r.error){toast(r.error.message);return;}closeModal();toast('Role saved.');prmRL();});};
+actions['prm-role-del']=function(el){if(!confirmTwice(el,'Click again to delete'))return;
+  sb.rpc('zulu_role_delete',{p_id:Number(el.dataset.id)}).then(function(r){if(r.error){toast(r.error.message);return;}toast('Role deleted. Its people are back to their normal rights.');prmRL();});};
+actions['prm-own']=function(el){var e=getEmp(el.dataset.id);if(!e)return;var cur=(PRM.rl.own||{})[e.id]||{},base=prmEmpRole(e.id);
+  openModal(sheetHead('Own permissions · '+e.name)+'<form class="form prm-form" data-form="prm-own" style="grid-template-columns:1fr"><input type="hidden" name="emp" value="'+esc(e.id)+'">'+
+    '<p class="muted small" style="margin:0">These win over the custom role. "Normal" shows what a '+esc(ROLES[base]?ROLES[base].label:'person')+' has today.</p>'+prmMatrix(cur,base)+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>',true);};
+forms['prm-own']=function(f){var d=formData(f),p=prmRead(f);
+  sb.rpc('zulu_person_perms_set',{p_emp:d.emp,p_perms:p}).then(function(r){if(r.error){toast(r.error.message);return;}closeModal();toast('Saved. It works at their next page load.');prmRL();});};
+actions['prm-log']=function(){sb.rpc('zulu_perm_log_list',{p_limit:200}).then(function(r){if(r.error){toast(r.error.message);return;}var L=r.data||[];
+  openModal(sheetHead('Roles & Permissions: changes')+(L.length?'<div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>'+L.map(function(x){return '<tr><td class="nowrap">'+esc(fmtStamp(x.at))+'</td><td>'+esc(x.who)+'</td><td>'+esc(x.action.replace(/\{.*\}$/,''))+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="muted">Nothing yet.</p>'),true);});};
+document.addEventListener('change',function(e){var t=e.target;
+  if(t&&t.matches&&t.matches('.prm-tri input')){t.closest('.prm-tri').querySelectorAll('.prm-o').forEach(function(l){l.classList.toggle('on',l.querySelector('input').checked);});}
+  if(!t||!t.dataset||t.dataset.prmAssign==null)return;
+  sb.rpc('zulu_role_assign',{p_emp:t.dataset.prmAssign,p_role:t.value?Number(t.value):null}).then(function(r){if(r.error){toast(r.error.message);prmRL();return;}toast(t.value?'Role given.':'Role taken away.');prmRL();});});
+var gPrmPH0=pageHtml;
+pageHtml=function(){if(ui.page==='roles')return pRoles();return gPrmPH0.apply(this,arguments);};
+var gPrmRN0=renderNow;
+renderNow=function(){if(session&&session.role!=='admin'&&(!PRM.me||PRM.uid!==session.uid)&&!PRM.busy)prmLoad();if(!session){PRM.me=null;PRM.uid='';PRM.rl=null;}return gPrmRN0.apply(this,arguments);};
+
+/* ===== Office backups & restore (28 Dec 2026, migration 2026_13o, Edge Function zulu-office-backup) =====
+   Company Settings → Office backups (office admin): daily backup time + time zone, list of this office's backups,
+   Back up now, Restore (only this office; type RESTORE; a copy from just before is made first), restore history. */
+var OBK={st:null,err:'',busy:false,working:false};
+var OBK_TZ=['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','America/Phoenix','Asia/Karachi','Asia/Dubai','Europe/London','UTC'];
+var OBK_L={records:'Loads, drivers, invoices, brokers, staff, payroll, settings',documents:'Driver documents',employee_documents:'Staff documents',chat_messages:'Chat messages',attendance:'Attendance days',
+  notifications:'Notifications',att_members:'Attendance people',att_holidays:'Holidays',invoice_emails:'Invoice emails',pay_claims:'Payment claims',pay_methods:'Payment methods',
+  emp_bank:'Bank details',office_roles:'Custom roles',deleted_records:'Deleted items'};
+NAVSUB.obackups='Office backups';LABELS.obackups='Office backups';
+(function(){var g=NAV.filter(function(n){return n.k==='settings';})[0];if(g&&g.pages.indexOf('obackups')<0)g.pages.push('obackups');if(ROLES.admin.pages.indexOf('obackups')<0){var i=ROLES.admin.pages.indexOf('settings');ROLES.admin.pages.splice(i>-1?i+1:ROLES.admin.pages.length,0,'obackups');}})();
+if(typeof GN_IC==='object'&&!GN_IC.obackups)GN_IC.obackups='<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>';
+function obkLoad(){if(OBK.busy)return;OBK.busy=true;
+  sb.rpc('zulu_office_backups').then(function(r){OBK.busy=false;if(r.error){OBK.st=null;OBK.err=/zulu_office_backups|does not exist|schema cache/i.test(String(r.error.message))?'off':String(r.error.message);}else{OBK.err='';OBK.st=r.data;}if(ui.page==='obackups')render();},function(){OBK.busy=false;});}
+function obkSize(n){n=Number(n)||0;return n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';}
+function obkTotal(c){var t=0;Object.keys(c||{}).forEach(function(k){t+=Number(c[k])||0;});return t;}
+function obkHour(h){var x=Number(h)||0;return (x%12||12)+':00 '+(x<12?'AM':'PM');}
+function obkKind(k){return k==='daily'?'Daily':k==='manual'?'Made by hand':'Before a restore';}
+function pOfficeBackups(){
+  if(session.role!=='admin')return '';
+  if(OBK.err==='off')return head('Office backups','Not set up on the server yet.');
+  if(!OBK.st&&!OBK.err){setTimeout(obkLoad,0);return head('Office backups','Loading…');}
+  if(OBK.err)return head('Office backups','')+'<div class="msg bad">'+esc(OBK.err)+'</div>';
+  var s=OBK.st,L=s.backups||[],R=s.restores||[],tzs=OBK_TZ.indexOf(s.tz)<0?[s.tz].concat(OBK_TZ):OBK_TZ;
+  return head('Office backups','A copy of only your office\'s data every day, kept for 30 days. You can put your office back to any of them; no other office is touched.',
+      '<button class="btn primary" type="button" data-action="obk-now">Back up now</button>')+
+    '<section class="panel"><header><div><h2>Daily backup time</h2><div class="muted small">The backup runs once a day at this hour, in this time zone.</div></div></header><div class="pad">'+
+      '<form class="form" data-form="obk-set" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'+
+      field('Hour','hour',String(s.hour),{type:'select',options:Array.from({length:24},function(_,i){return [String(i),obkHour(i)];})})+
+      field('Time zone','tz',s.tz,{type:'select',options:tzs.map(function(z){return [z,z.replace('_',' ')];})})+
+      '<div class="formfoot" style="grid-column:1/-1"><button class="btn primary" type="submit">Save</button></div></form></div></section>'+
+    '<section class="panel"><header><div><h2>Backups of your office</h2><div class="muted small">'+L.length+' kept · each file is locked (encrypted) and only the server can open it.</div></div></header>'+
+      (L.length?'<div class="tablewrap"><table><thead><tr><th>When</th><th>Type</th><th class="num">Records</th><th class="num">Files</th><th class="num">Size</th><th></th></tr></thead><tbody>'+L.map(function(b){
+        return '<tr><td class="nowrap">'+esc(fmtStamp(b.at))+'</td><td>'+esc(obkKind(b.kind))+'</td><td class="num">'+obkTotal(b.counts)+'</td><td class="num">'+(b.files||0)+'</td><td class="num">'+esc(obkSize(b.size))+'</td>'+
+          '<td><button class="btn sm danger" type="button" data-action="obk-restore" data-id="'+b.id+'">Restore</button></td></tr>';}).join('')+'</tbody></table></div>':
+        '<div class="pad muted small">No backup yet. The first one runs at '+esc(obkHour(s.hour))+', or press "Back up now".</div>')+'</section>'+
+    (R.length?'<section class="panel"><header><h2>Restores</h2></header><div class="tablewrap"><table><thead><tr><th>When</th><th>Back to</th><th>By</th><th>Result</th></tr></thead><tbody>'+R.map(function(r){
+      return '<tr><td class="nowrap">'+esc(fmtStamp(r.at))+'</td><td>'+esc(fmtStamp(r.backup_at))+'</td><td>'+esc(r.who||'')+'</td><td>'+(r.status==='done'?'<span class="pill p-paid">Done</span>':r.status==='failed'?'<span class="pill p-overdue">Failed, nothing changed</span>':'<span class="pill p-sent">Running</span>')+'</td></tr>';}).join('')+'</tbody></table></div></section>':'')+
+    '<p class="muted small">Logins and passwords are never changed by a restore. The whole-portal backup (all offices) is separate and is handled by HQ.</p>';
+}
+forms['obk-set']=function(f){var d=formData(f);sb.rpc('zulu_office_backup_settings_set',{p_hour:Number(d.hour),p_tz:d.tz}).then(function(r){if(r.error){toast(r.error.message);return;}toast('Saved. Daily backup at '+obkHour(d.hour)+' ('+d.tz+').');obkLoad();});};
+actions['obk-now']=function(el){if(OBK.working)return;OBK.working=true;el.disabled=true;el.textContent='Backing up…';
+  sb.functions.invoke('zulu-office-backup',{body:{action:'backup_now'}}).then(function(r){return fnErr(r).then(function(err){OBK.working=false;el.disabled=false;el.textContent='Back up now';
+    if(err){toast(err.error==='not_deployed'?'Office backups are not set up on the server yet.':err.error||'Could not back up.');return;}toast('Backup made ('+obkSize(r.data&&r.data.size)+').');obkLoad();});},function(){OBK.working=false;el.disabled=false;el.textContent='Back up now';toast('Could not reach the server.');});};
+actions['obk-restore']=function(el){
+  var b=(OBK.st.backups||[]).find(function(x){return String(x.id)===el.dataset.id;});if(!b)return;var now=OBK.st.now_counts||{},then=b.counts||{};
+  var rows=Object.keys(OBK_L).filter(function(k){return now[k]!=null||then[k]!=null;}).map(function(k){var a=Number(now[k])||0,c=Number(then[k])||0,d=c-a;
+    return '<tr><td>'+esc(OBK_L[k])+'</td><td class="num">'+a+'</td><td class="num">'+c+'</td><td>'+(d===0?'<span class="muted">same count</span>':d>0?'<b style="color:#16a34a">+'+d+' come back</b>':'<b style="color:var(--bad)">'+d+' go away</b>')+'</td></tr>';}).join('');
+  openModal(sheetHead('Put your office back to '+fmtStamp(b.at)+'?')+
+    '<div class="msg bad" style="margin-bottom:10px"><b>Everything your office changed after '+esc(fmtStamp(b.at))+' will be replaced.</b> Other offices are not touched. Logins and passwords stay as they are. A backup of right now is made first, so you can go back.</div>'+
+    '<div class="tablewrap"><table><thead><tr><th>What</th><th class="num">Now</th><th class="num">In the backup</th><th>Change</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+    '<form class="form" data-form="obk-restore" style="grid-template-columns:1fr"><input type="hidden" name="id" value="'+b.id+'">'+
+    field('Type RESTORE to confirm','word','',{required:true,hint:'Staff should save their work first. After the restore everyone sees the restored data within a minute (or after Refresh).'})+
+    '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn danger" type="submit">Restore now</button></div></form>',true);};
+forms['obk-restore']=function(f){var d=formData(f);if(String(d.word||'').trim().toUpperCase()!=='RESTORE'){toast('Type RESTORE to confirm.');return;}
+  var btn=f.querySelector('[type=submit]');btn.disabled=true;btn.textContent='Restoring…';
+  sb.functions.invoke('zulu-office-backup',{body:{action:'restore',backup_id:Number(d.id),confirm:'RESTORE'}}).then(function(r){return fnErr(r).then(function(err){
+    if(err){btn.disabled=false;btn.textContent='Restore now';toast(err.error||'The restore failed. Nothing was changed.');obkLoad();return;}
+    closeModal();toast('Your office is back to that backup.');obkLoad();try{loadAll(true);}catch(e){}});},function(){btn.disabled=false;btn.textContent='Restore now';toast('Could not reach the server.');});};
+var gObkPH0=pageHtml;
+pageHtml=function(){if(ui.page==='obackups')return pOfficeBackups();return gObkPH0.apply(this,arguments);};
 
 })();
 </script>
