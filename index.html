@@ -1516,7 +1516,7 @@ html[data-skin]:not([data-skin="light"]):not([data-skin="dark"]) .plate::after{g
   box-shadow:0 0 0 1px color-mix(in srgb,var(--rail-accent,var(--accent)) 45%,transparent),0 22px 60px -14px color-mix(in srgb,var(--rail-accent,var(--accent)) 60%,transparent)}
 .upl2-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .upl2-n{margin:0;font-size:40px;line-height:1;font-weight:800;letter-spacing:-.03em;color:inherit}
-.upl2-chip{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.22)}
+.upl2-chip{display:inline-flex;align-items:center;font-size:12px;font-weight:800;padding:5px 11px;border-radius:999px;color:#3d2a00;background:linear-gradient(135deg,#fff3b0 0%,#f7c948 45%,#d99a12 100%);border:1px solid #f9d976;box-shadow:0 0 0 1px rgba(255,215,90,.35),0 4px 14px rgba(247,180,30,.45);text-shadow:0 1px 0 rgba(255,255,255,.45);letter-spacing:.01em}
 .upl2-tiers{display:inline-flex;margin-left:auto;padding:3px;border-radius:999px;background:var(--line);gap:2px;flex-wrap:wrap}
 .upl2-card.pro .upl2-tiers{background:rgba(255,255,255,.16)}
 .upl2-tiers button{position:relative;border:0;background:none;color:inherit;opacity:.72;font:inherit;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
@@ -1556,9 +1556,38 @@ html[data-skin="brand"] .upl2-card.pro .upl2-lim b{color:#c86a0e}
 .upl2-ic svg{width:16px;height:16px}
 .upl2-f li.on .upl2-ic{color:var(--ink)}
 .upl2-f li.off{color:var(--muted);opacity:.75}
+.upl2-f li[hidden]{display:none}
+.upl2-more{display:inline-flex;align-items:center;gap:6px;margin:14px 0 0;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+.upl2-more:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.upl2-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.upl2-more .muted{font-weight:500}
+.upl2-more svg{width:16px;height:16px;transition:transform .2s}
+.upl2-more[aria-expanded=true] svg{transform:rotate(180deg)}
+/* narrow space (e.g. inside Settings): range buttons go under the plan name on BOTH cards, so the cards stay level */
+@media (max-width:1600px){.sh-body .upl2-row>*{order:1}.sh-body .upl2-row::after{content:'';order:2;flex-basis:100%;height:0}.sh-body .upl2-row .upl2-tiers{order:3;margin-left:0}}
 .upl2-f li.off span:last-child{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
 .upl2-card.pro .upl2-f li.on .upl2-ic{background:var(--rail-accent,var(--accent));color:var(--accent-ink)}
-.upl2-card.pro .upl2-f li.on span:last-child{text-decoration:underline dotted;text-decoration-color:color-mix(in srgb,var(--ink) 35%,transparent);text-underline-offset:4px}
+/* 29 Dec 2026: cleaner cards — each plan is one box (top + list inside), no dotted lines under the points */
+.upl2{margin-top:18px}
+.upl2-card{border:1px solid var(--line);border-radius:22px;background:var(--surface);overflow:hidden;box-shadow:0 12px 32px -24px rgba(15,30,55,.5)}
+.upl2-card .upl2-top{border:0;border-radius:0;box-shadow:none;padding:22px 22px 20px}
+.upl2-card.pro{border-color:color-mix(in srgb,var(--rail-accent,var(--accent)) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--rail-accent,var(--accent)) 35%,transparent),0 24px 56px -28px color-mix(in srgb,var(--rail-accent,var(--accent)) 65%,transparent)}
+.upl2-card .upl2-body{flex:1;display:flex;flex-direction:column;padding:18px 22px 22px}
+.upl2-card .upl2-n{font-size:34px}
+.upl2-card .upl2-price{margin:18px 0 16px;min-height:40px}
+.upl2-card .upl2-price b{font-size:38px}
+.upl2-card .upl2-tree{margin:4px 0 0}
+.upl2-card .upl2-tree div{border-left:0!important;padding:5px 0 0 29px;font-size:13px}
+.upl2-card .upl2-tree div:before{display:none}
+.upl2-card .upl2-h{margin:16px 0 12px;padding-top:14px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}
+.upl2-card .upl2-f{gap:10px}
+.upl2-card .upl2-f li{font-size:14px;line-height:1.35}
+.upl2-card .upl2-f li.on .upl2-ic{background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.upl2-card.pro .upl2-f li.on .upl2-ic{background:var(--rail-accent,var(--accent));color:var(--accent-ink)}
+.upl2-card .upl2-f li span:last-child{text-decoration:none}
+.upl2-card .upl2-f li.off span:last-child{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.upl2-card .upl2-more{margin:auto 0 0;width:100%;justify-content:center;border-radius:12px;padding:10px 14px;background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.upl2-card .upl2-f{margin-bottom:18px}
 .upl2-ent{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;max-width:1040px;margin-top:22px;padding:18px 22px;border-radius:18px;border:1px dashed var(--line);background:var(--surface)}
 .upl2-ent-n{font-size:18px;font-weight:800}.upl2-ent-n span{font-size:12px;font-weight:700;margin-left:6px;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 .upl2-ent .muted{font-size:13.5px;margin-top:3px}
@@ -2667,6 +2696,116 @@ table.nodev .devcell{display:none}
 .nf-lbbar{padding:12px 16px}
 .nf-lbform{margin-top:10px;align-items:end}
 
+/* My profile (13t) */
+.mp-prog .mp-proghead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mp-pct{font-size:1.5rem;font-weight:800;color:var(--accent,#2563eb);font-variant-numeric:tabular-nums}
+.mp-pct.done{color:var(--ok,#16a34a)}
+.mp-bar{height:10px;border-radius:99px;background:var(--line,#e5e7eb);overflow:hidden;margin:10px 0 12px}
+.mp-bar.sm{height:7px;margin:0;flex:1}
+.mp-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent,#2563eb),#22c55e);transition:width .4s ease}
+.mp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mp-chip{border:1px dashed var(--line,#d1d5db);background:transparent;color:inherit;border-radius:99px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.mp-chip:hover{border-style:solid}
+.mp-chip.ok{border-style:solid;border-color:transparent;background:color-mix(in srgb,var(--ok,#16a34a) 14%,transparent);color:var(--ok,#15803d)}
+.mp-form .mp-ro{padding:9px 12px;border:1px solid var(--line,#e5e7eb);border-radius:10px;background:color-mix(in srgb,var(--line,#e5e7eb) 30%,transparent);font-weight:600}
+.mp-form em{font-style:normal;font-weight:400;font-size:.8em}
+.mp-same{display:flex;align-items:center;gap:8px;font-size:.9rem;margin-top:-4px}
+.mp-h3{margin:14px 0 6px;font-size:.95rem}
+.mp-form .mp-h3{grid-column:1/-1;border-top:1px solid var(--line,#e5e7eb);padding-top:14px}
+.mp-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.mp-slot{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px dashed var(--line,#d1d5db);border-radius:12px}
+.mp-slot.ok{border-style:solid;border-color:color-mix(in srgb,var(--ok,#16a34a) 45%,transparent)}
+.mp-slotic{width:38px;height:38px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:1.2rem;background:color-mix(in srgb,var(--line,#e5e7eb) 50%,transparent)}
+.mp-slot.ok .mp-slotic{background:color-mix(in srgb,var(--ok,#16a34a) 16%,transparent);color:var(--ok,#15803d);font-weight:800}
+.mp-slottx{flex:1;min-width:0;display:flex;flex-direction:column}
+.mp-slottx .small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-docs{display:grid;gap:6px}
+.mp-addrow{display:grid;grid-template-columns:minmax(160px,220px) 1fr auto;gap:10px;align-items:end}
+.mp-addrow .field{margin:0}
+@media (max-width:640px){.mp-addrow{grid-template-columns:1fr}.mp-slot{flex-wrap:wrap}.mp-slot .actions{width:100%;justify-content:flex-end}}
+.mp-pm .mp-pmpct{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:.72rem;font-weight:800;color:var(--accent,#2563eb);border:2px solid currentColor}
+.mp-abar{display:flex;align-items:center;gap:10px}
+.mp-form .field{align-content:start}
+.mp-form .mp-ro{align-self:start}
+.mp-form .mp-same{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;grid-column:1/-1;cursor:pointer}
+.mp-form .mp-same input{width:auto;height:auto;margin:0;flex:none}
+/* Settings hub */
+.sh{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.sh-nav{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:12px;border-radius:16px;background:var(--surface,#fff);border:1px solid var(--line,#e5e7eb);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.sh-search{display:flex;align-items:center;gap:8px;padding:0 10px;height:38px;border:1px solid var(--line,#e5e7eb);border-radius:10px;margin-bottom:10px;color:var(--muted,#64748b);background:var(--surface2,transparent)}
+.sh-search input{border:0;outline:0;background:transparent;flex:1;min-width:0;font:inherit;color:var(--ink,inherit);height:100%;padding:0}
+.sh-search input,.sh-search input:focus,.sh-search input:focus-visible{border:0!important;outline:none!important;box-shadow:none!important;background:transparent!important;border-radius:0!important;-webkit-appearance:none;appearance:none}
+.sh-search input::-webkit-search-decoration{-webkit-appearance:none}
+.sh-search:focus-within{border-color:var(--accent,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent,#2563eb) 18%,transparent)}
+.sh-gh{font-size:.7rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#64748b);margin:12px 8px 6px}
+.sh-grp:first-of-type .sh-gh{margin-top:4px}
+.sh-item{display:flex;align-items:flex-start;gap:11px;width:100%;text-align:left;padding:9px 10px;border-radius:12px;border:1px solid transparent;background:transparent;color:inherit;font:inherit;cursor:pointer;margin:1px 0}
+.sh-item:hover{background:color-mix(in srgb,var(--accent,#2563eb) 7%,transparent)}
+.sh-item:focus-visible{outline:2px solid var(--accent,#2563eb);outline-offset:1px}
+.sh-item.on{background:color-mix(in srgb,var(--accent,#2563eb) 12%,transparent);border-color:color-mix(in srgb,var(--accent,#2563eb) 35%,transparent)}
+.sh-item[hidden],.sh-grp[hidden]{display:none}
+.sh-tx{display:flex;flex-direction:column;min-width:0}
+.sh-tx b{font-size:.92rem;line-height:1.25}
+.sh-tx span{font-size:.76rem;color:var(--muted,#64748b);line-height:1.35;margin-top:2px}
+.sh-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:#64748b}
+.sh-ic.lg{width:44px;height:44px;border-radius:12px}
+.sh-ic.lg svg{width:24px;height:24px}
+.sh-ic-profile{background:#2563eb}.sh-ic-account{background:#475569}.sh-ic-prefs{background:#f59e0b}.sh-ic-theme{background:#db2777}
+.sh-ic-company{background:#0ea5e9}.sh-ic-money{background:#16a34a}.sh-ic-months{background:#dc2626}.sh-ic-att{background:#7c3aed}
+.sh-ic-team{background:#0d9488}.sh-ic-notify{background:#ea580c}.sh-ic-roles{background:#1e40af}.sh-ic-branches{background:#65a30d}
+.sh-ic-backups{background:#0284c7}.sh-ic-setup{background:#ca8a04}.sh-ic-audit{background:#334155}.sh-ic-plan{background:#9333ea}
+.sh-body{min-width:0}
+.sh-ch{display:flex;align-items:center;gap:14px;margin:0 0 14px}
+.sh-ch h2{margin:0;font-size:1.25rem}
+.sh-ch .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.sh-back{display:none}
+.sh-h3{margin:18px 2px 8px;font-size:.95rem}
+.sh-h3:first-child{margin-top:0}
+.sh-switchrow{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;cursor:pointer}
+.sh-switchrow input{width:auto!important;height:auto!important;margin:3px 0 0!important;flex:none}
+.sh-switchrow span{display:flex;flex-direction:column;gap:2px}
+.sh-req{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:10px 14px 12px;margin:0}
+.sh-req legend{font-size:.78rem;font-weight:700;color:var(--muted,#64748b);text-transform:uppercase;letter-spacing:.07em;padding:0 6px}
+.sh-reqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 14px;margin-bottom:6px}
+.sh-reqgrid label{display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer}
+.sh-reqgrid input{width:auto;height:auto;margin:0}
+.sh-rows{display:grid;gap:0}
+.sh-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line,#e5e7eb)}
+.sh-row:last-child{border-bottom:0}
+.sh-val{white-space:nowrap;font-weight:600}
+.sh-prev{padding:4px 2px}
+.sh-prevtop{margin-bottom:10px}
+.sh-prevsteps{list-style:none;margin:6px 0 12px;padding:0;display:grid;gap:8px}
+.sh-prevsteps li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line,#e5e7eb);border-radius:10px}
+.sh-prevsteps li span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.8rem;border:2px solid var(--line,#cbd5e1)}
+.sh-prevsteps li.now{border-color:var(--accent,#2563eb)}
+.sh-prevsteps li.now span{background:var(--accent,#2563eb);border-color:var(--accent,#2563eb);color:#fff}
+@media (max-width:1100px){.sh{grid-template-columns:250px minmax(0,1fr)}.sh-tx span{display:none}}
+@media (max-width:760px){
+  .sh{grid-template-columns:1fr;gap:12px}
+  .sh-nav{position:static;max-height:none}
+  .sh-tx span{display:block}
+  .sh.list .sh-body{display:none}
+  .sh:not(.list) .sh-nav{display:none}
+  .sh-back{display:inline-flex;align-items:center;gap:4px;border:0;background:transparent;color:var(--accent,#2563eb);font:inherit;font-weight:700;padding:4px 0;margin:0 0 8px;cursor:pointer}
+  .sh-ch .actions{margin-left:0;width:100%}
+  .sh-ch{flex-wrap:wrap}
+  .sh-row{flex-direction:column;align-items:flex-start}
+}
+/* Company logo (Pro) */
+.clg-pro{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 7px;border-radius:99px;font-size:.66rem;font-weight:800;letter-spacing:.08em;color:#fff;background:linear-gradient(90deg,#f97316,#f59e0b)}
+.clg-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.clg-box{width:220px;height:90px;flex:none;border-radius:12px;border:1px solid var(--line,#e5e7eb);display:grid;place-items:center;padding:10px;background:repeating-conic-gradient(color-mix(in srgb,var(--line,#e5e7eb) 45%,transparent) 0 25%,transparent 0 50%) 0 0/16px 16px}
+.clg-box.empty{border-style:dashed;background:transparent;font-size:1.4rem}
+.clg-box img{max-width:100%;max-height:100%;object-fit:contain}
+.clg.locked .clg-box{opacity:.7}
+.doc .clg-doc{display:block;max-width:190px;max-height:64px;object-fit:contain;margin:0 0 8px}
+.clg-mail{padding:8px 0 10px}
+.clg-mail img{max-width:180px;max-height:60px;object-fit:contain}
+.rail .clg-rail{margin:2px 14px 12px;padding:8px 10px;border-radius:12px;background:#fff;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.rail .clg-rail img{max-width:100%;max-height:44px;object-fit:contain}
+html.railmini .rail .clg-rail{margin:2px 8px 10px;padding:4px}
+html.railmini .rail .clg-rail img{max-height:26px}
 </style>
 
 <div id="root"></div>
@@ -5648,7 +5787,7 @@ function renderPaused(st){
   '<div class="login"><div class="logincard">'+
     '<div class="plate hm">'+hmLogo()+'<b>'+esc(st.name||offName())+'</b><span>'+(cancelled?'Portal closed':'Portal paused')+'</span></div>'+
     '<div class="msg bad" role="alert">'+(cancelled?'This office\'s portal has been closed.':'This office\'s portal is paused'+(unpaid?' because this month\'s bill has not been paid yet.':'.'))+'</div>'+
-    '<p class="small" style="margin:0">All your data is safe; nothing has been deleted. '+(cancelled?'Contact ZULU to open it again.':'As soon as the bill is paid, the portal opens again for everyone in the office.')+'</p>'+
+    '<p class="small" style="margin:0">All your data is safe; nothing has been deleted. '+(cancelled?'Contact HQ to open it again.':'As soon as the bill is paid, the portal opens again for everyone in the office.')+'</p>'+
     (st.pay_token&&!cancelled?'<a class="btn primary" style="justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="hq-pay.html?t='+encodeURIComponent(String(st.pay_token))+'">Pay the bill</a>':'')+
     '<button class="btn'+(st.pay_token&&!cancelled?'':' primary')+'" type="button" data-action="paused-retry" style="justify-content:center">Check again</button>'+
     '<p class="small" style="margin:0"><button class="linkbtn" type="button" data-action="paused-out">Sign out</button></p>'+
@@ -11531,6 +11670,7 @@ function supMyOffice(){if(sup.myOff)return Promise.resolve(sup.myOff);return sb.
    ZULU (office 1) is HQ's own office: no limit, no price, cards only shown. */
 var plan={d:null,busy:false,err:'',ed:null};
 var PLAN_N=['Starter','Team','Growth','Business'];
+var PLAN_DEF_TIERS=[{tier:1,min:1,max:5},{tier:2,min:6,max:10},{tier:3,min:11,max:20},{tier:4,min:21,max:50}];
 function planMoney(v,cur){var n=Number(v)||0;return cur==='PKR'?'Rs '+n.toLocaleString('en-US',{maximumFractionDigits:0}):'$'+n.toLocaleString('en-US',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});}
 function planErr(e){return String((e&&e.message)||e||'error').replace(/^(login_limit|too_many|no_price):\s*/,'');}
 function planLoad(force){
@@ -11543,7 +11683,7 @@ function planLoad(force){
   function(){plan.busy=false;plan.err='Could not reach the database.';if(ui.page==='plans')render();});
 }
 function planName(d){var o=d.office||{};if(o.own)return 'HQ office · no limit';if(o.user_tier===5)return 'Custom plan · up to '+o.custom_max+' users';
-  if(!o.user_tier)return 'No login limit';var t=(d.tiers||[])[o.user_tier-1]||{};return (o.plan==='basic'?'Basic':'Pro')+' · '+PLAN_N[o.user_tier-1]+' · '+t.min+'–'+t.max+' users';}
+  if(!o.user_tier)return 'No login limit';var t=((d.tiers&&d.tiers.length)?d.tiers:PLAN_DEF_TIERS)[o.user_tier-1]||{};return (o.plan==='basic'?'Basic':'Pro')+' · '+PLAN_N[o.user_tier-1]+' · '+t.min+'–'+t.max+' users';}
 function pPlans(){
   if(!plan.d){if(!plan.err)planLoad();
     return head('Plans & pricing','Your price depends on how many people have a login')+'<section class="panel"><div class="pad">'+(plan.err?'<p style="margin:0">'+esc(plan.err)+'</p><div style="margin-top:10px"><button class="btn sm" type="button" data-action="plan-reload">Try again</button></div>':'<span class="muted">Loading…</span>')+'</div></section>';}
@@ -11562,11 +11702,18 @@ function pPlans(){
   '</div></section>';
   if(o.user_tier===5&&!o.own)h+='<section class="panel upl-note"><div class="pad"><b>Custom plan from HQ:</b> up to '+esc(o.custom_max)+' logins for '+esc(planMoney(o.custom_price,cur))+' '+esc({monthly:'a month',yearly:'a year',onetime:'one time'}[bc])+'. To change it, send HQ a message or a new request below.</div></section>';
   /* 2 cards (Basic, Pro) like a modern pricing page; the user range is picked inside each card (1–5 / 6–10 / 11–20 / 21–50) */
-  var tiers=d.tiers||[];
+  /* if the price list has not come back yet (or is empty), still show the 4 ranges so the admin can see them (29 Dec 2026) */
+  var tiers=(d.tiers&&d.tiers.length)?d.tiers:PLAN_DEF_TIERS;
   if(!plan.sel)plan.sel={};
   var defT=o.user_tier>=1&&o.user_tier<=4?o.user_tier:((tiers.filter(function(t){return used<=t.max;})[0]||tiers[0]||{tier:1}).tier);
   var FEAT={basic:['Admin and dispatcher logins','Loads, drivers and brokers','Weekly driver invoices (PDF)','Dispatch fee auto-calculated','Reports, payroll and payslips'],
     pro:['Sales agent and accountant logins','Commission on paid loads','Attendance and late fines','Profit/loss and daily reports','Your own logo and portal name']};
+  /* Pro card: the owner's own list of 19 points, all included. Basic card: the same 19 points; only the numbers in BASIC_ON
+     are included (shown first), the rest are crossed out (owner, 29 Dec 2026) */
+  var BASIC_ON=[1,2,3,4,6,8,9,11];
+  /* the first 8 points show; the rest open with "View more" (both cards together, so they stay side by side) */
+  var PLAN_SHOW=8;
+  var PRO_ALL=['Admin & Dispatcher Logins','Sales Agent & Accountant Logins','Complete Load Management','Driver Management','Broker Management','Weekly Driver Invoices (PDF)','One-Click Driver Invoice Sending','Automatic Dispatch Fee Calculation','Payroll & Employee Payslips','Attendance & Late Fine Management','Daily & Monthly Profit/Loss Reports','Monthly Dispatch Period Customization','Unlimited Drivers & Brokers','Your Own Logo & Custom Portal Name','Office Data Backup','Customizable Themes','Multiple Branches Management','Custom Roles & Permissions','Mobile App Access'];
   var INFO={basic:{n:'Basic',sub:'Ideal for small or new offices'},pro:{n:'Pro',sub:'Everything in Basic, plus more'}};
   var CK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   var XK='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -11594,7 +11741,7 @@ function pPlans(){
         '<div class="upl2-lim"><span class="upl2-plus" aria-hidden="true">+</span><b>Up to '+t.max+' logins</b>'+(bc==='monthly'?'<span class="muted"> / month</span>':'')+'</div>'+
         '<div class="upl2-tree"><div><b>'+t.min+'–'+t.max+'</b> people: '+(ed==='pro'?'admin, accountant, dispatchers, sales agents':'admin and dispatchers')+'</div><div><b>Unlimited</b> drivers and brokers, never counted</div></div>'+
         '<div class="upl2-h">'+(ed==='pro'?'Everything in the portal':'What you get')+'</div>'+
-        '<ul class="upl2-f">'+FEAT.basic.map(function(f){return [f,1];}).concat(FEAT.pro.map(function(f){return [f,0];})).map(function(f){var on=ed==='pro'||f[1];return '<li class="'+(on?'on':'off')+'"><span class="upl2-ic">'+(on?CK:XK)+'</span><span>'+esc(f[0])+'</span></li>';}).join('')+'</ul>'+
+        '<ul class="upl2-f">'+PRO_ALL.map(function(f,i){return [f,ed==='pro'||BASIC_ON.indexOf(i+1)>-1?1:0];}).sort(function(a,b){return b[1]-a[1];}).map(function(f,i){var on=ed==='pro'||f[1];return '<li class="'+(on?'on':'off')+(i>=PLAN_SHOW?' upl2-x':'')+'"'+(i>=PLAN_SHOW&&!plan.more?' hidden':'')+'><span class="upl2-ic">'+(on?CK:XK)+'</span><span>'+esc(f[0])+'</span></li>';}).join('')+'</ul>'+(PRO_ALL.length>PLAN_SHOW?'<button class="upl2-more" type="button" data-action="plan-more" aria-expanded="'+(plan.more?'true':'false')+'">'+(plan.more?'Show less':'View more <span class="muted">(+'+(PRO_ALL.length-PLAN_SHOW)+' features)</span>')+'<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 8l4.5 4.5L14.5 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+
       '</div></article>';
   };
   var q=d.query,qb;
@@ -11652,6 +11799,7 @@ actions['plan-reload']=function(){plan.d=null;plan.err='';plan.maint=null;render
 actions['plan-open']=function(){closeModal();ui.page='plans';plan.d=null;plan.err='';render();};
 actions['plan-logins']=function(){closeModal();ui.page='settings';render();window.scrollTo(0,0);};
 actions['plan-ed']=function(el){plan.ed=el.dataset.e==='basic'?'basic':'pro';render();};
+actions['plan-more']=function(){plan.more=!plan.more;render();};
 actions['plan-tier']=function(el){if(!plan.sel)plan.sel={};var t=Number(el.dataset.t);if(t>=1&&t<=4){plan.sel[el.dataset.e==='basic'?'basic':'pro']=t;render();}};
 actions['plan-pick']=function(el){
   var d=plan.d;if(!d||session.role!=='admin')return;
@@ -11661,7 +11809,7 @@ actions['plan-pick']=function(el){
       '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Close</button><button class="btn primary" type="button" data-action="plan-logins">Go to Logins</button></div></div>');return;}
   openModal(sheetHead('Change your plan')+'<div class="pad" style="padding-top:4px"><p style="margin:0 0 8px"><b>'+(ed==='pro'?'Pro':'Basic')+' · '+esc(PLAN_N[t.tier-1])+'</b> · '+t.min+'–'+t.max+' users</p>'+
     '<p style="margin:0 0 14px">New monthly price: <b>'+esc(planMoney(t[ed],t[ed+'_cur']||o.currency))+'</b>'+(Number(o.price)>0?' (now '+esc(planMoney(o.price,o.currency))+')':'')+'.</p>'+
-    '<p class="muted small" style="margin:0 0 14px">The new plan works at once. ZULU HQ sees the change.</p>'+
+    '<p class="muted small" style="margin:0 0 14px">The new plan works at once. HQ sees the change.</p>'+
     '<div class="formfoot"><button class="btn" type="button" data-action="close-modal">Cancel</button><button class="btn primary" type="button" data-action="plan-go" data-t="'+t.tier+'" data-e="'+ed+'">Yes, change the plan</button></div></div>');
 };
 actions['plan-go']=function(el){
@@ -11674,7 +11822,7 @@ actions['plan-go']=function(el){
 actions['plan-query']=function(){
   if(session.role!=='admin')return;var me=profiles.find(function(p){return p.user_id===session.uid;})||{};
   openModal(sheetHead('50+ users · send us a query')+
-  '<form class="form" data-form="planquery"><p class="muted small" style="grid-column:1/-1;margin:0">Tell us about your office. ZULU HQ will reply with a price made for you.</p>'+
+  '<form class="form" data-form="planquery"><p class="muted small" style="grid-column:1/-1;margin:0">Tell us about your office. HQ will reply with a price made for you.</p>'+
     field('Your name','name',me.name||'',{required:true})+
     field('Email','email',me.email||'',{type:'email',required:true})+
     field('Phone / WhatsApp','phone','',{type:'tel'})+
@@ -11700,7 +11848,7 @@ forms['planquery']=function(f){
   var btn=f.querySelector('button[type=submit]');if(btn){btn.disabled=true;btn.textContent='Sending…';}
   return sb.rpc('zulu_plan_query',{p_name:String(d.name||'').trim(),p_email:String(d.email||'').trim(),p_phone:String(d.phone||'').trim(),p_users:n,p_msg:String(d.msg||'').trim()}).then(function(r){
     if(r.error){if(btn){btn.disabled=false;btn.textContent='Send query';}toast(/email_check/.test(r.error.message)?'Enter a valid email.':planErr(r.error));return;}
-    closeModal();toast('Query sent. ZULU HQ will contact you.');plan.d=null;render();
+    closeModal();toast('Query sent. HQ will contact you.');plan.d=null;render();
   },function(){if(btn){btn.disabled=false;btn.textContent='Send query';}toast('Could not reach the database.');});
 };
 /* ---------- messages with HQ (migration 2026-12d) ----------
@@ -11740,7 +11888,7 @@ function supTkPaneHtml(){
   return '<div class="chatpanein"><div class="chathead"><button class="btn sm chatback" type="button" data-action="sup-tk-back" aria-label="Back to messages">‹ Messages</button>'+
     '<div style="min-width:0;flex:1"><b style="font-size:1.05rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(t.subject)+'</b>'+
     '<div class="muted small">Started by '+esc(t.by||'the admin')+' · '+esc(fmtStamp(t.created_at))+'</div>'+
-    '<div class="chatmembers"><span class="mchip">You: <b>'+esc(session.name||'Admin')+'</b></span><span class="mchip"><b>ZULU HQ</b></span>'+
+    '<div class="chatmembers"><span class="mchip">You: <b>'+esc(session.name||'Admin')+'</b></span><span class="mchip"><b>HQ</b></span>'+
     '<span class="supst '+(t.status==='fixed'?'ok':'wait')+'">'+(t.status==='fixed'?'Fixed':'Waiting for HQ')+'</span></div></div></div>'+
     '<div id="supTkMsgs" class="supmsgs" data-id="'+esc(t.id)+'" data-cm-drop="'+esc(k)+'">'+supTkMsgs(t)+'</div>'+
     (t.status==='fixed'?'<div class="supfixed"><b>HQ fixed this.</b> Press <b>Ctrl+Shift+R</b> (on a phone: close the portal and open it again), then try once more. Still not working? Write below.</div>':'')+
@@ -11775,7 +11923,7 @@ function supTkMsgs(t){
   return (t.msgs||[]).map(function(m){var hq=m.side==='hq',d=new Date(m.at),day=isNaN(d.getTime())?'':d.toLocaleDateString('en-US',{timeZone:tz,year:'numeric',month:'short',day:'numeric'});
     var sep='';if(day&&day!==lastDay){lastDay=day;var today=new Date().toLocaleDateString('en-US',{timeZone:tz,year:'numeric',month:'short',day:'numeric'});sep='<div class="cmday">'+esc(day===today?'Today':day)+'</div>';}
     var tm=isNaN(d.getTime())?'':d.toLocaleTimeString('en-US',{timeZone:tz,hour:'numeric',minute:'2-digit'});
-    return sep+'<div class="cm cm-m'+(hq?'':' mine')+'" data-cm-msg="'+esc(m.id)+'"><div class="who"><b>'+esc(hq?'ZULU HQ':(m.by||'You'))+'</b><span>'+(hq?'HQ':'Office admin')+'</span><span>'+esc(tm)+'</span>'+(m.edited&&!m.deleted?CM.edited(m):'')+(hq?'':CM.ticks(m))+'</div>'+
+    return sep+'<div class="cm cm-m'+(hq?'':' mine')+'" data-cm-msg="'+esc(m.id)+'"><div class="who"><b>'+esc(hq?'HQ':(m.by||'You'))+'</b><span>'+(hq?'HQ':'Office admin')+'</span><span>'+esc(tm)+'</span>'+(m.edited&&!m.deleted?CM.edited(m):'')+(hq?'':CM.ticks(m))+'</div>'+
       '<div class="txt">'+CM.msgBody(m)+'</div>'+CM.tools(m)+'</div>';}).join('')+CM.seenNote(t.msgs,function(m){return m.side==='office';});
 }
 /* while a conversation is open: HQ's answers, edits and "seen" show by themselves (every 15 s) */
@@ -14224,6 +14372,469 @@ forms['nf-lb']=function(f){var d=nfFd(f),a=String(d.from||''),b=String(d.to||'')
   if(b<a)return toast('"To" must be on or after "From".');
   if((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5>366)return toast('Choose a period of up to one year.');
   NF.err.lb='';ui.nfLb={mode:'custom',from:a,to:b};render();};
+
+/* ===== My profile (29 Dec 2026, migration 2026_13t_my_profile) =====
+   Settings → "My profile" (the old "Profile picture" tab, same place): every employee fills in their own details,
+   bank details and documents (CNIC front / back, CV ...). A bar shows how complete the profile is.
+   Admin / accountant: the employee's details show in the employee window (HR → Teams) and on People → Open.
+   The admin gets a notification when an employee changes the profile or uploads a document.
+   Everything is checked again in the database (zulu_my_profile, zulu_profile_set, zulu_my_doc_add, storage rules). */
+var MP={d:null,err:'',busy:false,at:0,up:'',list:null,listErr:'',listBusy:false,listAt:0};
+var MP_KINDS=['CNIC front','CNIC back','CV / resume','Degree / certificate','Other'];
+var MP_REL=['Father','Mother','Brother','Sister','Husband','Wife','Son','Daughter','Uncle','Friend','Other'];
+var MP_BLOOD=['A+','A-','B+','B-','AB+','AB-','O+','O-'];
+(function(){var i=EMP_DOC_KINDS.indexOf('ID card (CNIC)');if(EMP_DOC_KINDS.indexOf('CNIC front')<0)EMP_DOC_KINDS.splice(i<0?1:i+1,0,'CNIC front','CNIC back');})();
+LABELS.mypic='My profile';PROFILE_SUB.mypic='My profile';
+SET_TABS.forEach(function(t){if(t[0]==='mypic')t[1]='My profile';});
+function mpOff(e){return /zulu_my_profile|zulu_profile_|zulu_my_doc_add|does not exist|schema cache|PGRST202/i.test(String(e&&(e.message||e.code)||''));}
+/* another login in the same tab: forget the last person's profile */
+function mpWho(){var u=session&&session.uid||'';if(MP.uid!==u){MP.uid=u;MP.d=null;MP.err='';MP.at=0;MP.up='';MP.list=null;MP.listErr='';MP.listAt=0;MP.seq=(MP.seq||0)+1;}}
+function mpLoad(force){
+  mpWho();if(!session||MP.busy)return;if(!force&&MP.at&&Date.now()-MP.at<15000)return;
+  MP.busy=true;var q=MP.seq;
+  sb.rpc('zulu_my_profile').then(function(r){MP.busy=false;MP.at=Date.now();if(q!==MP.seq)return;
+    if(r.error){MP.d=null;MP.err=mpOff(r.error)?'off':String(r.error.message||'Could not load your profile.');}else{MP.err='';MP.d=r.data||{linked:false};}
+    if(ui.page==='mypic')render();else mpMenuPaint();
+  },function(){MP.busy=false;MP.at=Date.now();if(q!==MP.seq)return;MP.err='Could not reach the database.';if(ui.page==='mypic')render();});
+}
+/* the 10 things of a complete profile (the admin's view has no picture: 9) */
+function mpItems(d,hasBank,kinds,pic){
+  d=d||{};kinds=kinds||[];var old=kinds.indexOf('ID card (CNIC)')>-1;
+  var it=[['pic','Profile picture',!!pic,'mpPic'],['father','Father\'s / husband\'s name',!!d.father,'mpDetails'],['cnic','CNIC number',!!d.cnic,'mpDetails'],
+    ['dob','Date of birth',!!d.dob,'mpDetails'],['mobile','Mobile number',!!d.mobile,'mpDetails'],['addr','Current address',!!d.addr_now,'mpDetails'],
+    ['em','Emergency contact',!!(d.em_name&&d.em_phone),'mpEmerg'],['bank','Bank details',!!hasBank,'mpBank'],
+    ['cnicf','CNIC front photo',old||kinds.indexOf('CNIC front')>-1,'mpDocs'],['cnicb','CNIC back photo',old||kinds.indexOf('CNIC back')>-1,'mpDocs']];
+  return pic===null?it.slice(1):it;
+}
+function mpMine(){
+  var d=MP.d||{},b=typeof bnkRow==='function'?bnkRow(d.emp_id):null;
+  return mpItems(d.data,b?b.has:d.has_bank,(d.docs||[]).map(function(x){return x.kind;}),!!prefs.avatar);
+}
+function mpPct(items){var n=items.filter(function(x){return x[2];}).length;return Math.round(n/items.length*100);}
+function mpProgHtml(){
+  var it=mpMine(),pct=mpPct(it),left=it.filter(function(x){return !x[2];});
+  return '<section class="panel mp-prog" id="mpProg"><div class="pad"><div class="mp-proghead"><div><b>'+(pct===100?'Your profile is complete':'Your profile is '+pct+'% complete')+'</b>'+
+    '<div class="muted small">'+(pct===100?'Thank you. You can change anything here whenever it changes.':'Fill in the parts below. '+plural(left.length,'thing')+' left.')+'</div></div>'+
+    '<span class="mp-pct'+(pct===100?' done':'')+'">'+pct+'%</span></div>'+
+    '<div class="mp-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'" aria-label="Profile complete"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="mp-chips">'+it.map(function(x){return '<button type="button" class="mp-chip'+(x[2]?' ok':'')+'" data-action="mp-jump" data-to="'+x[3]+'">'+(x[2]?'✓ ':'')+esc(x[1])+'</button>';}).join('')+'</div></div></section>';
+}
+function mpPaintProg(){var el=$('mpProg');if(el&&MP.d&&MP.d.linked)el.outerHTML=mpProgHtml();}
+function mpIn(label,name,val,o){o=o||{};
+  return '<label class="field'+(o.full?' full':'')+'"><span>'+esc(label)+(o.req?'':' <em class="muted">(optional)</em>')+'</span>'+
+    (o.area?'<textarea name="'+name+'" maxlength="'+(o.max||300)+'" rows="2"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+'>'+esc(val||'')+'</textarea>'
+      :o.opts?'<select name="'+name+'"><option value="">Choose…</option>'+o.opts.map(function(x){return '<option'+(x===val?' selected':'')+'>'+esc(x)+'</option>';}).join('')+'</select>'
+      :'<input name="'+name+'" type="'+(o.type||'text')+'" value="'+esc(val||'')+'" maxlength="'+(o.max||80)+'"'+(o.ph?' placeholder="'+esc(o.ph)+'"':'')+(o.im?' inputmode="'+o.im+'"':'')+(o.auto?' autocomplete="'+o.auto+'"':'')+(o.maxd?' max="'+o.maxd+'"':'')+'>')+
+    (o.hint?'<small>'+esc(o.hint)+'</small>':'')+'</label>';
+}
+function mpDetailsHtml(){
+  var d=(MP.d&&MP.d.data)||{},e=getEmp(MP.d.emp_id)||{},max=String(Number(TODAY.slice(0,4))-14)+TODAY.slice(4);
+  return '<section class="panel" id="mpDetails"><header><div><h2>Personal details</h2><div class="muted small">Only you, the admin and the accountant can see these.</div></div></header>'+
+    '<form class="form pad mp-form" data-form="mp-save" autocomplete="off">'+
+      '<div class="field"><span>Full name</span><div class="mp-ro">'+esc(MP.d.name||e.name||session.name||'')+'</div><small>Set by the office. Wrong? Ask the admin.</small></div>'+
+      '<div class="field"><span>Role</span><div class="mp-ro">'+esc(MP.d.title||e.title||ROLES[session.role].label)+'</div></div>'+
+      mpIn('Father\'s / husband\'s name','father',d.father,{req:1})+
+      mpIn('CNIC number','cnic',d.cnic,{req:1,ph:'35202-1234567-1',im:'numeric',max:15,hint:'13 digits. The dashes are added for you.'})+
+      mpIn('Date of birth','dob',d.dob,{req:1,type:'date',maxd:max})+
+      mpIn('Blood group','blood',d.blood,{opts:MP_BLOOD})+
+      mpIn('Mobile number','mobile',d.mobile,{req:1,type:'tel',ph:'0300 1234567',im:'tel',max:20,auto:'tel'})+
+      mpIn('Personal email','pemail',d.pemail,{type:'email',ph:'name@gmail.com',max:80})+
+      mpIn('City','city',d.city,{ph:'Lahore'})+
+      mpIn('Current address','addr_now',d.addr_now,{req:1,area:1,full:1,ph:'House, street, area'})+
+      mpIn('Permanent address','addr_perm',d.addr_perm,{area:1,full:1,ph:'As on your CNIC'})+
+      '<label class="mp-same full"><input type="checkbox" data-mp-same'+(d.addr_perm&&d.addr_perm===d.addr_now?' checked':'')+'> Same as current address</label>'+
+      '<h3 class="mp-h3 full" id="mpEmerg">Emergency contact <span class="muted small">· who should the office call if something happens to you?</span></h3>'+
+      mpIn('Name','em_name',d.em_name,{req:1})+
+      mpIn('Relation','em_rel',d.em_rel,{opts:MP_REL})+
+      mpIn('Phone number','em_phone',d.em_phone,{req:1,type:'tel',ph:'0321 7654321',im:'tel',max:20})+
+      '<div class="formfoot">'+(MP.d.updated_at?'<span class="muted small" style="margin-right:auto">Last saved '+esc(fmtStamp(MP.d.updated_at))+'</span>':'')+
+        '<button class="btn primary" type="submit">Save my details</button></div>'+
+    '</form></section>';
+}
+function mpDocRow(x){
+  return '<div class="readyrow mp-doc"><div class="l"><b>'+esc(x.kind)+'</b><span class="muted small">'+esc(x.file_name||'')+(x.size_bytes?' · '+fmtBytes(x.size_bytes):'')+' · '+esc(fmtStamp(x.uploaded_at))+
+    (x.uploader&&x.uploader!==session.name?' · added by '+esc(x.uploader):'')+'</span></div><div class="actions"><button class="btn sm" type="button" data-action="mp-doc-open" data-id="'+esc(x.id)+'">Open</button></div></div>';
+}
+function mpDocsHtml(){
+  var docs=(MP.d&&MP.d.docs)||[],old=docs.filter(function(x){return x.kind==='ID card (CNIC)';})[0];
+  var slot=function(kind,label){var x=docs.filter(function(y){return y.kind===kind;})[0]||old,busy=MP.up===kind;
+    return '<div class="mp-slot'+(x?' ok':'')+'"><div class="mp-slotic" aria-hidden="true">'+(x?'✓':'🪪')+'</div><div class="mp-slottx"><b>'+esc(label)+'</b><span class="muted small">'+(x?esc(x.file_name||'')+' · '+esc(fmtD(String(x.uploaded_at||'').slice(0,10))):'Not uploaded yet')+'</span></div>'+
+      '<div class="actions">'+(x?'<button class="btn sm" type="button" data-action="mp-doc-open" data-id="'+esc(x.id)+'">Open</button>':'')+
+      '<button class="btn sm'+(x?'':' primary')+'" type="button" data-action="mp-doc-pick" data-kind="'+esc(kind)+'"'+(MP.up?' disabled':'')+'>'+(busy?'Uploading…':x?'Upload again':'Upload')+'</button></div></div>';};
+  var rest=docs.filter(function(x){return x.kind!=='CNIC front'&&x.kind!=='CNIC back';});
+  return '<section class="panel" id="mpDocs"><header><div><h2>My documents</h2><div class="muted small">A clear photo or PDF of both sides of your CNIC, your CV and other papers. Up to 25 MB each. Only you, the admin and the accountant can open them.</div></div></header>'+
+    '<div class="pad"><div class="mp-slots">'+slot('CNIC front','CNIC front side')+slot('CNIC back','CNIC back side')+'</div>'+
+    (rest.length?'<h3 class="mp-h3">Other documents</h3><div class="mp-docs">'+rest.map(mpDocRow).join('')+'</div>':'')+
+    '<h3 class="mp-h3">Add another document</h3>'+
+    '<div class="mp-addrow"><label class="field"><span>Type</span><select id="mpDocKind">'+MP_KINDS.filter(function(k){return k!=='CNIC front'&&k!=='CNIC back';}).concat(['CNIC front','CNIC back']).map(function(k){return '<option>'+esc(k)+'</option>';}).join('')+'</select></label>'+
+      '<label class="field"><span>File (PDF, photo or Word)</span><input id="mpDocFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,application/pdf,image/*"></label>'+
+      '<div class="actions"><button class="btn primary" type="button" data-action="mp-doc-up"'+(MP.up?' disabled':'')+'>'+(MP.up&&MP.up!=='CNIC front'&&MP.up!=='CNIC back'?'Uploading…':'Upload document')+'</button></div></div>'+
+    '<input type="file" id="mpSlotFile" hidden accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,application/pdf,image/*">'+
+    '<p class="muted small" style="margin:10px 0 0">You cannot delete a document yourself. If you uploaded a wrong file, upload the right one and ask the admin to remove the old one.</p></div></section>';
+}
+var mpPic0=pMyPic;
+pMyPic=function(){
+  var h=mpPic0.apply(this,arguments);
+  h=h.replace('<h1>Profile picture</h1>','<h1>My profile</h1>').replace(esc('Shown at the top right and in your profile menu · only you can change it'),esc('Your picture, personal details, bank details and documents · keep them up to date'));
+  if(!session)return h;
+  mpWho();mpLoad(false);
+  var i=h.indexOf('<section class="panel">');if(i<0)return h;
+  var top=h.slice(0,i),pic=h.slice(i).replace('<section class="panel">','<section class="panel" id="mpPic"><header><h2>Profile picture</h2></header>');
+  if(MP.err==='off')return top+pic;
+  if(!MP.d&&!MP.err)return top+pic+'<section class="panel"><div class="pad muted">Loading your profile…</div></section>';
+  if(MP.err)return top+pic+'<section class="panel"><div class="pad"><div class="msg bad">'+esc(MP.err)+'</div><div class="actions" style="margin-top:8px"><button class="btn sm" type="button" data-action="mp-retry">Try again</button></div></div></section>';
+  if(!MP.d.linked)return top+pic+'<section class="panel"><div class="pad"><b>Your login is not linked to a team member yet.</b><p class="muted small" style="margin:6px 0 0">Ask the admin to link it (HR → Teams). Then you can fill in your details, bank details and documents here.</p></div></section>';
+  var bank=typeof bnkCard==='function'&&!(typeof bnk!=='undefined'&&bnk.err==='off')?bnkCard(MP.d.emp_id,true).replace('<section class="panel bnk-card"','<section class="panel bnk-card" id="mpBank"'):'';
+  return top+mpProgHtml()+pic+mpDetailsHtml()+bank+mpDocsHtml();
+};
+/* bank list of 13m: forget it too when another person signs in in the same tab (it was kept until the page was reloaded) */
+if(typeof bnkLoad==='function'&&typeof bnk!=='undefined'){var mpBL0=bnkLoad;bnkLoad=function(){var u=session&&session.uid||'';if(bnk.uid!==u){bnk.uid=u;bnk.list=null;bnk.err='';bnk.at=0;bnk.busy=false;}return mpBL0.apply(this,arguments);};}
+/* bank card saved / loaded → the bar follows */
+if(typeof bnkPaint==='function'){var mpBP0=bnkPaint;bnkPaint=function(){var r=mpBP0.apply(this,arguments);try{mpPaintProg();}catch(e){}return r;};}
+if(typeof forms['bnk-save']==='function'){var mpBS0=forms['bnk-save'];forms['bnk-save']=function(f){var r=mpBS0.apply(this,arguments);if(ui.page==='mypic')setTimeout(function(){bnkLoad(true,function(){if(ui.page==='mypic')render();});},700);return r;};}
+actions['mp-retry']=function(){MP.err='';MP.d=null;MP.at=0;mpLoad(true);render();};
+actions['mp-jump']=function(el){var t=$(el.dataset.to);if(t){t.scrollIntoView({behavior:'smooth',block:'start'});var f=t.querySelector('input,select,textarea,button.primary');if(f&&el.dataset.to!=='mpDocs')setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){}},350);}};
+document.addEventListener('change',function(e){
+  var s=e.target;if(!s)return;
+  if(s.hasAttribute&&s.hasAttribute('data-mp-same')){var f=s.closest('form'),a=f&&f.querySelector('[name=addr_now]'),b=f&&f.querySelector('[name=addr_perm]');if(a&&b&&s.checked)b.value=a.value;}
+  if(s.id==='mpSlotFile'){var file=s.files&&s.files[0],k=s.dataset.kind||'Other';s.value='';if(file)mpUpload(file,k);}
+});
+document.addEventListener('input',function(e){var s=e.target;if(!s||!s.form||s.form.dataset.form!=='mp-save')return;
+  if(s.name==='addr_now'){var c=s.form.querySelector('[data-mp-same]'),b=s.form.querySelector('[name=addr_perm]');if(c&&c.checked&&b)b.value=s.value;}
+  if(s.name==='cnic'){var v=s.value.replace(/[^0-9]/g,'').slice(0,13),o=v.length>12?v.slice(0,5)+'-'+v.slice(5,12)+'-'+v.slice(12):v.length>5?v.slice(0,5)+'-'+v.slice(5):v;if(o!==s.value)s.value=o;}
+});
+forms['mp-save']=function(f){
+  if(!MP.d||!MP.d.linked)return;var d=formData(f),btn=f.querySelector('[type=submit]');
+  if(f.querySelector('[data-mp-same]:checked'))d.addr_perm=d.addr_now;
+  if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  var q=MP.seq;
+  sb.rpc('zulu_profile_set',{p_emp:MP.d.emp_id,p_data:d}).then(function(r){if(q!==MP.seq)return;
+    if(btn){btn.disabled=false;btn.textContent='Save my details';}
+    if(r.error){toast(r.error.message||'Could not save.');return;}
+    MP.d.data=(r.data&&r.data.data)||d;MP.d.updated_at=new Date().toISOString();toast('Your details are saved.');render();
+  },function(){if(btn){btn.disabled=false;btn.textContent='Save my details';}toast('Could not reach the database.');});
+};
+actions['mp-doc-pick']=function(el){if(MP.up)return;var i=$('mpSlotFile');if(!i)return;i.dataset.kind=el.dataset.kind;i.click();};
+actions['mp-doc-up']=function(){if(MP.up)return;var f=$('mpDocFile'),file=f&&f.files&&f.files[0];mpUpload(file,($('mpDocKind')||{}).value||'Other');};
+async function mpUpload(file,kind){
+  var err=checkDocFile(file);if(err){toast(err);return;}
+  if(!MP.d||!MP.d.linked||MP.up)return;
+  var mime=docMime(file),emp=MP.d.emp_id,q=MP.seq;MP.up=kind;render();
+  try{
+    var path='e/'+emp+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)+'-'+safeFileName(file.name);
+    var up=await sb.storage.from(EMP_DOC_BUCKET).upload(path,file,{contentType:mime,upsert:false,cacheControl:'3600'});
+    if(up.error)throw new Error(up.error.message||'upload failed');
+    var r=await sb.rpc('zulu_my_doc_add',{p_kind:kind,p_file_name:String(file.name).slice(0,200),p_path:path,p_size:file.size,p_mime:mime,p_note:''});
+    if(r.error)throw new Error(r.error.message||'could not save');
+    toast(kind+' uploaded. The admin will check it.');
+  }catch(e){toast('Upload failed: '+(e&&e.message||e));}
+  if(q!==MP.seq)return;MP.up='';MP.at=0;mpLoad(true);render();
+}
+actions['mp-doc-open']=function(el){
+  var x=((MP.d&&MP.d.docs)||[]).filter(function(y){return String(y.id)===el.dataset.id;})[0];if(!x)return;
+  var w=window.open('','_blank');
+  sb.storage.from(EMP_DOC_BUCKET).createSignedUrl(x.path,600).then(function(r){
+    if(r.error||!r.data){if(w)w.close();toast('Could not open: '+((r.error&&r.error.message)||'not found'));return;}
+    if(w)w.location.href=r.data.signedUrl;else window.location.href=r.data.signedUrl;});
+};
+/* profile menu: "My profile" + how complete it is */
+var mpPM0=profMenuHtml;
+profMenuHtml=function(){
+  var h=mpPM0.apply(this,arguments).replace('aria-label="Profile picture" title="Profile picture"','aria-label="My profile" title="My profile"').replace('<small>Profile picture, theme, account</small>','<small>My profile, theme, account</small>');
+  if(session&&!MP.d&&!MP.err)setTimeout(function(){mpLoad(false);},0);
+  return h.replace('<div class="pmsep"></div>','<div class="pmsep"></div><div id="mpMenu">'+mpMenuInner()+'</div>');
+};
+function mpMenuInner(){
+  mpWho();if(!MP.d||!MP.d.linked)return '';var p=mpPct(mpMine());if(p===100)return '';
+  return '<button type="button" class="pmitem mp-pm" role="menuitem" data-action="pm-go" data-page="mypic"><span class="mp-pmpct">'+p+'%</span><span class="pmtx"><span>Complete my profile</span><small>Details, bank, CNIC</small></span></button><div class="pmsep"></div>';
+}
+function mpMenuPaint(){var el=$('mpMenu');if(el)el.innerHTML=mpMenuInner();}
+
+/* ---- admin / accountant: what the employee filled in ---- */
+function mpListLoad(force,cb){
+  mpWho();if(!session||!isOffice()||MP.listBusy)return;if(!force&&MP.listAt&&Date.now()-MP.listAt<10000){if(cb)cb();return;}
+  MP.listBusy=true;var q=MP.seq;
+  sb.rpc('zulu_profile_list').then(function(r){MP.listBusy=false;MP.listAt=Date.now();if(q!==MP.seq)return;
+    if(r.error){MP.list=null;MP.listErr=mpOff(r.error)?'off':String(r.error.message||'');}else{MP.listErr='';MP.list=r.data||[];}
+    document.querySelectorAll('[data-mp-emp]').forEach(function(el){el.outerHTML=mpAdminCard(el.dataset.mpEmp);});if(cb)cb();
+  },function(){MP.listBusy=false;});
+}
+function mpAdminCard(id){
+  if(MP.listErr==='off')return '<div data-mp-emp="'+esc(id)+'" hidden></div>';
+  var x=(MP.list||[]).filter(function(y){return y.emp_id===id;})[0],h='<div class="ld-card mp-acard" data-mp-emp="'+esc(id)+'"><h3>My profile <span class="muted small" style="font-weight:400;text-transform:none;letter-spacing:0">· filled in by the employee</span></h3>';
+  if(MP.listErr)return h+'<div class="msg bad">'+esc(MP.listErr)+'</div></div>';
+  if(!x)return h+'<div class="muted small">Loading…</div></div>';
+  var d=x.data||{},it=mpItems(d,x.has_bank,x.kinds,null),pct=mpPct(it),left=it.filter(function(y){return !y[2];}).map(function(y){return y[1];});
+  return h+'<div class="mp-abar"><div class="mp-bar sm"><i style="width:'+pct+'%"></i></div><b>'+pct+'%</b></div>'+
+    (left.length?'<div class="small muted" style="margin:4px 0 8px">Missing: '+esc(left.join(', '))+'</div>':'<div class="small" style="margin:4px 0 8px">Everything is filled in.</div>')+
+    ldRow('Father\'s / husband\'s name',esc(d.father||''))+ldRow('CNIC number',d.cnic?'<span class="mono">'+esc(d.cnic)+'</span>':'')+ldRow('Date of birth',d.dob?esc(fmtD(d.dob)):'')+ldRow('Blood group',esc(d.blood||''))+
+    ldRow('Mobile',esc(d.mobile||''))+ldRow('Personal email',esc(d.pemail||''))+ldRow('City',esc(d.city||''))+ldRow('Current address',esc(d.addr_now||''))+ldRow('Permanent address',esc(d.addr_perm||''))+
+    ldRow('Emergency contact',d.em_name?esc(d.em_name+(d.em_rel?' ('+d.em_rel+')':'')+(d.em_phone?' · '+d.em_phone:'')):'')+
+    (x.updated_at?'<div class="muted small" style="margin-top:6px">Last changed '+esc(fmtStamp(x.updated_at))+'. Documents the employee uploads are in Edit → Documents.</div>':'<div class="muted small" style="margin-top:6px">Not filled in yet. The employee fills it in at Settings → My profile.</div>')+'</div>';
+}
+var mpED0=empDetail;
+empDetail=function(id){var r=mpED0.apply(this,arguments);try{var m=$('modal'),ld=m&&!m.hidden?m.querySelector('.ld'):null;if(ld&&getEmp(id)&&isOffice()){var d=document.createElement('div');d.innerHTML=mpAdminCard(id);ld.appendChild(d.firstChild);mpListLoad(true);}}catch(e){}return r;};
+if(typeof nfHrOpen==='function'){var mpHR0=nfHrOpen;nfHrOpen=function(id){var r=mpHR0.apply(this,arguments);try{var f=document.querySelector('#modal form[data-form="nf-hr"]');if(f&&isOffice()){var d=document.createElement('div');d.innerHTML=mpAdminCard(id);f.parentNode.insertBefore(d.firstChild,f.nextSibling);mpListLoad(true);}}catch(e){}return r;};}
+/* notifications "… updated their profile" / "… uploaded a document" */
+NOTE_KIND.profile_update='Staff profile';
+var mpNP0=notePages;notePages=function(n){if(n&&n.link_type==='emp_profile')return isOffice()?['team','fzpeople']:['mypic'];return mpNP0.apply(this,arguments);};
+var mpNT0=openNoteTarget;openNoteTarget=function(n){
+  if(n&&n.link_type==='emp_profile'){closeModal();
+    if(isOffice()){if(!getEmp(n.link_id)){toast('That employee is no longer available.');return;}var pg=ROLES[session.role].pages;ui.page=pg.indexOf('team')>-1?'team':pg[0];render();MP.listAt=0;empDetail(n.link_id);}
+    else{ui.page='mypic';render();}return;}
+  return mpNT0.apply(this,arguments);};
+if(typeof FZS_KW!=='undefined')FZS_KW.mypic='my profile picture photo avatar cnic id card bank account iban details address emergency contact documents cv father';
+
+/* ===== Company logo (Pro plan) — 29 Dec 2026, demo first =====
+   Settings → Company: the admin uploads the office's own logo (PNG / JPG / WebP, made small in the browser).
+   Saved in the company settings record (meta|settings → logo). Shown ONLY while the office is on the Pro plan
+   (or is the HQ office): side menu (under the Haul Mate logo), driver invoice + its PDF, payslip, Monthly report,
+   invoice email preview. Basic plan: the box is shown locked with "Upgrade to Pro"; nothing changes on documents. */
+var CLG={busy:false};
+function clgPlan(){var o=(plan&&plan.d&&plan.d.office)||null;if(!o){if(session&&!plan.busy&&!plan.err)setTimeout(function(){planLoad(false).then(function(){clgPaint();if(ui.page==='settings')render();});},0);return null;}return o.own?'pro':(o.plan||'basic');}
+function clgPro(){return clgPlan()==='pro';}
+function clgSrc(){var l=db.settings&&db.settings.logo;return l&&typeof l.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(l.src)?l.src:'';}
+function clgOn(){return !!clgSrc()&&clgPro();}
+function clgImg(cls){return clgOn()?'<img class="'+cls+'" alt="'+esc((db.settings.company||'Company')+' logo')+'" src="'+clgSrc()+'">':'';}
+/* the upload box (Company section) */
+function clgPanel(){
+  if(!session||session.role!=='admin')return '';
+  var p=clgPlan(),src=clgSrc(),pro=p==='pro';
+  var head='<header><div><h2>Company logo <span class="clg-pro">PRO</span></h2><div class="muted small">Your own logo on invoices, payslips, the monthly report, the invoice email and in the side menu.</div></div></header>';
+  if(p===null)return '<section class="panel clg">'+head+'<div class="pad muted">Checking your plan…</div></section>';
+  if(!pro)return '<section class="panel clg locked">'+head+'<div class="pad clg-row"><div class="clg-box empty"><span aria-hidden="true">🔒</span></div><div><b>A Pro plan feature</b><div class="muted small">Your office is on the Basic plan. Move to Pro to put your company logo on your documents.</div>'+
+    '<div class="actions" style="margin-top:10px"><button class="btn primary" type="button" data-action="nav" data-page="plans">Upgrade to Pro</button></div></div></div></section>';
+  return '<section class="panel clg">'+head+'<div class="pad clg-row"><div class="clg-box'+(src?'':' empty')+'">'+(src?'<img alt="Company logo" src="'+src+'">':'<span class="muted small">No logo yet</span>')+'</div>'+
+    '<div><div class="muted small">PNG, JPG or WebP, up to 2 MB. A wide logo on a clear (transparent) background looks best. It is made smaller by itself.</div>'+
+    '<div class="actions" style="margin-top:10px"><button class="btn primary" type="button" data-action="clg-pick"'+(CLG.busy?' disabled':'')+'>'+(CLG.busy?'Saving…':src?'Change logo':'Upload logo')+'</button>'+
+    (src?'<button class="btn" type="button" data-action="clg-preview">See it on an invoice</button><button class="btn danger" type="button" data-action="clg-remove">Remove</button>':'')+'</div>'+
+    '<input type="file" id="clgFile" hidden accept="image/png,image/jpeg,image/webp"></div></div></section>';
+}
+actions['clg-pick']=function(){if(session.role!=='admin'||!clgPro())return;var i=$('clgFile');if(i)i.click();};
+document.addEventListener('change',function(e){var s=e.target;if(!s||s.id!=='clgFile')return;var f=s.files&&s.files[0];s.value='';if(f)clgUpload(f);});
+function clgUpload(f){
+  if(['image/png','image/jpeg','image/webp'].indexOf(f.type)<0){toast('Choose a PNG, JPG or WebP picture.');return;}
+  if(f.size>2*1024*1024){toast('The picture is bigger than 2 MB.');return;}
+  CLG.busy=true;render();
+  var url=URL.createObjectURL(f),im=new Image();
+  im.onload=function(){URL.revokeObjectURL(url);
+    var r=Math.min(1,600/im.width,200/im.height),w=Math.max(1,Math.round(im.width*r)),h=Math.max(1,Math.round(im.height*r));
+    var c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+    var out=c.toDataURL('image/png');if(out.length>120000)out=c.toDataURL('image/webp',0.9);if(out.length>120000)out=c.toDataURL('image/jpeg',0.85);
+    CLG.busy=false;
+    if(out.length>160000){toast('The logo is still too big after making it smaller. Try a simpler picture.');render();return;}
+    db.settings.logo={src:out,w:w,h:h,at:new Date().toISOString(),by:session.name||session.email};persist();render();clgPaint();toast('Logo saved. It now shows on your documents.');};
+  im.onerror=function(){URL.revokeObjectURL(url);CLG.busy=false;render();toast('This picture could not be read.');};
+  im.src=url;
+}
+actions['clg-remove']=function(el){if(session.role!=='admin')return;if(!confirmTwice(el,'Click again to remove'))return;delete db.settings.logo;persist();render();clgPaint();toast('Logo removed.');};
+actions['clg-preview']=function(){var inv=(db.invoices||[]).slice().sort(function(a,b){return String(b.issued).localeCompare(String(a.issued));})[0];
+  if(!inv){openModal(sheetHead('Your logo on documents')+'<div class="doc" style="margin:4px 0"><div class="top"><div>'+clgImg('clg-doc')+'<div class="lbl">Dispatch fee invoice</div><div class="no">INV-SAMPLE</div></div></div><p class="muted">No invoices yet: this is how the top of your documents will look.</p></div>');return;}
+  openModal(sheetHead('Your logo on invoice '+inv.no)+invoiceDoc(inv));};
+/* documents: logo above the title (screen and PDF use the same HTML) */
+function clgDoc(h){if(!clgOn()||typeof h!=='string')return h;var k='<div class="top"><div>';var i=h.indexOf(k);return i<0?h:h.slice(0,i+k.length)+clgImg('clg-doc')+h.slice(i+k.length);}
+if(typeof invoiceDoc==='function'){var clgInv0=invoiceDoc;invoiceDoc=function(){return clgDoc(clgInv0.apply(this,arguments));};}
+if(typeof slipDoc==='function'){var clgPs0=slipDoc;slipDoc=function(){return clgDoc(clgPs0.apply(this,arguments));};}
+/* the Monthly report is built inside its window: put the logo into that document */
+var clgOM0=openModal;openModal=function(h){if(typeof h==='string'&&h.indexOf('class="doc nowm morpt"')>-1&&clgOn()){var k='class="doc nowm morpt">',i=h.indexOf(k);if(i>-1){var j=h.indexOf('<div class="top"><div>',i);if(j>-1){j+='<div class="top"><div>'.length;h=h.slice(0,j)+clgImg('clg-doc')+h.slice(j);}}}return clgOM0.apply(this,[h].concat([].slice.call(arguments,1)));};
+/* invoice email preview */
+if(typeof invMailPreview==='function'){var clgMail0=invMailPreview;invMailPreview=function(){var h=clgMail0.apply(this,arguments);return clgOn()?'<div class="clg-mail">'+clgImg('clg-mailimg')+'</div>'+h:h;};}
+/* side menu: the office logo under the Haul Mate logo */
+function clgPaint(){var pl=document.querySelector('.rail .plate');if(!pl)return;var old=document.querySelector('.rail .clg-rail');
+  if(!clgOn()){if(old)old.remove();return;}
+  if(!old){old=document.createElement('div');old.className='clg-rail';pl.parentNode.insertBefore(old,pl.nextSibling);}
+  if(old.dataset.src!==clgSrc().slice(-40)){old.innerHTML=clgImg('');old.dataset.src=clgSrc().slice(-40);}}
+var clgRN0=renderNow;renderNow=function(){var r=clgRN0.apply(this,arguments);try{clgPaint();}catch(e){}return r;};
+
+/* ===== Settings hub (29 Dec 2026, demo first) =====
+   One "Settings" item in the side menu. It opens a page with its own menu of sections on the left
+   (like the owner's picture): Your settings (My profile, My account, Notifications & sounds, Theme) and
+   Company settings (Company, Money & invoices, Months & calendar, Attendance, Team & new staff, Notifications,
+   Roles & permissions, Branches, Backups, Getting started, Audit log, Plan & billing).
+   Each section shows the portal's EXISTING panels (same forms, same saving, same database rules);
+   only where they are shown changes. Everyone sees only the sections of pages they already may open.
+   New: Team & new staff (welcome screen choices for new staff) — saved in the company settings. */
+var SH_SECT=[
+  /* id, page, part of the old Company settings page, group, title, line, icon, extra search words */
+  ['profile','mypic','','me','My profile','Picture, personal details, bank and documents','profile','cnic bank picture photo address emergency documents'],
+  ['account','account','','me','My account','Password, 2-step code and your devices','lock','password 2-step two step code devices sign out'],
+  ['prefs','prefs','','me','Notifications & sounds','Portal alerts, sounds and font','bell','sound sounds font typography alerts'],
+  ['theme','theme','','me','Theme & colours','Your own colours, light and dark','theme','dark light colour color skin'],
+  ['company','settings','company','co','Company','Name, contact details, address, time zone and invoice terms','building','company name phone address timezone time zone terms due days payment note'],
+  ['money','settings','money','co','Money & invoices','Sending mailbox, invoice email and driver payment methods','money','mailbox zoho email invoice payment methods zelle cash app'],
+  ['months','setmonths','','co','Months & calendar','Dispatch months: the first and last day of each month','cal','dispatch month dates calendar'],
+  ['att','setatt','','co','Attendance','Office hours, grace time, late fines and holidays','clock','attendance office start grace late fine holiday weekend'],
+  ['team','setteam','','co','Team & new staff','Welcome screen, required profile details and invitations','team','new employee welcome onboarding invitation invite reset link profile required'],
+  ['notify','settings','notify','co','Notifications','Who gets which alert, and a quick health check','bellring','notifications alerts overdue health'],
+  ['roles','roles','','co','Roles & permissions','Custom roles and each person\'s own rights','shield','roles permissions access rights'],
+  ['branches','fzbranches','','co','Branches','The company\'s offices and who works where','branch','branch branches office city'],
+  ['backups','obackups','','co','Backups','Daily office backup, restore and the Google Drive copy','backup','backup restore google drive'],
+  ['setup','fzsetup','','co','Getting started','The first steps for a new office','flag','getting started setup steps'],
+  ['audit','fzaudit','','co','Audit log','Who did what and when','list','audit log history who changed'],
+  ['plan','plans','','co','Plan & billing','Your plan, number of users and price','card','plan pricing price users subscription maintenance']
+];
+var SH_IC={
+  profile:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1-3.7 4-5.6 7.5-5.6s6.5 1.9 7.5 5.6"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/><circle cx="12" cy="15.5" r="1.3"/>',
+  bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  bellring:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2H4.5z"/><path d="M10 20.5a2 2 0 0 0 4 0M3 8.5a8 8 0 0 1 2.5-4.5M21 8.5A8 8 0 0 0 18.5 4"/>',
+  theme:'<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.7 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="15" cy="7.2" r="1.1"/>',
+  building:'<path d="M4 21V5.5L12 3v18M12 8h8v13M2.5 21h19"/><path d="M7 8h2M7 11.5h2M7 15h2M15 11.5h2M15 15h2"/>',
+  money:'<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  team:'<circle cx="8.5" cy="9" r="3"/><circle cx="16.5" cy="10" r="2.4"/><path d="M3 19.5c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M14.5 15.2c2.6-.4 5 1 5.7 4.3"/>',
+  shield:'<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
+  branch:'<circle cx="6" cy="5.5" r="2"/><circle cx="6" cy="18.5" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7.5v9M18 11c0 3-3 4-7.5 4.5L6 16.5"/>',
+  backup:'<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18.5z"/><path d="M12 11v5.5M9.5 14l2.5 2.5 2.5-2.5"/>',
+  flag:'<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
+  list:'<path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.1"/><circle cx="4.8" cy="12" r="1.1"/><circle cx="4.8" cy="17.5" r="1.1"/>',
+  card:'<rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19M6 15h4"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/>',
+  back:'<path d="M14.5 6l-6 6 6 6"/>'
+};
+function shSvg(k){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(SH_IC[k]||'')+'</svg>';}
+var SH_PAGES=['sethub','setmonths','setatt','setteam'];
+/* menu + role pages: one "Settings" item for everyone; the old pages stay reachable inside it */
+(function(){
+  LABELS.sethub='Settings';LABELS.setmonths='Months & calendar';LABELS.setatt='Attendance settings';LABELS.setteam='Team & new staff';
+  var g=NAV.filter(function(n){return n.k==='settings';})[0];
+  if(g){g.label='Settings';g.pages=['sethub'];}
+  else NAV.push({k:'settings',label:'Settings',icon:'settings',pages:['sethub']});
+  var add=function(r,p,after){var pg=ROLES[r]&&ROLES[r].pages;if(!pg||pg.indexOf(p)>-1)return;var i=after?pg.indexOf(after):-1;pg.splice(i>-1?i+1:pg.length,0,p);};
+  ['admin','accountant','dispatcher','sales'].forEach(function(r){add(r,'sethub');});
+  ['admin','accountant'].forEach(function(r){add(r,'setmonths');add(r,'setatt');});
+  add('admin','setteam');
+  /* Plan & pricing lives only inside Settings (Plan & billing), not as its own side-menu item (owner, 29 Dec 2026) */
+  for(var i=NAV.length-1;i>=0;i--){if(NAV[i].k==='plans')NAV.splice(i,1);else if(NAV[i].pages)NAV[i].pages=NAV[i].pages.filter(function(p){return p!=='plans';});}
+})();
+function shCanSee(s){var pg=rolePages();if(pg.indexOf(s[1])<0)return false;
+  if(s[1]==='settings'){if(s[2]==='company'||s[2]==='notify')return session.role==='admin';return true;}
+  return true;}
+function shList(){return SH_SECT.filter(shCanSee);}
+function shCur(){
+  if(SH_PAGES.indexOf(ui.page)<0&&!SH_SECT.some(function(s){return s[1]===ui.page;}))return null;
+  var L=shList();
+  if(ui.page==='settings'){var sub=ui.coSec||(session.role==='admin'?'company':'money');return L.filter(function(s){return s[1]==='settings'&&s[2]===sub;})[0]||L.filter(function(s){return s[1]==='settings';})[0]||null;}
+  return L.filter(function(s){return s[1]===ui.page;})[0]||null;
+}
+function shDefault(){var L=shList(),last=ui.shLastUid===session.uid?L.filter(function(s){return s[0]===ui.shLast;})[0]:null;
+  return last||L.filter(function(s){return s[0]===(isOffice()?(session.role==='admin'?'company':'money'):'profile');})[0]||L[0];}
+function shMatch(s,q){q=String(q||'').trim().toLowerCase();if(!q)return true;var t=(s[4]+' '+s[5]+' '+s[7]).toLowerCase();return q.split(/\s+/).every(function(w){return t.indexOf(w)>-1;});}
+function shNavHtml(cur){
+  var L=shList(),q=ui.shQ||'',grp=[['me','Your settings'],['co','Company settings']];
+  var any=false,h=grp.map(function(g){var items=L.filter(function(s){return s[3]===g[0];});if(!items.length)return '';
+    var vis=items.filter(function(s){return shMatch(s,q);}).length;if(vis)any=true;
+    return '<div class="sh-grp" data-shgrp'+(vis?'':' hidden')+'><div class="sh-gh">'+esc(g[1])+'</div>'+items.map(function(s){
+      var on=cur&&cur[0]===s[0];
+      return '<button type="button" class="sh-item'+(on?' on':'')+'" data-action="sh-go" data-sec="'+s[0]+'" data-shq="'+esc((s[4]+' '+s[5]+' '+s[7]).toLowerCase())+'"'+(on?' aria-current="page"':'')+(shMatch(s,q)?'':' hidden')+'>'+
+        '<span class="sh-ic sh-ic-'+s[0]+'">'+shSvg(s[6])+'</span><span class="sh-tx"><b>'+esc(s[4])+'</b><span>'+esc(s[5])+'</span></span></button>';}).join('')+'</div>';}).join('');
+  return '<nav class="sh-nav" aria-label="Settings sections"><label class="sh-search">'+shSvg('search')+'<input id="shQ" type="search" placeholder="Search settings" value="'+esc(q)+'" aria-label="Search settings" autocomplete="off"></label>'+
+    h+'<div class="sh-none muted small"'+(any?' hidden':'')+'>No setting matches. Try another word.</div></nav>';
+}
+/* take the page apart: header out (its buttons kept), old Settings tabs out */
+function shParse(h){var t=document.createElement('template');t.innerHTML=h;var f=t.content,acts='';
+  var ph=f.querySelector('.pagehead');if(ph){var a=ph.querySelector('.actions');if(a)acts=a.innerHTML;ph.remove();}
+  f.querySelectorAll('.settabs').forEach(function(x){x.remove();});
+  return {f:f,acts:acts};}
+function shHtmlOf(f){var d=document.createElement('div');d.appendChild(f);return d.innerHTML;}
+/* the old Company settings page in 3 parts (+ Drive copy moves to Backups) */
+function shCoPart(f,part){
+  var kids=Array.prototype.slice.call(f.children),keep=[];
+  kids.forEach(function(el){var t=(el.textContent||'').toLowerCase(),k;
+    if(el.querySelector&&el.querySelector('form[data-form="settings"]'))k='company';
+    else if(el.id==='healthPanel')k='notify';
+    else if(el.id==='drivePanel'||t.indexOf('google drive backup copy')>-1)k='drop';
+    else if(t.indexOf('where the data lives')>-1)k='drop';
+    else k='money';
+    if(k===part)keep.push(el);});
+  var d=document.createElement('div');keep.forEach(function(el){d.appendChild(el);});return d.innerHTML;
+}
+var shPH0=pageHtml;
+pageHtml=function(){
+  if(ui.page==='sethub'){var s0=shDefault();if(!s0)return '';ui.page=s0[1];ui.coSec=s0[2]||'';if(window.matchMedia&&window.matchMedia('(max-width:760px)').matches)ui.shPhoneList=true;}
+  var cur=shCur();if(!cur)return shPH0.apply(this,arguments);
+  ui.shLast=cur[0];ui.shLastUid=session.uid;
+  var body,acts='';
+  if(ui.page==='setmonths')body=typeof dmSectionHtml==='function'?dmSectionHtml():'';
+  else if(ui.page==='setatt')body=shAttHtml();
+  else if(ui.page==='setteam')body=shTeamHtml();
+  else{var P=shParse(shPH0.apply(this,arguments));acts=P.acts;
+    if(ui.page==='settings')body=(cur[2]==='company'&&typeof clgPanel==='function'?clgPanel():'')+shCoPart(P.f,cur[2]);
+    else body=shHtmlOf(P.f);
+    if(ui.page==='obackups'&&typeof drivePanel==='function')body+=drivePanel();}
+  var phone=!!ui.shPhoneList;setTimeout(shNavKeep,0);
+  return '<div class="pagehead sh-head"><div><h1>Settings</h1><div class="sub">'+(phone?'Choose a section':esc(cur[4])+' — '+esc(cur[5]))+'</div></div><div class="actions"></div></div>'+
+    '<div class="sh'+(phone?' list':'')+'">'+shNavHtml(cur)+
+      '<div class="sh-body"><button type="button" class="sh-back" data-action="sh-list">'+shSvg('back')+' All settings</button>'+
+        '<div class="sh-ch"><span class="sh-ic sh-ic-'+cur[0]+' lg">'+shSvg(cur[6])+'</span><div><h2>'+esc(cur[4])+'</h2><div class="muted small">'+esc(cur[5])+'</div></div>'+(acts?'<div class="actions">'+acts+'</div>':'')+'</div>'+
+        (body||'<section class="panel"><div class="pad muted">Nothing here for your login.</div></section>')+'</div></div>';
+};
+actions['sh-go']=function(el){var s=SH_SECT.filter(function(x){return x[0]===el.dataset.sec;})[0];if(!s||!shCanSee(s))return;
+  var md=$('modal');if(md&&!md.hidden)closeModal();ui.page=s[1];ui.coSec=s[2]||'';ui.shLast=s[0];ui.shLastUid=session.uid;ui.shPhoneList=false;render();
+  try{var m=document.querySelector('main');if(m)m.scrollTop=0;window.scrollTo(0,0);}catch(e){}};
+/* the section menu keeps its own scroll place, and the open section is always in view */
+function shNavKeep(){var n=document.querySelector('.sh-nav');if(!n)return;if(typeof ui.shNavTop==='number')n.scrollTop=ui.shNavTop;
+  var on=n.querySelector('.sh-item.on');if(on){var a=on.offsetTop-n.scrollTop,h=n.clientHeight;if(a<40||a+on.offsetHeight>h-8)n.scrollTop=Math.max(0,on.offsetTop-h/2+on.offsetHeight/2);}
+  ui.shNavTop=n.scrollTop;}
+document.addEventListener('scroll',function(e){var t=e.target;if(t&&t.classList&&t.classList.contains('sh-nav'))ui.shNavTop=t.scrollTop;},true);
+actions['sh-list']=function(){ui.shPhoneList=true;render();try{window.scrollTo(0,0);}catch(e){}};
+document.addEventListener('input',function(e){var s=e.target;if(!s||s.id!=='shQ')return;ui.shQ=s.value;
+  var q=s.value,any=false;document.querySelectorAll('.sh-grp').forEach(function(g){var n=0;g.querySelectorAll('.sh-item').forEach(function(b){
+    var ok=String(q||'').trim().toLowerCase().split(/\s+/).filter(Boolean).every(function(w){return b.dataset.shq.indexOf(w)>-1;});b.hidden=!ok;if(ok)n++;});g.hidden=!n;if(n)any=true;});
+  var no=document.querySelector('.sh-none');if(no)no.hidden=any;});
+document.addEventListener('keydown',function(e){var s=e.target;if(!s||s.id!=='shQ'||e.key!=='Enter')return;e.preventDefault();
+  var b=document.querySelector('.sh-item:not([hidden])');if(b)b.click();});
+/* side menu: "Settings" is lit on every settings section */
+var shNav0=navHtml;
+navHtml=function(){var h=shNav0.apply(this,arguments);if(shCur())h=h.replace('data-page="sethub"','data-page="sethub" aria-current="page"');return h;};
+/* the old Settings tabs (General · My profile · Theme · My Account) are not needed inside the hub */
+var shTabs0=withSetTabs;withSetTabs=function(h){return h;};
+/* profile menu "Settings" opens the hub */
+PROFILE_SUB.prefs='Settings';
+/* ---- Attendance section: the same panels as Attendance → Settings / Holidays ---- */
+function shAttHtml(){
+  var h='';
+  try{h+='<h3 class="sh-h3">Office hours and late fines</h3>'+attSettingsHtml();}catch(e){h+='<section class="panel"><div class="pad muted">Attendance settings could not be shown.</div></section>';}
+  try{h+='<h3 class="sh-h3">Holidays</h3>'+attHolidaysHtml();}catch(e){}
+  return h+'<p class="muted small" style="margin:4px 2px 0">Who is tracked and each person\'s own arrival rule are on Attendance → People.</p>';
+}
+/* ---- Team & new staff (new) ---- */
+var SH_OB_ITEMS=[['pic','Profile picture'],['father','Father\'s / husband\'s name'],['cnic','CNIC number'],['dob','Date of birth'],['mobile','Mobile number'],['addr','Current address'],['em','Emergency contact'],['bank','Bank details'],['cnicdoc','CNIC photos (front and back)'],['cv','CV / resume']];
+var SH_OB_DEF={on:true,skip:3,who:'all',req:['father','cnic','dob','mobile','addr','em','bank','cnicdoc']};
+function shOb(){var o=Object.assign({},SH_OB_DEF,(db.settings&&db.settings.onboard)||{});if(!Array.isArray(o.req))o.req=SH_OB_DEF.req.slice();return o;}
+function shTeamHtml(){
+  var o=shOb();
+  if(typeof invLoad==='function')try{invLoad(false);}catch(e){}
+  if(typeof rstLoad==='function')try{rstLoad();}catch(e){}
+  var days=(typeof gInv!=='undefined'&&gInv.days)||7,mins=(typeof gRst!=='undefined'&&gRst.min)||60;
+  return '<section class="panel"><header><div><h2>Welcome screen for new staff</h2><div class="muted small">When a person signs in and their profile is not complete, a short step-by-step screen asks for these details first (like Getting started).</div></div>'+
+      '<div class="actions"><button class="btn sm" type="button" data-action="sh-ob-preview">Preview</button></div></header>'+
+    '<form class="form pad sh-obform" data-form="sh-ob">'+
+      '<label class="sh-switchrow full"><input type="checkbox" name="on"'+(o.on?' checked':'')+'> <span><b>Show the welcome screen</b><small class="muted">Off = nobody is asked; everyone can still fill in Settings → My profile.</small></span></label>'+
+      field('Who is asked','who',o.who,{type:'select',options:[['new','Only new staff (added from today)'],['all','Everyone whose profile is not complete']]})+
+      field('Can they skip it?','skip',String(o.skip),{type:'select',options:[['0','No, they must finish first'],['1','Yes, for 1 day'],['3','Yes, for 3 days'],['7','Yes, for 7 days']],hint:'After that the portal opens only when the profile is complete.'})+
+      '<fieldset class="full sh-req"><legend>Must be filled in</legend><div class="sh-reqgrid">'+SH_OB_ITEMS.map(function(x){
+        return '<label><input type="checkbox" name="req" value="'+x[0]+'"'+(o.req.indexOf(x[0])>-1?' checked':'')+'> '+esc(x[1])+'</label>';}).join('')+'</div>'+
+        '<small class="muted">Not ticked = asked, but they may leave it empty.</small></fieldset>'+
+      '<div class="formfoot"><button class="btn primary" type="submit">Save</button></div></form></section>'+
+    '<section class="panel"><header><div><h2>Logins and invitations</h2><div class="muted small">New logins are added on HR → Teams → Logins.</div></div><div class="actions"><button class="btn sm" type="button" data-action="nav" data-page="team">Open Logins</button></div></header>'+
+      '<div class="pad sh-rows">'+
+        '<div class="sh-row"><div><b>Invitation link</b><div class="muted small">A new login gets an email with a one-time link.</div></div><div class="sh-val">Works for '+days+' day'+(days===1?'':'s')+' <button class="linkbtn" type="button" data-action="inv-days">Change</button></div></div>'+
+        '<div class="sh-row"><div><b>Password reset link</b><div class="muted small">"Forgot password" and the admin\'s Send reset email.</div></div><div class="sh-val">Works for '+mins+' minutes <button class="linkbtn" type="button" data-action="rst-min">Change</button></div></div>'+
+      '</div></section>';
+}
+forms['sh-ob']=function(f){if(session.role!=='admin')return;var d=new FormData(f),req=d.getAll('req').filter(function(k){return SH_OB_ITEMS.some(function(x){return x[0]===k;});});
+  var skip=Number(d.get('skip'));if([0,1,3,7].indexOf(skip)<0)skip=3;
+  db.settings.onboard={on:!!d.get('on'),who:d.get('who')==='new'?'new':'all',skip:skip,req:req,by:session.name||session.email,at:new Date().toISOString()};
+  persist();render();toast('Saved. '+(db.settings.onboard.on?'New staff will see the welcome screen.':'The welcome screen is off.'));};
+actions['sh-ob-preview']=function(){var o=shOb(),steps=[['Your picture',['pic']],['Personal details',['father','cnic','dob','mobile','addr']],['Emergency contact',['em']],['Bank details',['bank']],['Documents',['cnicdoc','cv']]];
+  openModal(sheetHead('Preview: welcome screen')+'<div class="sh-prev"><div class="sh-prevtop"><b>Welcome to '+esc((db.settings&&db.settings.company)||'the office')+'!</b><div class="muted small">Please complete your profile in '+steps.length+' short steps.</div></div>'+
+    '<div class="mp-bar"><i style="width:20%"></i></div><ol class="sh-prevsteps">'+steps.map(function(s,i){var need=s[1].filter(function(k){return o.req.indexOf(k)>-1;}).length;
+      return '<li class="'+(i===0?'now':'')+'"><span>'+(i+1)+'</span><div><b>'+esc(s[0])+'</b><div class="muted small">'+(need?'Must be filled in':'Can be left empty')+'</div></div></li>';}).join('')+'</ol>'+
+    '<div class="muted small">'+(o.skip?'A "Later" button lets them skip for '+o.skip+' day'+(o.skip===1?'':'s')+'.':'No "Later" button: they finish before the portal opens.')+' This is a preview; the screen itself is built after you choose.</div>'+
+    '<div class="formfoot"><button class="btn primary" type="button" data-action="close-modal">OK</button></div></div>');};
+if(typeof FZS_KW!=='undefined'){FZS_KW.sethub='settings company mailbox invoice email payment methods months calendar attendance holidays team welcome roles permissions branches backups audit plan';}
 
 })();
 </script>
