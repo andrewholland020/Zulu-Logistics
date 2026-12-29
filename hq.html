@@ -1758,7 +1758,7 @@ Object.assign(KS,{'Payments waiting':['orange','payments'],'Amount to check':['t
   'Free trial':['orange','clock'],'Basic drivers':['','truck'],'Prices set':['teal','tag'],'Card links':['purple','payments'],
   'Changes':['','list'],'From HQ':['green','check'],'From Admin page':['slate','gear'],'Last change':['orange','clock']});
 function ocToday(){return nyToday();}
-function ocState(c){var t=ocToday(),p=ocDay(c.paid_until),tr=ocDay(c.trial_until);if(c.in_team_of)return 'team';if(p&&p>=t)return 'paid';if(tr&&tr>=t)return 'trial';return 'ended';}
+function ocState(c){var t=ocToday(),p=ocDay(c.paid_until),tr=ocDay(c.trial_until);if(c.in_team_of)return 'team';if(p&&p>=t&&String(c.plan||'').toLowerCase()!=='none')return 'paid';if(tr&&tr>=t)return 'trial';return 'ended';}
 function ocDaysTo(d){if(!d)return null;return Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(ocToday()+'T00:00:00Z'))/86400000);}
 function ocBuyers(){return ocArr(st.oc&&st.oc.customers).filter(function(c){return !c.in_team_of;});}
 function ocEnding(){return ocBuyers().filter(function(c){var s=ocState(c),d=ocDaysTo(s==='paid'?ocDay(c.paid_until):s==='trial'?ocDay(c.trial_until):'');return d!=null&&d>=0&&d<=7;});}
@@ -1785,8 +1785,8 @@ document.addEventListener('input',function(e){var f=e.target.closest&&e.target.c
 function ocArr(v){return Array.isArray(v)?v:[];}
 function ocV(o){for(var i=1;i<arguments.length;i++){var v=o&&o[arguments[i]];if(v!=null&&v!=='')return v;}return '';}
 function ocNum(v){var n=Number(v);return v===''||v==null||!isFinite(n)?null:n;}
-function ocPlanL(p){return String(p||'').toLowerCase()==='pro'?'Pro':String(p||'').toLowerCase()==='basic'?'Basic':(p?String(p):'—');}
-function ocRs(n){return n==null?'—':money(n,'PKR');}
+function ocPlanL(p){var x=String(p||'').toLowerCase();return x==='pro'?'Pro':x==='basic'?'Basic':x==='none'?'No plan':(p?String(p):'—');}
+function ocRs(n,cur){return n==null?'—':money(n,String(cur||'PKR').toUpperCase()==='USD'?'USD':'PKR');}
 function ocDate(s){if(!s)return '';var x=String(s);return /^\d{4}-\d{2}-\d{2}$/.test(x)?fmtD(x):fmtDT(x)||fmtD(x);}
 function ocDay(s){var m=/^(\d{4}-\d{2}-\d{2})/.exec(String(s||''));return m?m[1]:'';}
 /* nested {basic:{5:..}} or flat {basic_5:..}: read and write in the same shape OneClick sent */
@@ -1834,9 +1834,9 @@ function ocPayHtml(){
   var rows=L.map(function(p){var amt=ocNum(ocV(p,'amount')),sh=ocShould(p),low=sh!=null&&amt!=null&&amt<sh,pid=esc(ocV(p,'id','payment_id'));
     return '<tr><td data-l="Date">'+esc(ocDate(ocV(p,'created_at','at','date')))+'</td><td data-l="Email"><b>'+esc(ocV(p,'email'))+'</b></td><td data-l="Plan">'+esc(ocPlanL(ocV(p,'plan')))+'</td>'+
       '<td data-l="Seats" class="num">'+esc(ocV(p,'seats'))+'</td><td data-l="Months" class="num">'+esc(ocV(p,'months'))+'</td>'+
-      '<td data-l="Amount" class="num"'+(low?' style="color:var(--bad);font-weight:600"':'')+'>'+esc(ocRs(amt))+'</td>'+
+      '<td data-l="Amount" class="num"'+(low?' style="color:var(--bad);font-weight:600"':'')+'>'+esc(ocRs(amt,ocV(p,'currency')))+'</td>'+
       '<td data-l="Should be" class="num">'+(sh==null?'<span class="muted">'+(ocPack(ocV(p,'seats'))?'no price set':'20+ quote')+'</span>':esc(ocRs(sh)))+(low?'<div style="color:var(--bad);font-size:12px">less than it should be</div>':'')+'</td>'+
-      '<td data-l="Method">'+esc(ocV(p,'method'))+'</td><td data-l="TID">'+esc(ocV(p,'tid','txn_id'))+'</td><td data-l="Note">'+esc(ocV(p,'note'))+'</td>'+
+      '<td data-l="Method">'+esc(ocV(p,'method'))+'</td><td data-l="TID">'+esc(ocV(p,'txn_ref','tid','txn_id'))+'</td><td data-l="Note">'+esc(ocV(p,'note'))+'</td>'+
       '<td class="actc"><div class="acts"><button class="btn sm primary" type="button" data-act="oc-dec" data-id="'+pid+'" data-ok="1">Confirm</button><button class="btn sm danger" type="button" data-act="oc-dec" data-id="'+pid+'" data-ok="0">Reject</button></div></td></tr>';}).join('');
   var amt=L.reduce(function(a,p){return a+(ocNum(ocV(p,'amount'))||0);},0),lowN=L.filter(function(p){var sh=ocShould(p),a=ocNum(ocV(p,'amount'));return sh!=null&&a!=null&&a<sh;}).length,old=L.length?L[L.length-1]:null;
   var k='<div class="kpis k4">'+kpi('Payments waiting',String(L.length),'to confirm or reject',L.length>0)+kpi('Amount to check',ocRs(amt),'sent by customers')+kpi('Less than it should be',String(lowN),'check these first')+kpi('Oldest waiting',old?ago(ocV(old,'created_at','at','date')):'—','')+'</div>';
@@ -1847,18 +1847,18 @@ function ocCustHtml(){
   var C=ocArr(st.oc.customers),q=String(st.ocQ||'').toLowerCase(),B=ocBuyers(),cf=st.ocCF||'all';
   var cnt={all:C.length,paid:0,trial:0,ended:0,team:0};C.forEach(function(c){cnt[ocState(c)]++;});
   var tm=B.reduce(function(a,c){return a+ocArr(c.team).length;},0);
-  var rows=C.map(function(c){var uid=esc(c.user_id),em=String(ocEmailOf(c)||''),buyer=ocBuyerOf(c),team=ocArr(c.team),pl=String(c.plan||'basic').toLowerCase();
+  var rows=C.map(function(c){var uid=esc(c.user_id),em=String(ocEmailOf(c)||''),buyer=ocBuyerOf(c),team=ocArr(c.team),pl=String(c.plan||'none').toLowerCase();
     var opt=function(v,l){return '<option value="'+v+'"'+(pl===v?' selected':'')+'>'+l+'</option>';};
-    var tm=team.map(function(t){var te=String(ocEmailOf(t)||'');return '<li><span>'+esc(te)+'</span>'+(t&&t.last_seen?' <span class="muted">· '+esc(ago(t.last_seen))+'</span>':'')+' <button class="btn sm danger" type="button" data-act="oc-trm" data-owner="'+uid+'" data-email="'+esc(te)+'">Remove</button></li>';}).join('');
+    var tm=team.map(function(t){var te=String(ocEmailOf(t)||'');return '<li><span>'+esc(te)+'</span>'+(t&&t.active===false?' <span class="pill p-grey">not active</span>':'')+(t&&t.last_seen?' <span class="muted">· '+esc(ago(t.last_seen))+'</span>':'')+' <button class="btn sm danger" type="button" data-act="oc-trm" data-owner="'+uid+'" data-email="'+esc(te)+'">Remove</button></li>';}).join('');
     var stt=ocState(c),SL={paid:['p-good','Paying until '+fmtD(ocDay(c.paid_until))],trial:['p-warn','Trial until '+fmtD(ocDay(c.trial_until))],ended:['p-bad','No paid time'],team:['p-grey','Team member']}[stt];
     return '<div class="occ" data-st="'+stt+'" data-ocq="'+esc((em+' '+team.map(ocEmailOf).join(' ')).toLowerCase())+'"'+((q&&(em+' '+team.map(ocEmailOf).join(' ')).toLowerCase().indexOf(q)<0)||(cf!=='all'&&cf!==stt)?' hidden':'')+'>'+
       '<form data-form="oc-cust" class="ocrow" autocomplete="off"><input type="hidden" name="user_id" value="'+uid+'">'+
-      '<div class="occ-who"><span class="rav h'+(em.length%6)+'" aria-hidden="true">'+esc((em[0]||'?').toUpperCase())+'</span><div><b>'+esc(em)+'</b><div class="occ-pills"><span class="pill '+SL[0]+'">'+esc(SL[1])+'</span>'+(buyer?' <span class="pill p-grey">seat from '+esc(buyer)+'</span>':'')+(team.length?' <span class="pill p-grey">team of '+team.length+'</span>':'')+'</div><div class="muted" style="font-size:12.5px">Last seen: '+esc(c.last_seen?ago(c.last_seen):'never')+'</div></div></div>'+
-      '<label class="field"><span>Plan</span><select name="plan">'+opt('basic','Basic')+opt('pro','Pro')+'</select></label>'+
+      '<div class="occ-who"><span class="rav h'+(em.length%6)+'" aria-hidden="true">'+esc((em[0]||'?').toUpperCase())+'</span><div><b>'+esc(em)+'</b><div class="occ-pills"><span class="pill '+SL[0]+'">'+esc(SL[1])+'</span>'+(buyer?' <span class="pill p-grey">seat from '+esc(buyer)+'</span>':'')+(team.length?' <span class="pill p-grey">team of '+team.length+'</span>':'')+'</div><div class="muted" style="font-size:12.5px">Last seen: '+esc(ocV(c,'last_seen_at','last_seen')?ago(ocV(c,'last_seen_at','last_seen')):'never')+'</div></div></div>'+
+      '<label class="field"><span>Plan</span><select name="plan">'+opt('none','No plan')+opt('basic','Basic')+opt('pro','Pro')+'</select></label>'+
       '<label class="field"><span>Seats</span><input name="seats" type="number" min="1" max="500" step="1" required value="'+esc(c.seats||1)+'"></label>'+
       '<label class="field"><span>Paid until</span><input name="paid_until" type="date" value="'+esc(ocDay(c.paid_until))+'"></label>'+
       '<label class="field"><span>Trial until</span><input name="trial_until" type="date" value="'+esc(ocDay(c.trial_until))+'"></label>'+
-      '<label class="field occ-note"><span>Note</span><input name="note" maxlength="1000" value="'+esc(c.note||'')+'"></label>'+
+      '<label class="field occ-note"><span>Note</span><input name="note" maxlength="300" value="'+esc(c.note||'')+'"></label>'+
       '<button class="btn primary sm" type="submit">Save</button></form>'+
       (team.length?'<div class="occ-team"><div class="muted" style="font-size:12.5px;font-weight:600">Team ('+team.length+')</div><ul>'+tm+'</ul></div>':'')+'</div>';}).join('');
   var k='<div class="kpis k4">'+kpi('Paying now',String(cnt.paid),'paid time not over')+kpi('On trial',String(cnt.trial),'free trial running')+kpi('Seats sold',String(B.filter(function(c){return ocState(c)==='paid';}).reduce(function(a,c){return a+(Number(c.seats)||0);},0)),'seats of paying customers')+kpi('Team members',String(tm),'using a seat from a buyer')+'</div>';
@@ -1868,27 +1868,30 @@ function ocCustHtml(){
     (rows?'<div class="occs">'+rows+'</div>':'<div class="empty">No customers yet.</div>')+'<div class="empty" id="ocNone" hidden>Nobody here.</div></section>';
 }
 function ocSetHtml(){
-  var S=st.oc.settings||{},pi=S.payment_info||{};
+  var S=st.oc.settings||{},pi=S.payment_info;if(pi&&typeof pi==='object')pi=Object.keys(pi).map(function(k){return pi[k];}).filter(Boolean).join('\n');pi=pi==null?'':String(pi);
   var priceT='<table class="octbl"><thead><tr><th></th>'+OC_PACKS.map(function(n){return '<th>'+n+' seats</th>';}).join('')+'</tr></thead><tbody>'+
     OC_PLANS.map(function(pl){return '<tr><th>'+ocPlanL(pl)+'</th>'+OC_PACKS.map(function(n){return '<td><input name="price_'+pl+'_'+n+'" type="number" min="0" step="1" placeholder="Rs" aria-label="'+ocPlanL(pl)+' '+n+' seats, Rs a month" value="'+esc(ocGet(S.seat_prices,pl,n))+'"></td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
   var linkT='<table class="octbl"><thead><tr><th></th>'+OC_PACKS.map(function(n){return '<th>'+n+' seats</th>';}).join('')+'</tr></thead><tbody>'+
     OC_PLANS.map(function(pl){return '<tr><th>'+ocPlanL(pl)+'</th>'+OC_PACKS.map(function(n){return '<td><input name="link_'+pl+'_'+n+'" type="url" maxlength="500" placeholder="https://" pattern="https://.+" aria-label="Card link '+ocPlanL(pl)+' '+n+' seats" value="'+esc(ocGet(S.card_links,pl,n))+'"></td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
-  var ta=function(k,l){var v=pi[k];return '<label class="field"><span>'+l+'</span><textarea name="pay_'+k+'" rows="2" maxlength="1000">'+esc(typeof v==='string'||typeof v==='number'?v:'')+'</textarea></label>';};
   var np=0,nl=0;OC_PLANS.forEach(function(pl){OC_PACKS.forEach(function(n){if(ocNum(ocGet(S.seat_prices,pl,n))!=null)np++;if(ocGet(S.card_links,pl,n))nl++;});});
   var k='<div class="kpis k4">'+kpi('Free trial',S.trial_days==null?'—':S.trial_days+' days','for every new customer')+kpi('Basic drivers',S.basic_max_drivers==null?'—':String(S.basic_max_drivers),'most drivers on Basic')+kpi('Prices set',np+' / 6','Basic and Pro × 5 / 10 / 20')+kpi('Card links',nl+' / 6','https links only')+'</div>';
   return k+'<form data-form="oc-set" autocomplete="off"><section class="panel"><header><div><h2>Trial and limits</h2><div class="muted">Free days for new customers and the Basic plan limit</div></div></header><div class="ocpad ocgrid">'+
-      '<label class="field"><span>Free trial days</span><input name="trial_days" type="number" min="0" max="365" step="1" required value="'+esc(S.trial_days==null?'':S.trial_days)+'"></label>'+
-      '<label class="field"><span>Basic: most drivers</span><input name="basic_max_drivers" type="number" min="1" step="1" required value="'+esc(S.basic_max_drivers==null?'':S.basic_max_drivers)+'"></label></div></section>'+
+      '<label class="field"><span>Free trial days</span><input name="trial_days" type="number" min="0" max="90" step="1" required value="'+esc(S.trial_days==null?'':S.trial_days)+'"></label>'+
+      '<label class="field"><span>Basic: most drivers</span><input name="basic_max_drivers" type="number" min="1" max="50" step="1" required value="'+esc(S.basic_max_drivers==null?'':S.basic_max_drivers)+'"></label></div></section>'+
     '<section class="panel"><header><div><h2>Prices</h2><div class="muted">Rs a month for each seat pack</div></div></header><div class="ocpad">'+priceT+
-      '<label class="field"><span>More than 20 seats: quote text</span><textarea name="quote_info" rows="2" maxlength="2000">'+esc(S.quote_info||'')+'</textarea></label></div></section>'+
-    '<section class="panel"><header><div><h2>Payment details</h2><div class="muted">What customers see to pay</div></div></header><div class="ocpad ocgrid3">'+ta('jazzcash','JazzCash')+ta('easypaisa','EasyPaisa')+ta('bank','Bank')+'</div></section>'+
+      '<label class="field"><span>More than 20 seats: quote text</span><textarea name="quote_info" rows="2" maxlength="500">'+esc(S.quote_info||'')+'</textarea></label></div></section>'+
+    '<section class="panel"><header><div><h2>Payment details</h2><div class="muted">What customers see to pay</div></div></header><div class="ocpad"><label class="field"><span>JazzCash, EasyPaisa and bank details (one text, as customers see it)</span><textarea name="payment_info" rows="5" maxlength="1000" placeholder="JazzCash: 03xx xxxxxxx (name)&#10;EasyPaisa: 03xx xxxxxxx (name)&#10;Bank: name, account title, IBAN">'+esc(pi)+'</textarea></label></div></section>'+
     '<section class="panel"><header><div><h2>Card links</h2><div class="muted">One payment link for each plan and seat pack. Only https:// links.</div></div></header><div class="ocpad">'+linkT+'</div></section>'+
     '<div class="ocsave"><span class="muted">Changes go to OneClick when you press Save.</span><button class="btn primary" type="submit">Save settings</button></div></form>';
 }
 function ocLogHtml(){
   var A=ocArr(st.oc.audit).slice().sort(function(a,b){return String(ocV(b,'at','created_at')).localeCompare(String(ocV(a,'at','created_at')));});
-  var txt=function(x){var t=ocV(x,'what','summary','change','text','action');if(typeof t!=='string')t=String(t);
-    var d=x.details||x.changes;if(d&&typeof d==='object'&&!Array.isArray(d)){var parts=Object.keys(d).slice(0,12).map(function(k){var v=d[k];if(v&&typeof v==='object')v=(v.from!=null||v.to!=null)?String(v.from==null?'—':v.from)+' → '+String(v.to==null?'—':v.to):'changed';return k.replace(/_/g,' ')+': '+v;});if(parts.length)t+=(t?' · ':'')+parts.join(' · ');}
+  var AL={'settings':'Settings saved','set customer':'Customer changed','confirm payment':'Payment confirmed','reject payment':'Payment rejected','remove team member':'Team member removed'};
+  var who=function(u){var c=ocArr(st.oc.customers).find(function(y){return y.user_id===u;});return c?ocEmailOf(c):'';};
+  var txt=function(x){var a=String(ocV(x,'what','summary','change','text','action')||''),t=AL[a.toLowerCase()]||(a?a.charAt(0).toUpperCase()+a.slice(1):'');
+    var d=x.details||x.changes||x.detail;
+    if(d&&typeof d==='object'&&!Array.isArray(d)){d=Object.assign({},d);var em=who(d.user)||who(d.owner);if(em)t+=' · '+em;delete d.user;delete d.owner;delete d.payment;
+      if(d.paid_until)d.paid_until=fmtD(ocDay(d.paid_until));if(d.trial_until)d.trial_until=fmtD(ocDay(d.trial_until));if(d.plan)d.plan=ocPlanL(d.plan);if(d.amount!=null)d.amount=ocRs(ocNum(d.amount));}if(d&&typeof d==='object'&&!Array.isArray(d)){var parts=Object.keys(d).slice(0,12).map(function(k){var v=d[k];if(v&&typeof v==='object')v=(v.from!=null||v.to!=null)?String(v.from==null?'—':v.from)+' → '+String(v.to==null?'—':v.to):'changed';if(v===null||v==='')v='none';return k.replace(/_/g,' ')+': '+v;});if(parts.length)t+=(t?' · ':'')+parts.join(' · ');}
     return t;};
   var src=function(x){var s=String(ocV(x,'source','by','via','from')).toLowerCase();return /hq/.test(s)?'HQ':s?'Admin page':'—';};
   var lf=st.ocLF||'all',nH=A.filter(function(x){return src(x)==='HQ';}).length;
@@ -1900,17 +1903,16 @@ function ocLogHtml(){
 async function ocSubmit(f,k,d){
   if(k==='oc-cust'){
     var seats=Number(d.seats);if(!Number.isInteger(seats)||seats<1||seats>500){toast('Seats must be 1 to 500.');return;}
-    await ocCall({action:'set_customer',user_id:String(d.user_id),plan:d.plan==='pro'?'pro':'basic',seats:seats,paid_until:d.paid_until||null,trial_until:d.trial_until||null,note:String(d.note||'').trim()});
+    await ocCall({action:'set_customer',user_id:String(d.user_id),plan:d.plan==='pro'?'pro':d.plan==='basic'?'basic':'none',seats:seats,paid_until:d.paid_until||null,trial_until:d.trial_until||null,note:String(d.note||'').trim()});
     f.removeAttribute('data-oc-dirty');toast('Saved.');ocLoad(true);return;
   }
   if(k==='oc-set'){
     var S=(st.oc&&st.oc.settings)||{},sp=JSON.parse(JSON.stringify(S.seat_prices&&typeof S.seat_prices==='object'?S.seat_prices:{})),cl=JSON.parse(JSON.stringify(S.card_links&&typeof S.card_links==='object'?S.card_links:{}));
-    var pi=JSON.parse(JSON.stringify(S.payment_info&&typeof S.payment_info==='object'?S.payment_info:{})),bad='';
+    var bad='';
     OC_PLANS.forEach(function(pl){OC_PACKS.forEach(function(n){var v=String(d['price_'+pl+'_'+n]||'').trim();ocPut(sp,pl,n,v===''?null:Math.round(Number(v)));
       var l=String(d['link_'+pl+'_'+n]||'').trim();if(l&&!/^https:\/\/[^\s]+$/i.test(l))bad=ocPlanL(pl)+' '+n+' seats';ocPut(cl,pl,n,l);});});
     if(bad){toast('Card link '+bad+' must start with https://');return;}
-    ['jazzcash','easypaisa','bank'].forEach(function(x){pi[x]=String(d['pay_'+x]||'').trim();});
-    await ocCall({action:'settings',trial_days:Number(d.trial_days),basic_max_drivers:Number(d.basic_max_drivers),seat_prices:sp,quote_info:String(d.quote_info||'').trim(),payment_info:pi,card_links:cl});
+    await ocCall({action:'settings',trial_days:Number(d.trial_days),basic_max_drivers:Number(d.basic_max_drivers),seat_prices:sp,quote_info:String(d.quote_info||'').trim(),payment_info:String(d.payment_info||'').trim(),card_links:cl});
     f.removeAttribute('data-oc-dirty');toast('Settings saved.');ocLoad(true);return;
   }
 }
