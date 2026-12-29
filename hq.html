@@ -592,7 +592,7 @@ html[data-theme=dark] .pexp,html[data-theme=dark] .ptech pre{background:rgba(3,1
 /* ---------- project page tabs ---------- */
 .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .occs{display:grid}.occ{border-bottom:1px solid var(--line);padding:12px 16px}.occ[hidden]{display:none}
-.ocrow{display:grid;grid-template-columns:minmax(200px,1.6fr) 100px 90px 150px 150px minmax(140px,1.4fr) auto;gap:10px;align-items:start}
+.ocrow{display:grid;grid-template-columns:minmax(260px,2fr) 100px 90px 150px 150px minmax(140px,1.4fr) auto;gap:10px;align-items:start}
 .ocrow .field{margin:0}.ocrow .field input,.ocrow .field select{height:42px}.occ-who{align-self:center;overflow-wrap:anywhere}.ocrow>button{margin-top:25px;height:36px}
 .ocpad{padding:6px 16px 14px}.ocpay td{font-size:14px}.ocpay td[data-l=Note]{max-width:180px;overflow-wrap:anywhere}.ocpay .actc .acts{flex-direction:column;align-items:stretch;gap:6px}
 .occ-team{margin:8px 0 0 14px;padding-left:12px;border-left:3px solid var(--line)}.occ-team ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}.occ-team li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
@@ -601,6 +601,13 @@ html[data-theme=dark] .pexp,html[data-theme=dark] .ptech pre{background:rgba(3,1
 .octbl input{border:1px solid var(--bd);border-radius:7px;padding:8px 10px;background:var(--card);width:100%;min-width:90px}
 @media(max-width:900px){.ocrow{grid-template-columns:1fr 1fr}.ocrow>button{margin-top:0}.ocpay .actc .acts{flex-direction:row}.occ-who,.occ-note{grid-column:1/-1}.octbl th,.octbl td{padding:4px}}
 .kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ocfoot{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:12px}.ocfoot svg{width:14px;height:14px}
+.oclist{list-style:none;margin:0;padding:4px 0}.oclist li{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line)}.oclist li:last-child{border-bottom:0}.oclist li>div{flex:1;min-width:0;overflow-wrap:anywhere}.oclist .muted{font-size:12.5px}
+.ocdot{width:10px;height:10px;border-radius:50%;flex:none}.ocdot.warn{background:var(--warn)}.ocdot.bad{background:var(--bad)}
+.occ-who{display:flex;gap:12px;align-items:flex-start}.occ-who .rav{position:static;transform:none;flex:none;width:38px;height:38px;border-radius:11px;margin-top:2px}.occ-pills{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}
+.ocq{font-weight:400!important;min-width:230px;border:1px solid var(--bd);border-radius:10px;padding:9px 13px!important;background:var(--card)}html[data-theme=dark] .ocq{background:#071a45}
+.occhips{padding:10px 16px;border-bottom:1px solid var(--line)}
+.ocsave{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:12px 16px;margin-top:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 -6px 24px rgba(0,10,40,.18)}
 .ptabs{display:flex;flex-wrap:wrap;gap:6px;padding:7px;margin:0 0 24px;border-radius:16px;border:1px solid var(--pbd);background:linear-gradient(180deg,var(--p1),var(--p2));box-shadow:var(--psh)}
 .ptabs button{display:flex;align-items:center;gap:9px;border:0;background:none;border-radius:11px;padding:10px 18px;font-size:15.5px;cursor:pointer;color:var(--text)}
 .ptabs svg{width:20px;height:20px;color:var(--link)}
@@ -770,7 +777,7 @@ async function afterSignIn(){
   }
   var r=await sb.rpc('zulu_hq_ok');
   if(r.error||r.data!==true){await sb.auth.signOut();viewLogin(r.error?'Could not reach the database: '+errMsg(r.error):'This login cannot open HQ. HQ is only for the owner.');return;}
-  st.o=null;viewApp();load();clearInterval(T2);T2=setInterval(chatPoll,15000);clearInterval(T);T=setInterval(function(){var ae=document.activeElement;if(!document.hidden&&$('modal').hidden&&!ocDirty()&&!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))){load(true);if(st.tab==='subs')ocLoad(true);}},60000);
+  st.o=null;viewApp();load();clearInterval(T2);T2=setInterval(chatPoll,15000);clearInterval(T);T=setInterval(function(){var ae=document.activeElement;if(!document.hidden&&$('modal').hidden&&!ocDirty()&&!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))){load(true);if(ocOnPage())ocLoad(true);}},60000);
 }
 
 /* ---------- data ---------- */
@@ -1059,7 +1066,9 @@ function viewApp(){
   var o=st.o;
   if(o&&st.proj!=='all'&&!projs().some(function(p){return p.id===st.proj;}))st.proj='all';
   if(st.proj==='all'&&(st.tab==='users'||st.tab==='userplans'))st.tab='overview';
-  if(st.tab==='subs'&&!isOc(projOf(st.proj)))st.tab='overview';
+  if(st.tab==='subs')st.tab='ocpay';
+  if(isOcTab(st.tab)&&!isOc(projOf(st.proj)))st.tab='overview';
+  if(isOc(projOf(st.proj))&&/^(customers|userplans|messages|payments)$/.test(st.tab))st.tab='overview';
   if(st.proj!=='all'&&(st.tab==='projects'||st.tab==='paymethod'))st.proj='all';
   var inP=o&&st.proj!=='all',bdg=function(n){return n?'<span class="cnt bad">'+n+'</span>':'';};
   var secs=[['overview','Overview',''],['customers','Customers',''],['messages','Messages',bdg(newTk())],['payments','Payments',''],['projects','Manage projects',''],['paymethod','Payment method','']];
@@ -1071,7 +1080,7 @@ function viewApp(){
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button>'+instBtn('btn sm inst')+'</div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
-  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='subs'?viewOcSubs():st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
+  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(isOcTab(st.tab)?viewOcSubs(st.tab):st.tab==='overview'&&isOc(projOf(st.proj))?viewOcOverview():st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
   var hk=HI[st.tab]||'grid';if(inP)hk=projOf(st.proj).kind==='extension'?'truck':projOf(st.proj).kind==='portal'?'customers':'spark';
   body=body.replace(/<div class="head( ihead)?"><div>/,function(m,c){return '<div class="head'+(c||'')+'"><span class="hicon">'+(inP&&lgOf('p',st.proj)?lgImg(lgOf('p',st.proj)):GI[hk])+'</span><div class="ht">';}).replace(/data-act="proj-edit" data-p="([^"]*)">Project settings/,'data-act="proj-edit" data-p="$1">'+GI.gear+'Project settings').replace(/>\+ Add (customer|office|project)<\/button><\/div><\/div>/,'>'+GI.plus+'Add $1</button></div></div>');
   if(inP){var PP=projOf(st.proj),tabs=projTabs(PP);
@@ -1204,7 +1213,7 @@ function viewProjPlans(P){
 /* the tabs of a project page */
 function projTabs(P){
   var on=projUsers(P),b=function(n){return n?'<span class="cnt bad">'+n+'</span>':'';};
-  return '<nav class="ptabs" aria-label="'+esc(P.name)+'">'+[['overview','Overview',''],['customers',P.kind==='portal'?'Offices':'Customers',''],['userplans','User plans',P.kind==='portal'?b(upNewQ()):''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['messages','Messages',b(newTk(true))],['payments','Payments','']].concat(isOc(P)?[['subs','Subscriptions',st.oc?b(ocWaiting().length):'']]:[]).map(function(t){return '<button type="button" data-act="ptab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+(GI[t[0]]||GI.payments)+t[1]+t[2]+'</button>';}).join('')+'</nav>';
+  return '<nav class="ptabs" aria-label="'+esc(P.name)+'">'+ocTabs(P,[['overview','Overview',''],['customers',P.kind==='portal'?'Offices':'Customers',''],['userplans','User plans',P.kind==='portal'?b(upNewQ()):''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['messages','Messages',b(newTk(true))],['payments','Payments','']]).map(function(t){return '<button type="button" data-act="ptab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+(GI[t[0]]||GI[HI[t[0]]]||GI.payments)+t[1]+t[2]+'</button>';}).join('')+'</nav>';
 }
 function viewUserPlans(){
   var UP=projOf(st.proj);if(UP.kind!=='portal')return viewProjPlans(UP);
@@ -1734,6 +1743,25 @@ function payForm(x,month){
    Settings (trial, Basic drivers, seat prices, 20+ quote text, payment details, card links), Last changes. */
 var OC_ID='oneclick',OC_PACKS=['5','10','20'],OC_PLANS=['basic','pro'];
 function isOc(P){return !!P&&P.id===OC_ID;}
+/* OneClick's own tabs (29 Dec 2026, owner: merge the inner options into the top tabs; the office-portal tabs Customers / User plans /
+   Messages / Payments are not used by OneClick and are hidden there; the main menu still shows HQ's own customers and payments) */
+var OC_TABS={ocpay:'Payments waiting',occust:'Customers',ocset:'Settings',oclog:'Last changes'};
+HI.ocpay='payments';HI.occust='customers';HI.ocset='gear';HI.oclog='list';
+function isOcTab(t){return Object.prototype.hasOwnProperty.call(OC_TABS,t);}
+function ocOnPage(){return isOc(projOf(st.proj))&&(isOcTab(st.tab)||st.tab==='overview');}
+function ocTabs(P,list){if(!isOc(P))return list;var w=st.oc?ocWaiting().length:0,on=projUsers(P);
+  return [['overview','Overview',''],['ocpay','Payments waiting',w?'<span class="cnt bad">'+w+'</span>':''],['occust','Customers',''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['ocset','Settings',''],['oclog','Last changes','']];}
+/* panel icons and figure colours for the OneClick pages */
+PI.unshift([/^Payments waiting/,'payments'],[/^Needs your attention/,'spark'],[/^Trial and limits/,'clock'],[/^Prices$/,'tag'],[/^Payment details$/,'paymethod'],[/^Card links/,'payments'],[/^Last changes/,'list'],[/^OneClick customers/,'customers']);
+Object.assign(KS,{'Payments waiting':['orange','payments'],'Amount to check':['teal','coin'],'Less than it should be':['red','off'],'Oldest waiting':['slate','clock'],
+  'Paying now':['green','okc'],'On trial':['orange','clock'],'Seats sold':['purple','users'],'Ends in 7 days':['red','cal'],'Team members':['teal','users'],'Seats paid':['purple','users'],
+  'Free trial':['orange','clock'],'Basic drivers':['','truck'],'Prices set':['teal','tag'],'Card links':['purple','payments'],
+  'Changes':['','list'],'From HQ':['green','check'],'From Admin page':['slate','gear'],'Last change':['orange','clock']});
+function ocToday(){return nyToday();}
+function ocState(c){var t=ocToday(),p=ocDay(c.paid_until),tr=ocDay(c.trial_until);if(c.in_team_of)return 'team';if(p&&p>=t)return 'paid';if(tr&&tr>=t)return 'trial';return 'ended';}
+function ocDaysTo(d){if(!d)return null;return Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(ocToday()+'T00:00:00Z'))/86400000);}
+function ocBuyers(){return ocArr(st.oc&&st.oc.customers).filter(function(c){return !c.in_team_of;});}
+function ocEnding(){return ocBuyers().filter(function(c){var s=ocState(c),d=ocDaysTo(s==='paid'?ocDay(c.paid_until):s==='trial'?ocDay(c.trial_until):'');return d!=null&&d>=0&&d<=7;});}
 async function ocCall(body){
   if(!sb.functions)throw new Error('not available');
   var r=await sb.functions.invoke('hq-oneclick',{body:body});
@@ -1748,7 +1776,7 @@ async function ocLoad(quiet){
   try{var d=await ocCall({action:'list'});st.oc=d.data||{};st.ocErr='';st.ocAt=Date.now();}
   catch(e){st.ocErr=errMsg(e);}
   st.ocBusy=false;
-  if(st.tab==='subs'&&isOc(projOf(st.proj))&&(!quiet||($('modal').hidden&&!ocDirty())))viewApp();
+  if(ocOnPage()&&(!quiet||($('modal').hidden&&!ocDirty())))viewApp();
 }
 /* a form being typed in is never redrawn under the user */
 function ocDirty(){return !!document.querySelector('form[data-oc-dirty]');}
@@ -1772,19 +1800,34 @@ function ocShould(p){var S=(st.oc&&st.oc.settings)||{},pk=ocPack(ocV(p,'seats'))
 function ocWaiting(){return ocArr(st.oc&&st.oc.payments).filter(function(p){var s=String(p.status||'').toLowerCase();return !s||s==='pending'||s==='waiting'||s==='new';});}
 function ocEmailOf(x){return typeof x==='string'?x:ocV(x,'email','owner_email','buyer_email');}
 function ocBuyerOf(c){var t=c&&c.in_team_of;if(!t)return '';if(typeof t==='string'){var b=ocArr(st.oc&&st.oc.customers).find(function(y){return y.user_id===t;});return b?ocEmailOf(b):t;}return ocEmailOf(t);}
-var OC_SEC=[['pay','Payments waiting'],['cust','Customers'],['set','Settings'],['log','Last changes']];
-
-function viewOcSubs(){
-  var P=projOf(st.proj),sec=st.ocS||'pay';
+function ocHead(t,sub){return '<div class="head"><div><h1>'+esc(t)+'</h1><div class="sub">'+esc(sub||'')+'</div></div><div class="acts"><button class="btn sm" type="button" data-act="oc-reload">'+GI.ref+'Refresh</button></div></div>';}
+function ocFoot(){return st.ocAt?'<p class="muted ocfoot">'+GI.ref+'From OneClick '+esc(ago(new Date(st.ocAt).toISOString()))+'</p>':'';}
+function viewOcSubs(sec){
+  var P=projOf(st.proj);
   if(!st.oc&&!st.ocErr&&!st.ocBusy)setTimeout(function(){ocLoad();},0);
-  var w=st.oc?ocWaiting().length:0;
-  var h='<div class="head"><div><h1>Subscriptions</h1><div class="sub">'+esc(P.name)+'</div></div><div class="acts"><button class="btn sm" type="button" data-act="oc-reload">'+GI.ref+'Refresh</button></div></div>'+
-    '<div class="chips" style="margin:0 0 16px">'+OC_SEC.map(function(s){var n=s[0]==='pay'&&w?' <b>'+w+'</b>':'';return '<button type="button" class="chip" data-act="oc-s" data-s="'+s[0]+'" aria-pressed="'+(sec===s[0])+'">'+esc(s[1])+n+'</button>';}).join('')+'</div>';
+  var h=ocHead(OC_TABS[sec]||'Subscriptions',P.name);
   if(st.ocErr)h+='<div class="err" style="margin-bottom:14px">Could not load OneClick: '+esc(st.ocErr)+'</div>';
   if(!st.oc)return h+(st.ocErr?'':'<div class="empty">Loading from OneClick…</div>');
-  if(sec==='cust')h+=ocCustHtml();else if(sec==='set')h+=ocSetHtml();else if(sec==='log')h+=ocLogHtml();else h+=ocPayHtml();
-  if(st.ocAt)h+='<p class="muted" style="font-size:12.5px;margin-top:10px">From OneClick '+esc(ago(new Date(st.ocAt).toISOString()))+'.</p>';
-  return h;
+  if(sec==='occust')h+=ocCustHtml();else if(sec==='ocset')h+=ocSetHtml();else if(sec==='oclog')h+=ocLogHtml();else h+=ocPayHtml();
+  return h+ocFoot();
+}
+/* OneClick Overview: the figures that matter, what needs attention, website + usage */
+function viewOcOverview(){
+  var P=projOf(st.proj);
+  if(!st.oc&&!st.ocErr&&!st.ocBusy)setTimeout(function(){ocLoad();},0);
+  var h=ocHead('Overview',P.name);
+  if(st.ocErr)h+='<div class="err" style="margin-bottom:14px">Could not load OneClick: '+esc(st.ocErr)+'</div>';
+  if(st.oc){
+    var W=ocWaiting(),B=ocBuyers(),paid=B.filter(function(c){return ocState(c)==='paid';}),tri=B.filter(function(c){return ocState(c)==='trial';}),E=ocEnding();
+    var seats=paid.reduce(function(a,c){return a+(Number(c.seats)||0);},0),amt=W.reduce(function(a,p){return a+(ocNum(ocV(p,'amount'))||0);},0);
+    h+='<div class="kpis k4">'+kpi('Payments waiting',String(W.length),'',W.length>0,W.length?esc(ocRs(amt))+' to check':'nothing to check')+kpi('Paying now',String(paid.length),tri.length+' on trial')+kpi('Seats sold',String(seats),'seats of paying customers')+kpi('Ends in 7 days',String(E.length),'paid or trial time ends')+'</div>';
+    var rows=W.slice(0,5).map(function(p){var sh=ocShould(p),amt1=ocNum(ocV(p,'amount')),low=sh!=null&&amt1!=null&&amt1<sh;
+        return '<li><span class="ocdot '+(low?'bad':'warn')+'"></span><div><b>'+esc(ocV(p,'email'))+'</b> sent '+esc(ocRs(amt1))+' for '+esc(ocPlanL(ocV(p,'plan')))+' · '+esc(ocV(p,'seats'))+' seats · '+esc(ocV(p,'months'))+(Number(ocV(p,'months'))===1?' month':' months')+(low?' <span class="pill p-bad">less than it should be</span>':'')+'<div class="muted">'+esc(ago(ocV(p,'created_at','at','date')))+'</div></div><button class="btn sm primary" type="button" data-act="ptab" data-tab="ocpay">Check</button></li>';}).join('')+
+      E.map(function(c){var s=ocState(c),d=ocDaysTo(s==='paid'?ocDay(c.paid_until):ocDay(c.trial_until));
+        return '<li><span class="ocdot bad"></span><div><b>'+esc(ocEmailOf(c))+'</b> '+(s==='paid'?'paid time':'trial')+' ends '+(d===0?'today':d===1?'tomorrow':'in '+d+' days')+'<div class="muted">'+esc(ocPlanL(c.plan))+' · '+esc(c.seats||1)+(Number(c.seats||1)===1?' seat':' seats')+'</div></div><button class="btn sm" type="button" data-act="oc-find" data-email="'+esc(ocEmailOf(c))+'">Open</button></li>';}).join('');
+    h+='<section class="panel"><header><div><h2>Needs your attention</h2><div class="muted">Payments to confirm and customers whose time ends soon</div></div></header>'+(rows?'<ul class="oclist">'+rows+'</ul>':'<div class="empty">All clear. Nothing needs you right now.</div>')+'</section>';
+  }else if(!st.ocErr)h+='<div class="empty">Loading from OneClick…</div>';
+  return h+siteCard(P)+countsCard(P)+ocFoot();
 }
 function ocPayHtml(){
   var L=ocWaiting().slice().sort(function(a,b){return String(ocV(b,'created_at','at','date')).localeCompare(String(ocV(a,'created_at','at','date')));});
@@ -1795,17 +1838,22 @@ function ocPayHtml(){
       '<td data-l="Should be" class="num">'+(sh==null?'<span class="muted">'+(ocPack(ocV(p,'seats'))?'no price set':'20+ quote')+'</span>':esc(ocRs(sh)))+(low?'<div style="color:var(--bad);font-size:12px">less than it should be</div>':'')+'</td>'+
       '<td data-l="Method">'+esc(ocV(p,'method'))+'</td><td data-l="TID">'+esc(ocV(p,'tid','txn_id'))+'</td><td data-l="Note">'+esc(ocV(p,'note'))+'</td>'+
       '<td class="actc"><div class="acts"><button class="btn sm primary" type="button" data-act="oc-dec" data-id="'+pid+'" data-ok="1">Confirm</button><button class="btn sm danger" type="button" data-act="oc-dec" data-id="'+pid+'" data-ok="0">Reject</button></div></td></tr>';}).join('');
-  return '<section class="panel"><header><div><h2>Payments waiting</h2><div class="muted">Check the money arrived (TID), then Confirm. "Should be" = seat price × months; red = less.</div></div></header>'+
+  var amt=L.reduce(function(a,p){return a+(ocNum(ocV(p,'amount'))||0);},0),lowN=L.filter(function(p){var sh=ocShould(p),a=ocNum(ocV(p,'amount'));return sh!=null&&a!=null&&a<sh;}).length,old=L.length?L[L.length-1]:null;
+  var k='<div class="kpis k4">'+kpi('Payments waiting',String(L.length),'to confirm or reject',L.length>0)+kpi('Amount to check',ocRs(amt),'sent by customers')+kpi('Less than it should be',String(lowN),'check these first')+kpi('Oldest waiting',old?ago(ocV(old,'created_at','at','date')):'—','')+'</div>';
+  return k+'<section class="panel"><header><div><h2>Payments waiting</h2><div class="muted">Check the money arrived (TID), then Confirm. "Should be" = seat price × months; red = less.</div></div></header>'+
     (rows?'<div class="tw"><table class="cards ocpay"><thead><tr><th>Date</th><th>Email</th><th>Plan</th><th class="num">Seats</th><th class="num">Months</th><th class="num">Amount</th><th class="num">Should be</th><th>Method</th><th>TID</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No payments waiting.</div>')+'</section>';
 }
 function ocCustHtml(){
-  var C=ocArr(st.oc.customers),q=String(st.ocQ||'').toLowerCase();
+  var C=ocArr(st.oc.customers),q=String(st.ocQ||'').toLowerCase(),B=ocBuyers(),cf=st.ocCF||'all';
+  var cnt={all:C.length,paid:0,trial:0,ended:0,team:0};C.forEach(function(c){cnt[ocState(c)]++;});
+  var tm=B.reduce(function(a,c){return a+ocArr(c.team).length;},0);
   var rows=C.map(function(c){var uid=esc(c.user_id),em=String(ocEmailOf(c)||''),buyer=ocBuyerOf(c),team=ocArr(c.team),pl=String(c.plan||'basic').toLowerCase();
     var opt=function(v,l){return '<option value="'+v+'"'+(pl===v?' selected':'')+'>'+l+'</option>';};
     var tm=team.map(function(t){var te=String(ocEmailOf(t)||'');return '<li><span>'+esc(te)+'</span>'+(t&&t.last_seen?' <span class="muted">· '+esc(ago(t.last_seen))+'</span>':'')+' <button class="btn sm danger" type="button" data-act="oc-trm" data-owner="'+uid+'" data-email="'+esc(te)+'">Remove</button></li>';}).join('');
-    return '<div class="occ" data-ocq="'+esc((em+' '+team.map(ocEmailOf).join(' ')).toLowerCase())+'"'+(q&&(em+' '+team.map(ocEmailOf).join(' ')).toLowerCase().indexOf(q)<0?' hidden':'')+'>'+
+    var stt=ocState(c),SL={paid:['p-good','Paying until '+fmtD(ocDay(c.paid_until))],trial:['p-warn','Trial until '+fmtD(ocDay(c.trial_until))],ended:['p-bad','No paid time'],team:['p-grey','Team member']}[stt];
+    return '<div class="occ" data-st="'+stt+'" data-ocq="'+esc((em+' '+team.map(ocEmailOf).join(' ')).toLowerCase())+'"'+((q&&(em+' '+team.map(ocEmailOf).join(' ')).toLowerCase().indexOf(q)<0)||(cf!=='all'&&cf!==stt)?' hidden':'')+'>'+
       '<form data-form="oc-cust" class="ocrow" autocomplete="off"><input type="hidden" name="user_id" value="'+uid+'">'+
-      '<div class="occ-who"><b>'+esc(em)+'</b>'+(buyer?' <span class="pill p-grey">seat from '+esc(buyer)+'</span>':'')+'<div class="muted" style="font-size:12.5px">Last seen: '+esc(c.last_seen?ago(c.last_seen):'never')+'</div></div>'+
+      '<div class="occ-who"><span class="rav h'+(em.length%6)+'" aria-hidden="true">'+esc((em[0]||'?').toUpperCase())+'</span><div><b>'+esc(em)+'</b><div class="occ-pills"><span class="pill '+SL[0]+'">'+esc(SL[1])+'</span>'+(buyer?' <span class="pill p-grey">seat from '+esc(buyer)+'</span>':'')+(team.length?' <span class="pill p-grey">team of '+team.length+'</span>':'')+'</div><div class="muted" style="font-size:12.5px">Last seen: '+esc(c.last_seen?ago(c.last_seen):'never')+'</div></div></div>'+
       '<label class="field"><span>Plan</span><select name="plan">'+opt('basic','Basic')+opt('pro','Pro')+'</select></label>'+
       '<label class="field"><span>Seats</span><input name="seats" type="number" min="1" max="500" step="1" required value="'+esc(c.seats||1)+'"></label>'+
       '<label class="field"><span>Paid until</span><input name="paid_until" type="date" value="'+esc(ocDay(c.paid_until))+'"></label>'+
@@ -1813,9 +1861,11 @@ function ocCustHtml(){
       '<label class="field occ-note"><span>Note</span><input name="note" maxlength="1000" value="'+esc(c.note||'')+'"></label>'+
       '<button class="btn primary sm" type="submit">Save</button></form>'+
       (team.length?'<div class="occ-team"><div class="muted" style="font-size:12.5px;font-weight:600">Team ('+team.length+')</div><ul>'+tm+'</ul></div>':'')+'</div>';}).join('');
-  return '<section class="panel"><header><div><h2>Customers</h2><div class="muted">'+C.length+' in OneClick · seats 1 to 500 · dates empty = none</div></div>'+
-    '<input id="ocQ" class="btn sm" style="font-weight:400;min-width:220px" placeholder="Search email" value="'+esc(st.ocQ||'')+'"></header>'+
-    (rows?'<div class="occs">'+rows+'</div>':'<div class="empty">No customers yet.</div>')+'<div class="empty" id="ocNone" hidden>Nobody with that email.</div></section>';
+  var k='<div class="kpis k4">'+kpi('Paying now',String(cnt.paid),'paid time not over')+kpi('On trial',String(cnt.trial),'free trial running')+kpi('Seats sold',String(B.filter(function(c){return ocState(c)==='paid';}).reduce(function(a,c){return a+(Number(c.seats)||0);},0)),'seats of paying customers')+kpi('Team members',String(tm),'using a seat from a buyer')+'</div>';
+  var chips=[['all','All'],['paid','Paying'],['trial','Trial'],['ended','No paid time'],['team','Team members']].map(function(x){return '<button type="button" class="chip" data-act="oc-cf" data-f="'+x[0]+'" aria-pressed="'+(cf===x[0])+'">'+x[1]+' <span class="n">'+cnt[x[0]]+'</span></button>';}).join('');
+  return k+'<section class="panel"><header><div><h2>OneClick customers</h2><div class="muted">Plan, seats 1 to 500, paid until, trial until. Empty date = none.</div></div>'+
+    '<input id="ocQ" class="btn sm ocq" placeholder="Search email" value="'+esc(st.ocQ||'')+'"></header><div class="chips occhips">'+chips+'</div>'+
+    (rows?'<div class="occs">'+rows+'</div>':'<div class="empty">No customers yet.</div>')+'<div class="empty" id="ocNone" hidden>Nobody here.</div></section>';
 }
 function ocSetHtml(){
   var S=st.oc.settings||{},pi=S.payment_info||{};
@@ -1824,14 +1874,16 @@ function ocSetHtml(){
   var linkT='<table class="octbl"><thead><tr><th></th>'+OC_PACKS.map(function(n){return '<th>'+n+' seats</th>';}).join('')+'</tr></thead><tbody>'+
     OC_PLANS.map(function(pl){return '<tr><th>'+ocPlanL(pl)+'</th>'+OC_PACKS.map(function(n){return '<td><input name="link_'+pl+'_'+n+'" type="url" maxlength="500" placeholder="https://" pattern="https://.+" aria-label="Card link '+ocPlanL(pl)+' '+n+' seats" value="'+esc(ocGet(S.card_links,pl,n))+'"></td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
   var ta=function(k,l){var v=pi[k];return '<label class="field"><span>'+l+'</span><textarea name="pay_'+k+'" rows="2" maxlength="1000">'+esc(typeof v==='string'||typeof v==='number'?v:'')+'</textarea></label>';};
-  return '<form data-form="oc-set" autocomplete="off"><section class="panel"><header><div><h2>Trial and limits</h2></div></header><div class="ocpad ocgrid">'+
+  var np=0,nl=0;OC_PLANS.forEach(function(pl){OC_PACKS.forEach(function(n){if(ocNum(ocGet(S.seat_prices,pl,n))!=null)np++;if(ocGet(S.card_links,pl,n))nl++;});});
+  var k='<div class="kpis k4">'+kpi('Free trial',S.trial_days==null?'—':S.trial_days+' days','for every new customer')+kpi('Basic drivers',S.basic_max_drivers==null?'—':String(S.basic_max_drivers),'most drivers on Basic')+kpi('Prices set',np+' / 6','Basic and Pro × 5 / 10 / 20')+kpi('Card links',nl+' / 6','https links only')+'</div>';
+  return k+'<form data-form="oc-set" autocomplete="off"><section class="panel"><header><div><h2>Trial and limits</h2><div class="muted">Free days for new customers and the Basic plan limit</div></div></header><div class="ocpad ocgrid">'+
       '<label class="field"><span>Free trial days</span><input name="trial_days" type="number" min="0" max="365" step="1" required value="'+esc(S.trial_days==null?'':S.trial_days)+'"></label>'+
       '<label class="field"><span>Basic: most drivers</span><input name="basic_max_drivers" type="number" min="1" step="1" required value="'+esc(S.basic_max_drivers==null?'':S.basic_max_drivers)+'"></label></div></section>'+
     '<section class="panel"><header><div><h2>Prices</h2><div class="muted">Rs a month for each seat pack</div></div></header><div class="ocpad">'+priceT+
       '<label class="field"><span>More than 20 seats: quote text</span><textarea name="quote_info" rows="2" maxlength="2000">'+esc(S.quote_info||'')+'</textarea></label></div></section>'+
     '<section class="panel"><header><div><h2>Payment details</h2><div class="muted">What customers see to pay</div></div></header><div class="ocpad ocgrid3">'+ta('jazzcash','JazzCash')+ta('easypaisa','EasyPaisa')+ta('bank','Bank')+'</div></section>'+
     '<section class="panel"><header><div><h2>Card links</h2><div class="muted">One payment link for each plan and seat pack. Only https:// links.</div></div></header><div class="ocpad">'+linkT+'</div></section>'+
-    '<div class="acts" style="margin:4px 0 0"><button class="btn primary" type="submit">Save settings</button></div></form>';
+    '<div class="ocsave"><span class="muted">Changes go to OneClick when you press Save.</span><button class="btn primary" type="submit">Save settings</button></div></form>';
 }
 function ocLogHtml(){
   var A=ocArr(st.oc.audit).slice().sort(function(a,b){return String(ocV(b,'at','created_at')).localeCompare(String(ocV(a,'at','created_at')));});
@@ -1839,8 +1891,10 @@ function ocLogHtml(){
     var d=x.details||x.changes;if(d&&typeof d==='object'&&!Array.isArray(d)){var parts=Object.keys(d).slice(0,12).map(function(k){var v=d[k];if(v&&typeof v==='object')v=(v.from!=null||v.to!=null)?String(v.from==null?'—':v.from)+' → '+String(v.to==null?'—':v.to):'changed';return k.replace(/_/g,' ')+': '+v;});if(parts.length)t+=(t?' · ':'')+parts.join(' · ');}
     return t;};
   var src=function(x){var s=String(ocV(x,'source','by','via','from')).toLowerCase();return /hq/.test(s)?'HQ':s?'Admin page':'—';};
-  var rows=A.map(function(x){return '<tr><td data-l="Time">'+esc(ocDate(ocV(x,'at','created_at')))+'</td><td data-l="From"><span class="pill '+(src(x)==='HQ'?'p-good':'p-grey')+'">'+esc(src(x))+'</span></td><td data-l="What changed">'+esc(txt(x))+'</td></tr>';}).join('');
-  return '<section class="panel"><header><div><h2>Last changes</h2><div class="muted">Made in HQ or on OneClick\'s own Admin page</div></div></header>'+
+  var lf=st.ocLF||'all',nH=A.filter(function(x){return src(x)==='HQ';}).length;
+  var k='<div class="kpis k4">'+kpi('Changes',String(A.length),'kept by OneClick')+kpi('From HQ',String(nH),'made here')+kpi('From Admin page',String(A.length-nH),'made on OneClick')+kpi('Last change',A.length?ago(ocV(A[0],'at','created_at')):'—','')+'</div>';
+  var rows=A.filter(function(x){return lf==='all'||(lf==='hq')===(src(x)==='HQ');}).map(function(x){return '<tr><td data-l="Time">'+esc(ocDate(ocV(x,'at','created_at')))+'</td><td data-l="From"><span class="pill '+(src(x)==='HQ'?'p-good':'p-grey')+'">'+esc(src(x))+'</span></td><td data-l="What changed">'+esc(txt(x))+'</td></tr>';}).join('');
+  return k+'<section class="panel"><header><div><h2>Last changes</h2><div class="muted">Made in HQ or on OneClick\'s own Admin page</div></div><div class="chips">'+[['all','All'],['hq','HQ'],['admin','Admin page']].map(function(x){return '<button type="button" class="chip" data-act="oc-lf" data-f="'+x[0]+'" aria-pressed="'+(lf===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></header>'+
     (rows?'<div class="tw"><table class="cards"><thead><tr><th>Time</th><th>From</th><th>What changed</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No changes yet.</div>')+'</section>';
 }
 async function ocSubmit(f,k,d){
@@ -1861,8 +1915,10 @@ async function ocSubmit(f,k,d){
   }
 }
 /* search by email without redrawing (keeps the cursor and anything typed in a row) */
-document.addEventListener('input',function(e){if(e.target.id!=='ocQ')return;st.ocQ=e.target.value;var q=st.ocQ.trim().toLowerCase(),n=0;
-  document.querySelectorAll('.occ[data-ocq]').forEach(function(el){var s=!q||el.getAttribute('data-ocq').indexOf(q)>-1;el.hidden=!s;if(s)n++;});var no=$('ocNone');if(no)no.hidden=n>0;});
+function ocFilter(){var q=String(st.ocQ||'').trim().toLowerCase(),f=st.ocCF||'all',n=0;
+  document.querySelectorAll('.occ[data-ocq]').forEach(function(el){var s=(!q||el.getAttribute('data-ocq').indexOf(q)>-1)&&(f==='all'||el.getAttribute('data-st')===f);el.hidden=!s;if(s)n++;});
+  document.querySelectorAll('[data-act=oc-cf]').forEach(function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-f')===f));});var no=$('ocNone');if(no)no.hidden=n>0;}
+document.addEventListener('input',function(e){if(e.target.id!=='ocQ')return;st.ocQ=e.target.value;ocFilter();});
 
 /* ---------- clicks and forms ---------- */
 document.addEventListener('click',function(e){
@@ -1895,7 +1951,9 @@ document.addEventListener('click',function(e){
   else if(a==='tk-back'){st.tkSel=0;st.thr=null;viewApp();}
   else if(a==='rail'){var ro1=document.documentElement.classList.toggle('rail'),rt=ro1?'Show the menu':'Hide the menu';try{localStorage.setItem('zuluHqRail',ro1?'1':'0');}catch(e){}b.title=rt;b.setAttribute('aria-label',rt);b.setAttribute('aria-expanded',String(!ro1));}
   else if(a==='oc-reload')ocLoad().then(function(){if(!st.ocErr)toast('Updated.');});
-  else if(a==='oc-s'){st.ocS=b.getAttribute('data-s');viewApp();}
+  else if(a==='oc-cf'){st.ocCF=b.getAttribute('data-f');ocFilter();}
+  else if(a==='oc-lf'){st.ocLF=b.getAttribute('data-f');viewApp();}
+  else if(a==='oc-find'){st.ocQ=b.getAttribute('data-email')||'';st.ocCF='all';st.tab='occust';viewApp();window.scrollTo(0,0);}
   else if(a==='oc-dec'){var dp=ocWaiting().find(function(p){return String(ocV(p,'id','payment_id'))===b.getAttribute('data-id');});if(!dp)return;var ok1=b.getAttribute('data-ok')==='1';
     openModal(sheetHead(ok1?'Confirm this payment?':'Reject this payment?')+'<p>'+esc(ocV(dp,'email'))+' · '+esc(ocPlanL(ocV(dp,'plan')))+' · '+esc(ocV(dp,'seats'))+' seats · '+esc(ocV(dp,'months'))+' months · '+esc(ocRs(ocNum(ocV(dp,'amount'))))+(ocV(dp,'tid','txn_id')?' · TID '+esc(ocV(dp,'tid','txn_id')):'')+'</p>'+
       '<p class="muted">'+(ok1?'OneClick gives the plan and seats as soon as you confirm.':'The customer does not get the plan.')+'</p><div class="acts"><button class="btn '+(ok1?'primary':'danger')+'" type="button" data-act="oc-dec-go" data-id="'+esc(b.getAttribute('data-id'))+'" data-ok="'+(ok1?1:0)+'">'+(ok1?'Confirm':'Reject')+'</button><button class="btn" type="button" data-act="close">Cancel</button></div>');}
