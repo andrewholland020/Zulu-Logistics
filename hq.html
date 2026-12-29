@@ -591,6 +591,16 @@ html[data-theme=dark] .pexp,html[data-theme=dark] .ptech pre{background:rgba(3,1
 @media (max-width:1500px){.kpis{gap:14px}.kpi,.kpi:nth-child(n){grid-template-columns:44px minmax(0,1fr);gap:0 12px;padding:18px 12px 24px 14px}.kpi .ki{width:44px;height:44px}.kpi .ki svg{width:24px;height:24px}.kpi .v,.kpi.hl .v{font-size:28px}.kpi .v.multi{font-size:20px}.kpi .d{font-size:13px}td{padding:13px 11px}th{padding:11px}}
 /* ---------- project page tabs ---------- */
 .kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.occs{display:grid}.occ{border-bottom:1px solid var(--line);padding:12px 16px}.occ[hidden]{display:none}
+.ocrow{display:grid;grid-template-columns:minmax(200px,1.6fr) 100px 90px 150px 150px minmax(140px,1.4fr) auto;gap:10px;align-items:start}
+.ocrow .field{margin:0}.ocrow .field input,.ocrow .field select{height:42px}.occ-who{align-self:center;overflow-wrap:anywhere}.ocrow>button{margin-top:25px;height:36px}
+.ocpad{padding:6px 16px 14px}.ocpay td{font-size:14px}.ocpay td[data-l=Note]{max-width:180px;overflow-wrap:anywhere}.ocpay .actc .acts{flex-direction:column;align-items:stretch;gap:6px}
+.occ-team{margin:8px 0 0 14px;padding-left:12px;border-left:3px solid var(--line)}.occ-team ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}.occ-team li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.ocgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}.ocgrid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0 16px}
+.octbl{border-collapse:collapse;width:100%;margin:4px 0 8px}.octbl th,.octbl td{padding:6px 8px;text-align:left;font-size:14px}.octbl thead th{color:var(--muted);font-weight:500}
+.octbl input{border:1px solid var(--bd);border-radius:7px;padding:8px 10px;background:var(--card);width:100%;min-width:90px}
+@media(max-width:900px){.ocrow{grid-template-columns:1fr 1fr}.ocrow>button{margin-top:0}.ocpay .actc .acts{flex-direction:row}.occ-who,.occ-note{grid-column:1/-1}.octbl th,.octbl td{padding:4px}}
+.kpis.k2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .ptabs{display:flex;flex-wrap:wrap;gap:6px;padding:7px;margin:0 0 24px;border-radius:16px;border:1px solid var(--pbd);background:linear-gradient(180deg,var(--p1),var(--p2));box-shadow:var(--psh)}
 .ptabs button{display:flex;align-items:center;gap:9px;border:0;background:none;border-radius:11px;padding:10px 18px;font-size:15.5px;cursor:pointer;color:var(--text)}
 .ptabs svg{width:20px;height:20px;color:var(--link)}
@@ -760,7 +770,7 @@ async function afterSignIn(){
   }
   var r=await sb.rpc('zulu_hq_ok');
   if(r.error||r.data!==true){await sb.auth.signOut();viewLogin(r.error?'Could not reach the database: '+errMsg(r.error):'This login cannot open HQ. HQ is only for the owner.');return;}
-  st.o=null;viewApp();load();clearInterval(T2);T2=setInterval(chatPoll,15000);clearInterval(T);T=setInterval(function(){var ae=document.activeElement;if(!document.hidden&&$('modal').hidden&&!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))load(true);},60000);
+  st.o=null;viewApp();load();clearInterval(T2);T2=setInterval(chatPoll,15000);clearInterval(T);T=setInterval(function(){var ae=document.activeElement;if(!document.hidden&&$('modal').hidden&&!ocDirty()&&!(ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName))){load(true);if(st.tab==='subs')ocLoad(true);}},60000);
 }
 
 /* ---------- data ---------- */
@@ -881,7 +891,7 @@ function projHealth(p){
 function projUsers(p){
   if(p.kind==='portal'){var us=(st.us||[]).filter(function(u){var o=(st.o.offices||[]).find(function(x){return x.id===u.office_id;});return o&&o.project_id===p.id;});
     return {has:true,users:us.length,online:us.filter(onlineU).length,today:us.filter(function(u){return u.last_seen&&new Date(u.last_seen).toLocaleDateString('en-CA',{timeZone:'America/New_York'})===nyToday();}).length};}
-  if(p.stats)return {has:true,users:p.stats.users||0,online:p.stats.online||0,today:p.stats.today||0,week:p.stats.week||0,searches:p.stats.searches,at:p.stats_at};
+  if(p.stats)return {has:true,users:p.stats.users||0,online:p.stats.online||0,today:p.stats.today||0,week:p.stats.week||0,searches:p.stats.searches,seats_paid:p.stats.seats_paid,team_members:p.stats.team_members,at:p.stats_at};
   return {has:false};
 }
 function projBar(){
@@ -943,7 +953,7 @@ var ZLOGO="<span class=\"zlogo\"><img src=\"data:image/png;base64,iVBORw0KGgoAAA
 var ART='<svg class="art" viewBox="0 0 236 122" aria-hidden="true"><defs><linearGradient id="agr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b9cfff"/><stop offset="1" stop-color="#6f93ee"/></linearGradient></defs><g fill="#2a63d6" opacity=".32"><circle cx="48" cy="19" r="8"/><circle cx="13" cy="60" r="12"/><circle cx="214" cy="74" r="11"/><circle cx="188" cy="24" r="4"/><circle cx="231" cy="99" r="4"/></g><rect x="71" y="10" width="84" height="92" rx="10" fill="url(#agr)"/><rect x="96" y="5" width="34" height="13" rx="4" fill="#3f78ec"/><g stroke="#2a5cc8" stroke-width="5" stroke-linecap="round"><path d="M108 40h30M89 59h49M89 77h30"/></g><circle cx="94" cy="40" r="6.500" fill="#2a5cc8"/><circle cx="156" cy="84" r="24" fill="#0a62ff"/><circle cx="156" cy="84" r="15.500" fill="#fff"/><path d="M156 75v10l6 4" fill="none" stroke="#0a62ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* figure cards: colour and icon by what the figure is */
 var KS={'Basic':['','users'],'Pro':['purple','userplans'],'Customers':['','customers'],'Offices sold':['','customers'],'Users':['purple','list'],'Monthly income':['teal','coin'],'Collected':['orange','check'],'Health':['green','bars'],'Expected':['','cal'],'Still to collect':['purple','clock'],'Collected in total':['green','bars'],'Online now':['green','okc'],'Offline':['slate','off'],'Used today':['orange','clock'],'All users':['purple','users'],'All accounts':['purple','users']};
-var HI={overview:'grid',customers:'customers',userplans:'userplans',messages:'messages',payments:'payments',users:'users',projects:'projects',paymethod:'paymethod'};
+var HI={subs:'payments',overview:'grid',customers:'customers',userplans:'userplans',messages:'messages',payments:'payments',users:'users',projects:'projects',paymethod:'paymethod'};
 /* after each draw: icons on panel titles, initials on names, marks on ways to pay (look only) */
 var PI=[[/^Daily report/,'cal'],[/^Projects|^By project/,'projects'],[/^Website of/,'okc'],[/and their plans/,'userplans'],[/requests/,'spark'],[/Offices and their logins/,'users'],[/Maintenance/,'wrench'],[/Price list/,'tag'],[/Card payments/,'payments'],[/payment details/,'paymethod'],[/notice email/,'mail'],[/All payments/,'list'],[/users$/,'users'],[/^(Offices|Customers)$/,'customers'],[/\d{4}$/,'cal']];
 var WAY={'Zelle':['z','Z'],'Cash App':['c','$'],'JazzCash':['j','J'],'Easypaisa':['e','e'],'Bank transfer':['b','']};
@@ -1049,6 +1059,7 @@ function viewApp(){
   var o=st.o;
   if(o&&st.proj!=='all'&&!projs().some(function(p){return p.id===st.proj;}))st.proj='all';
   if(st.proj==='all'&&(st.tab==='users'||st.tab==='userplans'))st.tab='overview';
+  if(st.tab==='subs'&&!isOc(projOf(st.proj)))st.tab='overview';
   if(st.proj!=='all'&&(st.tab==='projects'||st.tab==='paymethod'))st.proj='all';
   var inP=o&&st.proj!=='all',bdg=function(n){return n?'<span class="cnt bad">'+n+'</span>':'';};
   var secs=[['overview','Overview',''],['customers','Customers',''],['messages','Messages',bdg(newTk())],['payments','Payments',''],['projects','Manage projects',''],['paymethod','Payment method','']];
@@ -1060,7 +1071,7 @@ function viewApp(){
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button>'+instBtn('btn sm inst')+'</div></aside>';
   var body;
   if(!o)body=st.err?'<div class="err">Could not load HQ: '+esc(st.err)+'</div>':'<div class="empty">Loading…</div>';
-  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
+  else body=(st.err?'<div class="err" style="margin-bottom:14px">Could not refresh: '+esc(st.err)+'</div>':'')+(st.tab==='subs'?viewOcSubs():st.tab==='messages'?viewMessages():st.tab==='payments'?viewPayments():st.tab==='users'?viewUsers():st.tab==='paymethod'?viewPayMethod():st.tab==='customers'?viewCustomers():st.tab==='userplans'?viewUserPlans():st.tab==='projects'?viewProjects():viewOverview());
   var hk=HI[st.tab]||'grid';if(inP)hk=projOf(st.proj).kind==='extension'?'truck':projOf(st.proj).kind==='portal'?'customers':'spark';
   body=body.replace(/<div class="head( ihead)?"><div>/,function(m,c){return '<div class="head'+(c||'')+'"><span class="hicon">'+(inP&&lgOf('p',st.proj)?lgImg(lgOf('p',st.proj)):GI[hk])+'</span><div class="ht">';}).replace(/data-act="proj-edit" data-p="([^"]*)">Project settings/,'data-act="proj-edit" data-p="$1">'+GI.gear+'Project settings').replace(/>\+ Add (customer|office|project)<\/button><\/div><\/div>/,'>'+GI.plus+'Add $1</button></div></div>');
   if(inP){var PP=projOf(st.proj),tabs=projTabs(PP);
@@ -1193,7 +1204,7 @@ function viewProjPlans(P){
 /* the tabs of a project page */
 function projTabs(P){
   var on=projUsers(P),b=function(n){return n?'<span class="cnt bad">'+n+'</span>':'';};
-  return '<nav class="ptabs" aria-label="'+esc(P.name)+'">'+[['overview','Overview',''],['customers',P.kind==='portal'?'Offices':'Customers',''],['userplans','User plans',P.kind==='portal'?b(upNewQ()):''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['messages','Messages',b(newTk(true))],['payments','Payments','']].map(function(t){return '<button type="button" data-act="ptab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+GI[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>';
+  return '<nav class="ptabs" aria-label="'+esc(P.name)+'">'+[['overview','Overview',''],['customers',P.kind==='portal'?'Offices':'Customers',''],['userplans','User plans',P.kind==='portal'?b(upNewQ()):''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['messages','Messages',b(newTk(true))],['payments','Payments','']].concat(isOc(P)?[['subs','Subscriptions',st.oc?b(ocWaiting().length):'']]:[]).map(function(t){return '<button type="button" data-act="ptab" data-tab="'+t[0]+'"'+(st.tab===t[0]?' aria-current="page"':'')+'>'+(GI[t[0]]||GI.payments)+t[1]+t[2]+'</button>';}).join('')+'</nav>';
 }
 function viewUserPlans(){
   var UP=projOf(st.proj);if(UP.kind!=='portal')return viewProjPlans(UP);
@@ -1370,7 +1381,7 @@ function countsCard(p){
   var x=projUsers(p);
   if(!x.has)return '<section class="panel"><header><div><h2>'+esc(p.name)+'</h2><div class="muted">'+(p.kind==='extension'?'No logins yet. When the extension gets accounts, its users show here (online / offline).':'Counts not received yet.')+'</div></div></header></section>';
   return '<section class="panel"><header><div><h2>'+esc(p.name)+'</h2><div class="muted">Counts only (no names), sent by '+esc(p.name)+' itself'+(x.at?' · updated '+esc(ago(x.at)):'')+'</div></div></header>'+
-    '<div class="kpis k4" style="padding:14px 16px;margin:0">'+kpi('Online now',String(x.online),'using it right now',true)+kpi('Offline',String(Math.max(0,x.users-x.online)),'not using it now')+kpi('Used today',String(x.today),'opened it today')+kpi('All accounts',String(x.users),(x.week!=null?x.week+' new this week':''))+'</div></section>';
+    '<div class="kpis k4" style="padding:14px 16px;margin:0">'+kpi('Online now',String(x.online),'using it right now',true)+kpi('Offline',String(Math.max(0,x.users-x.online)),'not using it now')+kpi('Used today',String(x.today),'opened it today')+kpi('All accounts',String(x.users),(x.week!=null?x.week+' new this week':''))+'</div>'+(x.seats_paid!=null||x.team_members!=null?'<div class="kpis k2" style="padding:0 16px 14px;margin:0">'+kpi('Seats paid',String(x.seats_paid||0),'seats customers paid for')+kpi('Team members',String(x.team_members||0),'people using a seat from a buyer')+'</div>':'')+'</section>';
 }
 function viewUsers(){
   var P=st.proj==='all'?null:projOf(st.proj);
@@ -1718,6 +1729,141 @@ function payForm(x,month){
     '<button class="btn primary" type="submit">Save payment</button></form>');
 }
 
+/* ---------- ProHaul OneClick → Subscriptions (Edge Function hq-oneclick; the OneClick key stays on the server) ----------
+   Payments waiting (Confirm / Reject), Customers (plan, seats, paid until, trial until, note; team + Remove),
+   Settings (trial, Basic drivers, seat prices, 20+ quote text, payment details, card links), Last changes. */
+var OC_ID='oneclick',OC_PACKS=['5','10','20'],OC_PLANS=['basic','pro'];
+function isOc(P){return !!P&&P.id===OC_ID;}
+async function ocCall(body){
+  if(!sb.functions)throw new Error('not available');
+  var r=await sb.functions.invoke('hq-oneclick',{body:body});
+  if(r.error){var m='';try{var c=r.error.context;if(c&&typeof c.json==='function'){var j=await c.json();if(j&&j.error)m=String(j.error);}}catch(e){}
+    throw new Error(m||(/Failed to send|not found|404/i.test(errMsg(r.error))?'The OneClick link (hq-oneclick) is not switched on yet.':errMsg(r.error)));}
+  var d=r.data;if(typeof d==='string'){try{d=JSON.parse(d);}catch(e){}}
+  if(!d||d.ok!==true)throw new Error((d&&d.error)||'OneClick did not say OK.');
+  return d;
+}
+async function ocLoad(quiet){
+  if(st.ocBusy)return;st.ocBusy=true;
+  try{var d=await ocCall({action:'list'});st.oc=d.data||{};st.ocErr='';st.ocAt=Date.now();}
+  catch(e){st.ocErr=errMsg(e);}
+  st.ocBusy=false;
+  if(st.tab==='subs'&&isOc(projOf(st.proj))&&(!quiet||($('modal').hidden&&!ocDirty())))viewApp();
+}
+/* a form being typed in is never redrawn under the user */
+function ocDirty(){return !!document.querySelector('form[data-oc-dirty]');}
+document.addEventListener('input',function(e){var f=e.target.closest&&e.target.closest('form[data-form^="oc-"]');if(f)f.setAttribute('data-oc-dirty','1');});
+/* reading OneClick's lists, whatever small name differences they use */
+function ocArr(v){return Array.isArray(v)?v:[];}
+function ocV(o){for(var i=1;i<arguments.length;i++){var v=o&&o[arguments[i]];if(v!=null&&v!=='')return v;}return '';}
+function ocNum(v){var n=Number(v);return v===''||v==null||!isFinite(n)?null:n;}
+function ocPlanL(p){return String(p||'').toLowerCase()==='pro'?'Pro':String(p||'').toLowerCase()==='basic'?'Basic':(p?String(p):'—');}
+function ocRs(n){return n==null?'—':money(n,'PKR');}
+function ocDate(s){if(!s)return '';var x=String(s);return /^\d{4}-\d{2}-\d{2}$/.test(x)?fmtD(x):fmtDT(x)||fmtD(x);}
+function ocDay(s){var m=/^(\d{4}-\d{2}-\d{2})/.exec(String(s||''));return m?m[1]:'';}
+/* nested {basic:{5:..}} or flat {basic_5:..}: read and write in the same shape OneClick sent */
+function ocGet(o,pl,n){if(!o||typeof o!=='object')return '';var a=o[pl];if(a&&typeof a==='object'&&a[n]!=null)return a[n];var f=o[pl+'_'+n];return f==null?'':f;}
+function ocFlat(o){if(!o||typeof o!=='object')return false;return Object.keys(o).some(function(k){return /^(basic|pro)_\d+$/.test(k);});}
+function ocPut(o,pl,n,v){if(ocFlat(o)){o[pl+'_'+n]=v;return;}if(!o[pl]||typeof o[pl]!=='object')o[pl]={};o[pl][n]=v;}
+/* the seat pack a payment is for: the smallest of 5 / 10 / 20 that holds its seats; more than 20 = quote */
+function ocPack(seats){var s=Number(seats)||0;for(var i=0;i<OC_PACKS.length;i++)if(s<=Number(OC_PACKS[i]))return OC_PACKS[i];return '';}
+function ocShould(p){var S=(st.oc&&st.oc.settings)||{},pk=ocPack(ocV(p,'seats')),m=Number(ocV(p,'months'))||1;if(!pk)return null;
+  var pr=ocNum(ocGet(S.seat_prices,String(ocV(p,'plan')).toLowerCase(),pk));return pr==null?null:pr*m;}
+function ocWaiting(){return ocArr(st.oc&&st.oc.payments).filter(function(p){var s=String(p.status||'').toLowerCase();return !s||s==='pending'||s==='waiting'||s==='new';});}
+function ocEmailOf(x){return typeof x==='string'?x:ocV(x,'email','owner_email','buyer_email');}
+function ocBuyerOf(c){var t=c&&c.in_team_of;if(!t)return '';if(typeof t==='string'){var b=ocArr(st.oc&&st.oc.customers).find(function(y){return y.user_id===t;});return b?ocEmailOf(b):t;}return ocEmailOf(t);}
+var OC_SEC=[['pay','Payments waiting'],['cust','Customers'],['set','Settings'],['log','Last changes']];
+
+function viewOcSubs(){
+  var P=projOf(st.proj),sec=st.ocS||'pay';
+  if(!st.oc&&!st.ocErr&&!st.ocBusy)setTimeout(function(){ocLoad();},0);
+  var w=st.oc?ocWaiting().length:0;
+  var h='<div class="head"><div><h1>Subscriptions</h1><div class="sub">'+esc(P.name)+'</div></div><div class="acts"><button class="btn sm" type="button" data-act="oc-reload">'+GI.ref+'Refresh</button></div></div>'+
+    '<div class="chips" style="margin:0 0 16px">'+OC_SEC.map(function(s){var n=s[0]==='pay'&&w?' <b>'+w+'</b>':'';return '<button type="button" class="chip" data-act="oc-s" data-s="'+s[0]+'" aria-pressed="'+(sec===s[0])+'">'+esc(s[1])+n+'</button>';}).join('')+'</div>';
+  if(st.ocErr)h+='<div class="err" style="margin-bottom:14px">Could not load OneClick: '+esc(st.ocErr)+'</div>';
+  if(!st.oc)return h+(st.ocErr?'':'<div class="empty">Loading from OneClick…</div>');
+  if(sec==='cust')h+=ocCustHtml();else if(sec==='set')h+=ocSetHtml();else if(sec==='log')h+=ocLogHtml();else h+=ocPayHtml();
+  if(st.ocAt)h+='<p class="muted" style="font-size:12.5px;margin-top:10px">From OneClick '+esc(ago(new Date(st.ocAt).toISOString()))+'.</p>';
+  return h;
+}
+function ocPayHtml(){
+  var L=ocWaiting().slice().sort(function(a,b){return String(ocV(b,'created_at','at','date')).localeCompare(String(ocV(a,'created_at','at','date')));});
+  var rows=L.map(function(p){var amt=ocNum(ocV(p,'amount')),sh=ocShould(p),low=sh!=null&&amt!=null&&amt<sh,pid=esc(ocV(p,'id','payment_id'));
+    return '<tr><td data-l="Date">'+esc(ocDate(ocV(p,'created_at','at','date')))+'</td><td data-l="Email"><b>'+esc(ocV(p,'email'))+'</b></td><td data-l="Plan">'+esc(ocPlanL(ocV(p,'plan')))+'</td>'+
+      '<td data-l="Seats" class="num">'+esc(ocV(p,'seats'))+'</td><td data-l="Months" class="num">'+esc(ocV(p,'months'))+'</td>'+
+      '<td data-l="Amount" class="num"'+(low?' style="color:var(--bad);font-weight:600"':'')+'>'+esc(ocRs(amt))+'</td>'+
+      '<td data-l="Should be" class="num">'+(sh==null?'<span class="muted">'+(ocPack(ocV(p,'seats'))?'no price set':'20+ quote')+'</span>':esc(ocRs(sh)))+(low?'<div style="color:var(--bad);font-size:12px">less than it should be</div>':'')+'</td>'+
+      '<td data-l="Method">'+esc(ocV(p,'method'))+'</td><td data-l="TID">'+esc(ocV(p,'tid','txn_id'))+'</td><td data-l="Note">'+esc(ocV(p,'note'))+'</td>'+
+      '<td class="actc"><div class="acts"><button class="btn sm primary" type="button" data-act="oc-dec" data-id="'+pid+'" data-ok="1">Confirm</button><button class="btn sm danger" type="button" data-act="oc-dec" data-id="'+pid+'" data-ok="0">Reject</button></div></td></tr>';}).join('');
+  return '<section class="panel"><header><div><h2>Payments waiting</h2><div class="muted">Check the money arrived (TID), then Confirm. "Should be" = seat price × months; red = less.</div></div></header>'+
+    (rows?'<div class="tw"><table class="cards ocpay"><thead><tr><th>Date</th><th>Email</th><th>Plan</th><th class="num">Seats</th><th class="num">Months</th><th class="num">Amount</th><th class="num">Should be</th><th>Method</th><th>TID</th><th>Note</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No payments waiting.</div>')+'</section>';
+}
+function ocCustHtml(){
+  var C=ocArr(st.oc.customers),q=String(st.ocQ||'').toLowerCase();
+  var rows=C.map(function(c){var uid=esc(c.user_id),em=String(ocEmailOf(c)||''),buyer=ocBuyerOf(c),team=ocArr(c.team),pl=String(c.plan||'basic').toLowerCase();
+    var opt=function(v,l){return '<option value="'+v+'"'+(pl===v?' selected':'')+'>'+l+'</option>';};
+    var tm=team.map(function(t){var te=String(ocEmailOf(t)||'');return '<li><span>'+esc(te)+'</span>'+(t&&t.last_seen?' <span class="muted">· '+esc(ago(t.last_seen))+'</span>':'')+' <button class="btn sm danger" type="button" data-act="oc-trm" data-owner="'+uid+'" data-email="'+esc(te)+'">Remove</button></li>';}).join('');
+    return '<div class="occ" data-ocq="'+esc((em+' '+team.map(ocEmailOf).join(' ')).toLowerCase())+'"'+(q&&(em+' '+team.map(ocEmailOf).join(' ')).toLowerCase().indexOf(q)<0?' hidden':'')+'>'+
+      '<form data-form="oc-cust" class="ocrow" autocomplete="off"><input type="hidden" name="user_id" value="'+uid+'">'+
+      '<div class="occ-who"><b>'+esc(em)+'</b>'+(buyer?' <span class="pill p-grey">seat from '+esc(buyer)+'</span>':'')+'<div class="muted" style="font-size:12.5px">Last seen: '+esc(c.last_seen?ago(c.last_seen):'never')+'</div></div>'+
+      '<label class="field"><span>Plan</span><select name="plan">'+opt('basic','Basic')+opt('pro','Pro')+'</select></label>'+
+      '<label class="field"><span>Seats</span><input name="seats" type="number" min="1" max="500" step="1" required value="'+esc(c.seats||1)+'"></label>'+
+      '<label class="field"><span>Paid until</span><input name="paid_until" type="date" value="'+esc(ocDay(c.paid_until))+'"></label>'+
+      '<label class="field"><span>Trial until</span><input name="trial_until" type="date" value="'+esc(ocDay(c.trial_until))+'"></label>'+
+      '<label class="field occ-note"><span>Note</span><input name="note" maxlength="1000" value="'+esc(c.note||'')+'"></label>'+
+      '<button class="btn primary sm" type="submit">Save</button></form>'+
+      (team.length?'<div class="occ-team"><div class="muted" style="font-size:12.5px;font-weight:600">Team ('+team.length+')</div><ul>'+tm+'</ul></div>':'')+'</div>';}).join('');
+  return '<section class="panel"><header><div><h2>Customers</h2><div class="muted">'+C.length+' in OneClick · seats 1 to 500 · dates empty = none</div></div>'+
+    '<input id="ocQ" class="btn sm" style="font-weight:400;min-width:220px" placeholder="Search email" value="'+esc(st.ocQ||'')+'"></header>'+
+    (rows?'<div class="occs">'+rows+'</div>':'<div class="empty">No customers yet.</div>')+'<div class="empty" id="ocNone" hidden>Nobody with that email.</div></section>';
+}
+function ocSetHtml(){
+  var S=st.oc.settings||{},pi=S.payment_info||{};
+  var priceT='<table class="octbl"><thead><tr><th></th>'+OC_PACKS.map(function(n){return '<th>'+n+' seats</th>';}).join('')+'</tr></thead><tbody>'+
+    OC_PLANS.map(function(pl){return '<tr><th>'+ocPlanL(pl)+'</th>'+OC_PACKS.map(function(n){return '<td><input name="price_'+pl+'_'+n+'" type="number" min="0" step="1" placeholder="Rs" aria-label="'+ocPlanL(pl)+' '+n+' seats, Rs a month" value="'+esc(ocGet(S.seat_prices,pl,n))+'"></td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+  var linkT='<table class="octbl"><thead><tr><th></th>'+OC_PACKS.map(function(n){return '<th>'+n+' seats</th>';}).join('')+'</tr></thead><tbody>'+
+    OC_PLANS.map(function(pl){return '<tr><th>'+ocPlanL(pl)+'</th>'+OC_PACKS.map(function(n){return '<td><input name="link_'+pl+'_'+n+'" type="url" maxlength="500" placeholder="https://" pattern="https://.+" aria-label="Card link '+ocPlanL(pl)+' '+n+' seats" value="'+esc(ocGet(S.card_links,pl,n))+'"></td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+  var ta=function(k,l){var v=pi[k];return '<label class="field"><span>'+l+'</span><textarea name="pay_'+k+'" rows="2" maxlength="1000">'+esc(typeof v==='string'||typeof v==='number'?v:'')+'</textarea></label>';};
+  return '<form data-form="oc-set" autocomplete="off"><section class="panel"><header><div><h2>Trial and limits</h2></div></header><div class="ocpad ocgrid">'+
+      '<label class="field"><span>Free trial days</span><input name="trial_days" type="number" min="0" max="365" step="1" required value="'+esc(S.trial_days==null?'':S.trial_days)+'"></label>'+
+      '<label class="field"><span>Basic: most drivers</span><input name="basic_max_drivers" type="number" min="1" step="1" required value="'+esc(S.basic_max_drivers==null?'':S.basic_max_drivers)+'"></label></div></section>'+
+    '<section class="panel"><header><div><h2>Prices</h2><div class="muted">Rs a month for each seat pack</div></div></header><div class="ocpad">'+priceT+
+      '<label class="field"><span>More than 20 seats: quote text</span><textarea name="quote_info" rows="2" maxlength="2000">'+esc(S.quote_info||'')+'</textarea></label></div></section>'+
+    '<section class="panel"><header><div><h2>Payment details</h2><div class="muted">What customers see to pay</div></div></header><div class="ocpad ocgrid3">'+ta('jazzcash','JazzCash')+ta('easypaisa','EasyPaisa')+ta('bank','Bank')+'</div></section>'+
+    '<section class="panel"><header><div><h2>Card links</h2><div class="muted">One payment link for each plan and seat pack. Only https:// links.</div></div></header><div class="ocpad">'+linkT+'</div></section>'+
+    '<div class="acts" style="margin:4px 0 0"><button class="btn primary" type="submit">Save settings</button></div></form>';
+}
+function ocLogHtml(){
+  var A=ocArr(st.oc.audit).slice().sort(function(a,b){return String(ocV(b,'at','created_at')).localeCompare(String(ocV(a,'at','created_at')));});
+  var txt=function(x){var t=ocV(x,'what','summary','change','text','action');if(typeof t!=='string')t=String(t);
+    var d=x.details||x.changes;if(d&&typeof d==='object'&&!Array.isArray(d)){var parts=Object.keys(d).slice(0,12).map(function(k){var v=d[k];if(v&&typeof v==='object')v=(v.from!=null||v.to!=null)?String(v.from==null?'—':v.from)+' → '+String(v.to==null?'—':v.to):'changed';return k.replace(/_/g,' ')+': '+v;});if(parts.length)t+=(t?' · ':'')+parts.join(' · ');}
+    return t;};
+  var src=function(x){var s=String(ocV(x,'source','by','via','from')).toLowerCase();return /hq/.test(s)?'HQ':s?'Admin page':'—';};
+  var rows=A.map(function(x){return '<tr><td data-l="Time">'+esc(ocDate(ocV(x,'at','created_at')))+'</td><td data-l="From"><span class="pill '+(src(x)==='HQ'?'p-good':'p-grey')+'">'+esc(src(x))+'</span></td><td data-l="What changed">'+esc(txt(x))+'</td></tr>';}).join('');
+  return '<section class="panel"><header><div><h2>Last changes</h2><div class="muted">Made in HQ or on OneClick\'s own Admin page</div></div></header>'+
+    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Time</th><th>From</th><th>What changed</th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No changes yet.</div>')+'</section>';
+}
+async function ocSubmit(f,k,d){
+  if(k==='oc-cust'){
+    var seats=Number(d.seats);if(!Number.isInteger(seats)||seats<1||seats>500){toast('Seats must be 1 to 500.');return;}
+    await ocCall({action:'set_customer',user_id:String(d.user_id),plan:d.plan==='pro'?'pro':'basic',seats:seats,paid_until:d.paid_until||null,trial_until:d.trial_until||null,note:String(d.note||'').trim()});
+    f.removeAttribute('data-oc-dirty');toast('Saved.');ocLoad(true);return;
+  }
+  if(k==='oc-set'){
+    var S=(st.oc&&st.oc.settings)||{},sp=JSON.parse(JSON.stringify(S.seat_prices&&typeof S.seat_prices==='object'?S.seat_prices:{})),cl=JSON.parse(JSON.stringify(S.card_links&&typeof S.card_links==='object'?S.card_links:{}));
+    var pi=JSON.parse(JSON.stringify(S.payment_info&&typeof S.payment_info==='object'?S.payment_info:{})),bad='';
+    OC_PLANS.forEach(function(pl){OC_PACKS.forEach(function(n){var v=String(d['price_'+pl+'_'+n]||'').trim();ocPut(sp,pl,n,v===''?null:Math.round(Number(v)));
+      var l=String(d['link_'+pl+'_'+n]||'').trim();if(l&&!/^https:\/\/[^\s]+$/i.test(l))bad=ocPlanL(pl)+' '+n+' seats';ocPut(cl,pl,n,l);});});
+    if(bad){toast('Card link '+bad+' must start with https://');return;}
+    ['jazzcash','easypaisa','bank'].forEach(function(x){pi[x]=String(d['pay_'+x]||'').trim();});
+    await ocCall({action:'settings',trial_days:Number(d.trial_days),basic_max_drivers:Number(d.basic_max_drivers),seat_prices:sp,quote_info:String(d.quote_info||'').trim(),payment_info:pi,card_links:cl});
+    f.removeAttribute('data-oc-dirty');toast('Settings saved.');ocLoad(true);return;
+  }
+}
+/* search by email without redrawing (keeps the cursor and anything typed in a row) */
+document.addEventListener('input',function(e){if(e.target.id!=='ocQ')return;st.ocQ=e.target.value;var q=st.ocQ.trim().toLowerCase(),n=0;
+  document.querySelectorAll('.occ[data-ocq]').forEach(function(el){var s=!q||el.getAttribute('data-ocq').indexOf(q)>-1;el.hidden=!s;if(s)n++;});var no=$('ocNone');if(no)no.hidden=n>0;});
+
 /* ---------- clicks and forms ---------- */
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-act]');if(!b)return;var a=b.getAttribute('data-act');
@@ -1748,6 +1894,14 @@ document.addEventListener('click',function(e){
   else if(a==='ticket')openTicket(Number(b.getAttribute('data-id')));
   else if(a==='tk-back'){st.tkSel=0;st.thr=null;viewApp();}
   else if(a==='rail'){var ro1=document.documentElement.classList.toggle('rail'),rt=ro1?'Show the menu':'Hide the menu';try{localStorage.setItem('zuluHqRail',ro1?'1':'0');}catch(e){}b.title=rt;b.setAttribute('aria-label',rt);b.setAttribute('aria-expanded',String(!ro1));}
+  else if(a==='oc-reload')ocLoad().then(function(){if(!st.ocErr)toast('Updated.');});
+  else if(a==='oc-s'){st.ocS=b.getAttribute('data-s');viewApp();}
+  else if(a==='oc-dec'){var dp=ocWaiting().find(function(p){return String(ocV(p,'id','payment_id'))===b.getAttribute('data-id');});if(!dp)return;var ok1=b.getAttribute('data-ok')==='1';
+    openModal(sheetHead(ok1?'Confirm this payment?':'Reject this payment?')+'<p>'+esc(ocV(dp,'email'))+' · '+esc(ocPlanL(ocV(dp,'plan')))+' · '+esc(ocV(dp,'seats'))+' seats · '+esc(ocV(dp,'months'))+' months · '+esc(ocRs(ocNum(ocV(dp,'amount'))))+(ocV(dp,'tid','txn_id')?' · TID '+esc(ocV(dp,'tid','txn_id')):'')+'</p>'+
+      '<p class="muted">'+(ok1?'OneClick gives the plan and seats as soon as you confirm.':'The customer does not get the plan.')+'</p><div class="acts"><button class="btn '+(ok1?'primary':'danger')+'" type="button" data-act="oc-dec-go" data-id="'+esc(b.getAttribute('data-id'))+'" data-ok="'+(ok1?1:0)+'">'+(ok1?'Confirm':'Reject')+'</button><button class="btn" type="button" data-act="close">Cancel</button></div>');}
+  else if(a==='oc-dec-go'){b.disabled=true;var gok=b.getAttribute('data-ok')==='1';ocCall({action:'decide',payment_id:b.getAttribute('data-id'),approve:gok}).then(function(){closeModal();toast(gok?'Confirmed.':'Rejected.');ocLoad(true);},function(er){b.disabled=false;toast('Not saved: '+errMsg(er));});}
+  else if(a==='oc-trm'){openModal(sheetHead('Remove from the team?')+'<p><b>'+esc(b.getAttribute('data-email'))+'</b> loses the seat and can no longer use OneClick on this team.</p><div class="acts"><button class="btn danger" type="button" data-act="oc-trm-go" data-owner="'+esc(b.getAttribute('data-owner'))+'" data-email="'+esc(b.getAttribute('data-email'))+'">Remove</button><button class="btn" type="button" data-act="close">Cancel</button></div>');}
+  else if(a==='oc-trm-go'){b.disabled=true;ocCall({action:'team_remove',owner_id:b.getAttribute('data-owner'),email:b.getAttribute('data-email')}).then(function(){closeModal();toast('Removed.');ocLoad(true);},function(er){b.disabled=false;toast('Not removed: '+errMsg(er));});}
   else if(a==='ptab'){st.tab=b.getAttribute('data-tab');try{sessionStorage.setItem('zuluHqTab',st.tab);}catch(e){}viewApp();window.scrollTo(0,0);}
   else if(a==='tab'){st.proj='all';st.payF='';st.uO='';st.tkSel=0;st.thr=null;st.drF='all';try{sessionStorage.setItem('zuluHqProj','all');}catch(e){}st.tab=b.getAttribute('data-tab');try{sessionStorage.setItem('zuluHqTab',st.tab);}catch(e){}viewApp();window.scrollTo(0,0);}
   else if(a==='tk-f'){st.tkF=b.getAttribute('data-f');viewApp();}
@@ -1787,6 +1941,7 @@ document.addEventListener('submit',async function(e){
   var f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
   var k=f.getAttribute('data-form'),d=fd(f),btn=f.querySelector('button[type=submit]');if(btn)btn.disabled=true;
   try{
+    if(k==='oc-cust'||k==='oc-set'){try{await ocSubmit(f,k,d);}catch(er2){toast('Not saved: '+errMsg(er2));}return;}
     if(k==='login'){
       st.email=String(d.email||'').trim();
       var r=await sb.auth.signInWithPassword({email:st.email,password:String(d.pw||'')});
