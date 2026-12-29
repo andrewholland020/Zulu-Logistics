@@ -607,6 +607,12 @@ html[data-theme=dark] .pexp,html[data-theme=dark] .ptech pre{background:rgba(3,1
 .occ-who{display:flex;gap:12px;align-items:flex-start}.occ-who .rav{position:static;transform:none;flex:none;width:38px;height:38px;border-radius:11px;margin-top:2px}.occ-pills{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0}
 .ocq{font-weight:400!important;min-width:230px;border:1px solid var(--bd);border-radius:10px;padding:9px 13px!important;background:var(--card)}html[data-theme=dark] .ocq{background:#071a45}
 .occhips{padding:10px 16px;border-bottom:1px solid var(--line)}
+.ocph{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}.ocph span{font-weight:500}.ocwa{color:#128c4a!important;border-color:#25d366!important}
+.ocqh{display:flex;align-items:center;flex-wrap:wrap;gap:6px}.ocqn{margin-top:6px;padding:8px 10px;border-radius:9px;background:var(--grey-soft);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.oclist.ocq li{align-items:flex-start}.ocqm{flex:1;min-width:0}.ocqa{flex:none;gap:6px}.ocqi.done{opacity:.6}.ocdone .pic{opacity:.8}
+.ptabs:has(button[data-tab=ocq]) button{padding:10px 12px;gap:7px;font-size:15px}.ptabs:has(button[data-tab=ocq]) svg{width:18px;height:18px}
+@media(max-width:760px){.oclist.ocq li{flex-direction:column;align-items:stretch;gap:10px}.ocqa{justify-content:flex-start}.ocqh b{overflow-wrap:anywhere}}
+.occ.ocpre{outline:2px solid var(--orange);outline-offset:-2px;border-radius:12px}.ocprenote{margin:0 0 10px;padding:9px 12px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:14px}
 .ocsave{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:14px;padding:12px 16px;margin-top:6px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:0 -6px 24px rgba(0,10,40,.18)}
 .ptabs{display:flex;flex-wrap:wrap;gap:6px;padding:7px;margin:0 0 24px;border-radius:16px;border:1px solid var(--pbd);background:linear-gradient(180deg,var(--p1),var(--p2));box-shadow:var(--psh)}
 .ptabs button{display:flex;align-items:center;gap:9px;border:0;background:none;border-radius:11px;padding:10px 18px;font-size:15.5px;cursor:pointer;color:var(--text)}
@@ -1075,7 +1081,7 @@ function viewApp(){
   var side='<aside class="side"><div class="brand">'+ZLOGO+'<button type="button" class="mbtn" data-act="mnav" aria-expanded="false">'+GI.menu+'Menu'+(newTk()?'<span class="ud" aria-label="new messages"></span>':'')+'</button></div>'+
     '<nav class="navg" aria-label="Sections"><h4>Main Menu</h4>'+secs.map(function(t){return '<button type="button" data-act="tab" data-tab="'+t[0]+'" title="'+t[1]+'"'+(!inP&&st.tab===t[0]?' aria-current="page"':'')+'>'+GI[t[0]]+t[1]+t[2]+'</button>';}).join('')+'</nav>'+
     (o&&projs().length?'<nav class="navg projects" aria-label="Projects"><h4>Projects</h4>'+projs().map(function(p){var h=p.id==='all'?null:projHealth(p);
-      return '<button type="button" data-act="proj" data-p="'+esc(p.id)+'" title="'+esc(p.name)+'"'+(st.proj===p.id?' aria-current="page"':'')+'>'+(lgOf('p',p.id)?'<span class="pl">'+lgImg(lgOf('p',p.id))+'<span class="dot d-'+h.c+'"></span></span>':!h?GI.grid:p.kind==='extension'?GI.truck:'<span class="pd"><span class="dot d-'+h.c+'"></span><span class="pn">'+esc(initials(p.name))+'</span></span>')+esc(p.name)+(p.kind==='portal'?bdg(upNewQ()):'')+'</button>';}).join('')+'</nav>':'')+
+      return '<button type="button" data-act="proj" data-p="'+esc(p.id)+'" title="'+esc(p.name)+'"'+(st.proj===p.id?' aria-current="page"':'')+'>'+(lgOf('p',p.id)?'<span class="pl">'+lgImg(lgOf('p',p.id))+'<span class="dot d-'+h.c+'"></span></span>':!h?GI.grid:p.kind==='extension'?GI.truck:'<span class="pd"><span class="dot d-'+h.c+'"></span><span class="pn">'+esc(initials(p.name))+'</span></span>')+esc(p.name)+(p.kind==='portal'?bdg(upNewQ()):isOc(p)?bdg(ocQuotesNew()):'')+'</button>';}).join('')+'</nav>':'')+
     '<div class="foot">'+instBtn('inst')+'<div class="fh"><button type="button" class="help" data-act="help">'+GI.head+'<span><b>Get Help</b>What each section does</span></button><button type="button" class="thm" data-act="theme" title="Light or dark" aria-label="Light or dark">'+themeBtn()+'</button></div><div class="row"><button type="button" data-act="refresh">'+GI.ref+'Refresh</button><button type="button" data-act="signout">'+GI.out+'Sign out</button></div><span class="who">'+esc(st.email||'')+'</span></div>'+
     '<div class="mfoot"><button class="btn sm" type="button" data-act="refresh">Refresh</button><button class="btn sm" type="button" data-act="signout">Sign out</button><button class="btn sm thm" type="button" data-act="theme">'+themeBtn()+'</button>'+instBtn('btn sm inst')+'</div></aside>';
   var body;
@@ -1134,7 +1140,7 @@ function viewOverview(){
       kpi('Collected',curL(got),'',false,(pc==null?esc(ymLabel(o.month)):'<span class="'+(pc<0?'dn':'up')+'">'+(pc<0?'↓ ':'↑ ')+Math.abs(pc)+'%</span> vs last month'+(got.PKR&&got.USD?' ($)':''))+'<br>'+(oweN?'<span class="ow">'+esc(fmtCur(owe).replace(' · ',' + '))+'</span> still to collect ('+oweN+')':'<span class="ok">'+GI.okc+'Everyone has paid</span>'))+
       kpi('Health',bad?bad+' need help':warn?warn+' to watch':'All good','',false,bad?'Not working or many problems'+(warn?'<br>'+warn+' to watch':''):warn?'Open problems or not used':'<span class="ok">'+GI.okc+'Everything is working</span>',bad?'red':warn?'orange':'')+
     '</div>'+
-    (newTk(true)&&(!P||P.kind==='portal')?'<div class="notice"><b>'+newTk(true)+(newTk(true)===1?' new message':' new messages')+' from offices.</b><button class="btn sm primary" type="button" data-act="'+(P?'ptab':'tab')+'" data-tab="messages">Open Messages</button></div>':'')+
+    ((!P||isOc(P))?ocQuoteNotice():'')+(newTk(true)&&(!P||P.kind==='portal')?'<div class="notice"><b>'+newTk(true)+(newTk(true)===1?' new message':' new messages')+' from offices.</b><button class="btn sm primary" type="button" data-act="'+(P?'ptab':'tab')+'" data-tab="messages">Open Messages</button></div>':'')+
     dailyReport(offs)+(P&&P.kind!=='portal'?siteCard(P)+countsCard(P):'')+projTable;
   return h;
 }
@@ -1745,19 +1751,28 @@ var OC_ID='oneclick',OC_PACKS=['5','10','20'],OC_PLANS=['basic','pro'];
 function isOc(P){return !!P&&P.id===OC_ID;}
 /* OneClick's own tabs (29 Dec 2026, owner: merge the inner options into the top tabs; the office-portal tabs Customers / User plans /
    Messages / Payments are not used by OneClick and are hidden there; the main menu still shows HQ's own customers and payments) */
-var OC_TABS={ocpay:'Payments waiting',occust:'Customers',ocset:'Settings',oclog:'Last changes'};
-HI.ocpay='payments';HI.occust='customers';HI.ocset='gear';HI.oclog='list';
+var OC_TABS={ocq:'Quote requests',ocpay:'Payments waiting',occust:'Customers',ocset:'Settings',oclog:'Last changes'};
+HI.ocq='mail';HI.ocpay='payments';HI.occust='customers';HI.ocset='gear';HI.oclog='list';
 function isOcTab(t){return Object.prototype.hasOwnProperty.call(OC_TABS,t);}
 function ocOnPage(){return isOc(projOf(st.proj))&&(isOcTab(st.tab)||st.tab==='overview');}
 function ocTabs(P,list){if(!isOc(P))return list;var w=st.oc?ocWaiting().length:0,on=projUsers(P);
-  return [['overview','Overview',''],['ocpay','Payments waiting',w?'<span class="cnt bad">'+w+'</span>':''],['occust','Customers',''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['ocset','Settings',''],['oclog','Last changes','']];}
+  var nq=ocQuotesNew();
+  return [['overview','Overview',''],['ocq','Quote requests',nq?'<span class="cnt bad">'+nq+'</span>':''],['ocpay','Payments waiting',w?'<span class="cnt bad">'+w+'</span>':''],['occust','Customers',''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['ocset','Settings',''],['oclog','Last changes','']];}
 /* panel icons and figure colours for the OneClick pages */
-PI.unshift([/^Payments waiting/,'payments'],[/^Needs your attention/,'spark'],[/^Trial and limits/,'clock'],[/^Prices$/,'tag'],[/^Payment details$/,'paymethod'],[/^Card links/,'payments'],[/^Last changes/,'list'],[/^OneClick customers/,'customers']);
-Object.assign(KS,{'Payments waiting':['orange','payments'],'Amount to check':['teal','coin'],'Less than it should be':['red','off'],'Oldest waiting':['slate','clock'],
+PI.unshift([/^Quote requests/,'mail'],[/^Done requests/,'check'],[/^Payments waiting/,'payments'],[/^Needs your attention/,'spark'],[/^Trial and limits/,'clock'],[/^Prices$/,'tag'],[/^Payment details$/,'paymethod'],[/^Card links/,'payments'],[/^Last changes/,'list'],[/^OneClick customers/,'customers']);
+Object.assign(KS,{'New requests':['red','mail'],'Seats asked':['purple','users'],'Done':['green','check'],'Oldest new':['orange','clock'],'Payments waiting':['orange','payments'],'Amount to check':['teal','coin'],'Less than it should be':['red','off'],'Oldest waiting':['slate','clock'],
   'Paying now':['green','okc'],'On trial':['orange','clock'],'Seats sold':['purple','users'],'Ends in 7 days':['red','cal'],'Team members':['teal','users'],'Seats paid':['purple','users'],
   'Free trial':['orange','clock'],'Basic drivers':['','truck'],'Prices set':['teal','tag'],'Card links':['purple','payments'],
   'Changes':['','list'],'From HQ':['green','check'],'From Admin page':['slate','gear'],'Last change':['orange','clock']});
 function ocToday(){return nyToday();}
+/* 20+ seats quote requests (OneClick hq-manage v4: list.quotes {id,user_id,email,plan,seats,phone,note,status new|done,created_at,done_at};
+   hq-stats quotes_waiting, kept by the watchdog) */
+function ocQuotes(){return ocArr(st.oc&&st.oc.quotes);}
+function ocQNew(){return ocQuotes().filter(function(q){return String(q.status||'new').toLowerCase()!=='done';});}
+function ocQuotesNew(){if(st.oc&&Array.isArray(st.oc.quotes))return ocQNew().length;var P=projs().find(function(p){return p.id===OC_ID;});return Number(P&&P.stats&&P.stats.quotes_waiting)||0;}
+function ocTel(p){var d=String(p||'').replace(/[^\d+]/g,'');return d.replace(/(?!^)\+/g,'');}
+function ocWa(p){var d=String(p||'').replace(/\D/g,'');if(/^03\d{9}$/.test(d))d='92'+d.slice(1);else if(/^00/.test(d))d=d.slice(2);return d.length>=8?d:'';}
+function ocQuoteNotice(){var n=ocQuotesNew();if(!n)return '';return '<div class="notice"><b>'+n+(n===1?' new OneClick quote request':' new OneClick quote requests')+' (20+ seats).</b><button class="btn sm primary" type="button" data-act="oc-qopen">Open quote requests</button></div>';}
 function ocState(c){var t=ocToday(),p=ocDay(c.paid_until),tr=ocDay(c.trial_until);if(c.in_team_of)return 'team';if(p&&p>=t&&String(c.plan||'').toLowerCase()!=='none')return 'paid';if(tr&&tr>=t)return 'trial';return 'ended';}
 function ocDaysTo(d){if(!d)return null;return Math.round((Date.parse(d+'T00:00:00Z')-Date.parse(ocToday()+'T00:00:00Z'))/86400000);}
 function ocBuyers(){return ocArr(st.oc&&st.oc.customers).filter(function(c){return !c.in_team_of;});}
@@ -1808,7 +1823,7 @@ function viewOcSubs(sec){
   var h=ocHead(OC_TABS[sec]||'Subscriptions',P.name);
   if(st.ocErr)h+='<div class="err" style="margin-bottom:14px">Could not load OneClick: '+esc(st.ocErr)+'</div>';
   if(!st.oc)return h+(st.ocErr?'':'<div class="empty">Loading from OneClick…</div>');
-  if(sec==='occust')h+=ocCustHtml();else if(sec==='ocset')h+=ocSetHtml();else if(sec==='oclog')h+=ocLogHtml();else h+=ocPayHtml();
+  if(sec==='ocq')h+=ocQuoteHtml();else if(sec==='occust')h+=ocCustHtml();else if(sec==='ocset')h+=ocSetHtml();else if(sec==='oclog')h+=ocLogHtml();else h+=ocPayHtml();
   return h+ocFoot();
 }
 /* OneClick Overview: the figures that matter, what needs attention, website + usage */
@@ -1821,14 +1836,39 @@ function viewOcOverview(){
     var W=ocWaiting(),B=ocBuyers(),paid=B.filter(function(c){return ocState(c)==='paid';}),tri=B.filter(function(c){return ocState(c)==='trial';}),E=ocEnding();
     var seats=paid.reduce(function(a,c){return a+(Number(c.seats)||0);},0),amt=W.reduce(function(a,p){return a+(ocNum(ocV(p,'amount'))||0);},0);
     h+='<div class="kpis k4">'+kpi('Payments waiting',String(W.length),'',W.length>0,W.length?esc(ocRs(amt))+' to check':'nothing to check')+kpi('Paying now',String(paid.length),tri.length+' on trial')+kpi('Seats sold',String(seats),'seats of paying customers')+kpi('Ends in 7 days',String(E.length),'paid or trial time ends')+'</div>';
-    var rows=W.slice(0,5).map(function(p){var sh=ocShould(p),amt1=ocNum(ocV(p,'amount')),low=sh!=null&&amt1!=null&&amt1<sh;
+    var qrows=ocQNew().slice(0,5).map(function(q){return '<li><span class="ocdot bad"></span><div><b>'+esc(ocV(q,'email'))+'</b> asks a price for '+esc(q.seats||'?')+' seats ('+esc(ocPlanL(q.plan))+')<div class="muted">'+esc(ago(ocV(q,'created_at')))+(q.phone?' · '+esc(q.phone):'')+'</div></div><button class="btn sm primary" type="button" data-act="ptab" data-tab="ocq">Open</button></li>';}).join('');
+    var rows=qrows+W.slice(0,5).map(function(p){var sh=ocShould(p),amt1=ocNum(ocV(p,'amount')),low=sh!=null&&amt1!=null&&amt1<sh;
         return '<li><span class="ocdot '+(low?'bad':'warn')+'"></span><div><b>'+esc(ocV(p,'email'))+'</b> sent '+esc(ocRs(amt1))+' for '+esc(ocPlanL(ocV(p,'plan')))+' · '+esc(ocV(p,'seats'))+' seats · '+esc(ocV(p,'months'))+(Number(ocV(p,'months'))===1?' month':' months')+(low?' <span class="pill p-bad">less than it should be</span>':'')+'<div class="muted">'+esc(ago(ocV(p,'created_at','at','date')))+'</div></div><button class="btn sm primary" type="button" data-act="ptab" data-tab="ocpay">Check</button></li>';}).join('')+
       E.map(function(c){var s=ocState(c),d=ocDaysTo(s==='paid'?ocDay(c.paid_until):ocDay(c.trial_until));
         return '<li><span class="ocdot bad"></span><div><b>'+esc(ocEmailOf(c))+'</b> '+(s==='paid'?'paid time':'trial')+' ends '+(d===0?'today':d===1?'tomorrow':'in '+d+' days')+'<div class="muted">'+esc(ocPlanL(c.plan))+' · '+esc(c.seats||1)+(Number(c.seats||1)===1?' seat':' seats')+'</div></div><button class="btn sm" type="button" data-act="oc-find" data-email="'+esc(ocEmailOf(c))+'">Open</button></li>';}).join('');
-    h+='<section class="panel"><header><div><h2>Needs your attention</h2><div class="muted">Payments to confirm and customers whose time ends soon</div></div></header>'+(rows?'<ul class="oclist">'+rows+'</ul>':'<div class="empty">All clear. Nothing needs you right now.</div>')+'</section>';
+    h+='<section class="panel"><header><div><h2>Needs your attention</h2><div class="muted">Quote requests, payments to confirm and customers whose time ends soon</div></div></header>'+(rows?'<ul class="oclist">'+rows+'</ul>':'<div class="empty">All clear. Nothing needs you right now.</div>')+'</section>';
   }else if(!st.ocErr)h+='<div class="empty">Loading from OneClick…</div>';
   return h+siteCard(P)+countsCard(P)+ocFoot();
 }
+function ocQuoteHtml(){
+  var N=ocQNew().slice().sort(function(a,b){return String(ocV(b,'created_at')).localeCompare(String(ocV(a,'created_at')));});
+  var D=ocQuotes().filter(function(q){return String(q.status||'').toLowerCase()==='done';}).sort(function(a,b){return String(ocV(b,'done_at','created_at')).localeCompare(String(ocV(a,'done_at','created_at')));});
+  var seats=N.reduce(function(a,q){return a+(Number(q.seats)||0);},0),old=N.length?N[N.length-1]:null;
+  var k='<div class="kpis k4">'+kpi('New requests',String(N.length),'waiting for you',N.length>0)+kpi('Seats asked',String(seats),'in the new requests')+kpi('Done',String(D.length),'handled already')+kpi('Oldest new',old?ago(ocV(old,'created_at')):'—','')+'</div>';
+  var ph=function(q){var p=String(q.phone||'').trim();if(!p)return '<span class="muted">no phone</span>';var t=ocTel(p),w=ocWa(p);
+    return '<div class="ocph"><span>'+esc(p)+'</span>'+(t?'<a class="btn sm" href="tel:'+esc(t)+'">Call</a>':'')+(w?'<a class="btn sm ocwa" href="https://wa.me/'+esc(w)+'" target="_blank" rel="noopener">WhatsApp</a>':'')+'</div>';};
+  var row=function(q,done){return '<li class="ocqi'+(done?' done':'')+'"><div class="ocqm"><div class="ocqh"><b>'+esc(ocV(q,'email'))+'</b><span class="pill p-'+(String(q.plan).toLowerCase()==='pro'?'warn':'grey')+'">'+esc(ocPlanL(q.plan))+'</span><span class="pill p-grey">'+esc(q.seats||'?')+' seats</span>'+(done?'<span class="pill p-good">Done '+esc(ocDate(ocV(q,'done_at')))+'</span>':'')+'</div>'+
+    '<div class="muted">'+esc(ocDate(ocV(q,'created_at')))+' · '+esc(ago(ocV(q,'created_at')))+'</div>'+ph(q)+(q.note?'<div class="ocqn">'+esc(q.note)+'</div>':'')+'</div>'+
+    (done?'':'<div class="acts ocqa"><button class="btn sm primary" type="button" data-act="oc-qset" data-id="'+esc(q.id)+'">Set plan</button><button class="btn sm" type="button" data-act="oc-qdone" data-id="'+esc(q.id)+'">Done</button></div>')+'</li>';};
+  return k+'<section class="panel"><header><div><h2>Quote requests</h2><div class="muted">Customers who want more than 20 seats. Call or WhatsApp them, agree the price, then Set plan.</div></div></header>'+
+    (N.length?'<ul class="oclist ocq">'+N.map(function(q){return row(q,false);}).join('')+'</ul>':'<div class="empty">No new quote requests.</div>')+'</section>'+
+    (D.length?'<section class="panel ocdone"><header><div><h2>Done requests</h2><div class="muted">Already handled, newest first</div></div></header><ul class="oclist ocq">'+D.map(function(q){return row(q,true);}).join('')+'</ul></section>':'');
+}
+/* "Set plan": open the customer in Customers with the plan and seats of the request filled in; Save = set_customer */
+function ocQuoteSet(id){var q=ocQuotes().find(function(x){return String(x.id)===String(id);});if(!q)return;
+  var em=String(q.email||'').toLowerCase(),c=ocArr(st.oc.customers).find(function(x){return String(ocEmailOf(x)||'').toLowerCase()===em||(q.user_id&&x.user_id===q.user_id);});
+  if(!c){toast('No OneClick account with '+q.email+' yet. Ask them to sign in to the extension first.');return;}
+  st.ocPre={uid:c.user_id,quote:q.id};st.ocQ=ocEmailOf(c);st.ocCF='all';st.tab='occust';try{sessionStorage.setItem('zuluHqTab',st.tab);}catch(e){}viewApp();window.scrollTo(0,0);
+  var f=document.querySelector('form[data-form=oc-cust] input[name=user_id][value="'+String(c.user_id).replace(/"/g,'')+'"]');f=f&&f.form;if(!f)return;
+  var pl=String(q.plan||'').toLowerCase();if(pl==='basic'||pl==='pro')f.plan.value=pl;var se=Math.max(1,Math.min(500,Math.round(Number(q.seats)||1)));f.seats.value=String(se);
+  f.setAttribute('data-oc-dirty','1');var box=f.closest('.occ');box.classList.add('ocpre');
+  box.insertAdjacentHTML('afterbegin','<div class="ocprenote">From the quote request: '+esc(ocPlanL(pl))+', '+se+' seats. Set <b>Paid until</b> (and seats if you agreed others), then press <b>Save</b>.</div>');
+  try{f.paid_until.focus();}catch(e){}}
 function ocPayHtml(){
   var L=ocWaiting().slice().sort(function(a,b){return String(ocV(b,'created_at','at','date')).localeCompare(String(ocV(a,'created_at','at','date')));});
   var rows=L.map(function(p){var amt=ocNum(ocV(p,'amount')),sh=ocShould(p),low=sh!=null&&amt!=null&&amt<sh,pid=esc(ocV(p,'id','payment_id'));
@@ -1886,11 +1926,11 @@ function ocSetHtml(){
 }
 function ocLogHtml(){
   var A=ocArr(st.oc.audit).slice().sort(function(a,b){return String(ocV(b,'at','created_at')).localeCompare(String(ocV(a,'at','created_at')));});
-  var AL={'settings':'Settings saved','set customer':'Customer changed','confirm payment':'Payment confirmed','reject payment':'Payment rejected','remove team member':'Team member removed'};
+  var AL={'settings':'Settings saved','set customer':'Customer changed','confirm payment':'Payment confirmed','reject payment':'Payment rejected','remove team member':'Team member removed','quote done':'Quote request done'};
   var who=function(u){var c=ocArr(st.oc.customers).find(function(y){return y.user_id===u;});return c?ocEmailOf(c):'';};
   var txt=function(x){var a=String(ocV(x,'what','summary','change','text','action')||''),t=AL[a.toLowerCase()]||(a?a.charAt(0).toUpperCase()+a.slice(1):'');
     var d=x.details||x.changes||x.detail;
-    if(d&&typeof d==='object'&&!Array.isArray(d)){d=Object.assign({},d);var em=who(d.user)||who(d.owner);if(em)t+=' · '+em;delete d.user;delete d.owner;delete d.payment;
+    if(d&&typeof d==='object'&&!Array.isArray(d)){d=Object.assign({},d);var em=who(d.user)||who(d.owner);if(em)t+=' · '+em;delete d.user;delete d.owner;delete d.payment;delete d.quote;if(!em&&d.email){t+=' · '+d.email;}delete d.email;
       if(d.paid_until)d.paid_until=fmtD(ocDay(d.paid_until));if(d.trial_until)d.trial_until=fmtD(ocDay(d.trial_until));if(d.plan)d.plan=ocPlanL(d.plan);if(d.amount!=null)d.amount=ocRs(ocNum(d.amount));}if(d&&typeof d==='object'&&!Array.isArray(d)){var parts=Object.keys(d).slice(0,12).map(function(k){var v=d[k];if(v&&typeof v==='object')v=(v.from!=null||v.to!=null)?String(v.from==null?'—':v.from)+' → '+String(v.to==null?'—':v.to):'changed';if(v===null||v==='')v='none';return k.replace(/_/g,' ')+': '+v;});if(parts.length)t+=(t?' · ':'')+parts.join(' · ');}
     return t;};
   var src=function(x){var s=String(ocV(x,'source','by','via','from')).toLowerCase();return /hq/.test(s)?'HQ':s?'Admin page':'—';};
@@ -1904,7 +1944,9 @@ async function ocSubmit(f,k,d){
   if(k==='oc-cust'){
     var seats=Number(d.seats);if(!Number.isInteger(seats)||seats<1||seats>500){toast('Seats must be 1 to 500.');return;}
     await ocCall({action:'set_customer',user_id:String(d.user_id),plan:d.plan==='pro'?'pro':d.plan==='basic'?'basic':'none',seats:seats,paid_until:d.paid_until||null,trial_until:d.trial_until||null,note:String(d.note||'').trim()});
-    f.removeAttribute('data-oc-dirty');toast('Saved.');ocLoad(true);return;
+    f.removeAttribute('data-oc-dirty');var pre=st.ocPre&&st.ocPre.uid===String(d.user_id)?st.ocPre:null;st.ocPre=null;
+    if(pre){await ocLoad(true);openModal(sheetHead('Plan saved')+'<p>The plan is set. Mark the quote request as done?</p><div class="acts"><button class="btn primary" type="button" data-act="oc-qdone-go" data-id="'+esc(pre.quote)+'">Mark as done</button><button class="btn" type="button" data-act="close">Not now</button></div>');return;}
+    toast('Saved.');ocLoad(true);return;
   }
   if(k==='oc-set'){
     var S=(st.oc&&st.oc.settings)||{},sp=JSON.parse(JSON.stringify(S.seat_prices&&typeof S.seat_prices==='object'?S.seat_prices:{})),cl=JSON.parse(JSON.stringify(S.card_links&&typeof S.card_links==='object'?S.card_links:{}));
@@ -1953,6 +1995,9 @@ document.addEventListener('click',function(e){
   else if(a==='tk-back'){st.tkSel=0;st.thr=null;viewApp();}
   else if(a==='rail'){var ro1=document.documentElement.classList.toggle('rail'),rt=ro1?'Show the menu':'Hide the menu';try{localStorage.setItem('zuluHqRail',ro1?'1':'0');}catch(e){}b.title=rt;b.setAttribute('aria-label',rt);b.setAttribute('aria-expanded',String(!ro1));}
   else if(a==='oc-reload')ocLoad().then(function(){if(!st.ocErr)toast('Updated.');});
+  else if(a==='oc-qset')ocQuoteSet(b.getAttribute('data-id'));
+  else if(a==='oc-qdone'||a==='oc-qdone-go'){b.disabled=true;ocCall({action:'quote_done',quote_id:b.getAttribute('data-id')}).then(function(){if(a==='oc-qdone-go')closeModal();toast('Quote request marked as done.');ocLoad(true);},function(er){b.disabled=false;toast('Not saved: '+errMsg(er));});}
+  else if(a==='oc-qopen'){st.proj=OC_ID;st.tab='ocq';try{sessionStorage.setItem('zuluHqProj',st.proj);sessionStorage.setItem('zuluHqTab',st.tab);}catch(e){}viewApp();window.scrollTo(0,0);}
   else if(a==='oc-cf'){st.ocCF=b.getAttribute('data-f');ocFilter();}
   else if(a==='oc-lf'){st.ocLF=b.getAttribute('data-f');viewApp();}
   else if(a==='oc-find'){st.ocQ=b.getAttribute('data-email')||'';st.ocCF='all';st.tab='occust';viewApp();window.scrollTo(0,0);}
