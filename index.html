@@ -2806,6 +2806,23 @@ table.nodev .devcell{display:none}
 .rail .clg-rail img{max-width:100%;max-height:44px;object-fit:contain}
 html.railmini .rail .clg-rail{margin:2px 8px 10px;padding:4px}
 html.railmini .rail .clg-rail img{max-height:26px}
+
+/* 14f: password fields: same height, width and Show button on every page; fields in one row start at the same line */
+.form>.field{align-content:start}
+.pwwrap{position:relative;display:block;width:100%}
+.pwwrap>input{display:block;width:100%;box-sizing:border-box;padding-right:4.6rem}
+.pwwrap>.pwtoggle{position:absolute;top:50%;right:6px;transform:translateY(-50%);height:auto;min-height:0;margin:0;line-height:1.2;padding:.25rem .5rem;border-radius:6px;background:none;box-shadow:none}
+/* 14f: every box in a portal form has the same height (text, number, time, date, list, password), so two fields side by side line up
+   (owner's Attendance settings screenshot: start time / late fine type sat lower than the box next to them) */
+.form>.field>input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=color]),.form>.field>select,.form>.field>.pwwrap>input{height:40px;min-height:40px;box-sizing:border-box}
+/* 14f: sales daily report: Sales and Submitted at as two clear columns */
+th.dr-sales,td.dr-sales{text-align:center!important}
+th.dr-sub,td.dr-sub{padding-left:24px!important;white-space:nowrap}
+/* 14f: daily check-in row that is still saving */
+.fz-ci-saving{font-style:italic}
+/* 14f: on the desktop sign-in style screens every password box looks like the sign-in password box */
+html:root:root:root:root .login.g-login .logincard .pwwrap>input:not(#f_pin){height:54px!important;border-radius:16px!important;padding-left:52px!important;font-size:1rem!important;background-color:#fff!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2356617a' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4.5' y='10.5' width='15' height='10' rx='2.5'/%3E%3Cpath d='M8 10.5V7.5a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:18px center!important;background-size:20px 20px!important;border:1px solid #d7e0f0!important;box-shadow:0 2px 6px rgba(15,40,120,.06)!important;color:#0b1b4d!important;-webkit-text-fill-color:#0b1b4d!important;caret-color:#0b1b4d!important}
+html:root:root:root:root .login.g-login .logincard .pwwrap>input:not(#f_pin)::placeholder{color:#56617a!important;-webkit-text-fill-color:#56617a!important;opacity:1!important;letter-spacing:.06em;text-transform:uppercase;font-size:.9rem}
 </style>
 
 <div id="root"></div>
@@ -3881,10 +3898,10 @@ function pDailyReport(){
   '<section class="panel"><header><div><h2>'+(cur?'Report for '+esc(fmtD(date)):'New report')+'</h2></div></header><div class="pad">'+drFormHtml(cur,date)+'</div></section>'+
   '<section class="panel" id="myReportsPanel"><header><div><h2>My reports</h2><div class="muted small">'+plural(list.length,'report')+' · '+esc(rg.label)+'</div></div><div class="ovbar" style="margin:0"><div class="chips">'+chips+'</div>'+monthPick('md',rg.p==='Month'?ui.mdYm:'')+custom+'</div></header>'+
   '<div class="stats" id="myDrTotals" style="border:0;border-radius:0;border-bottom:1px solid var(--line)">'+statTile('Total calls',NUM.format(T.calls),plural(T.sheets,'sheet')+' worked')+statTile('Total pickups',NUM.format(T.pickups),T.calls?Math.round(T.pickups/T.calls*100)+'% of calls answered':'—')+statTile('Total sales',NUM.format(T.sales),T.pickups?Math.round(T.sales/T.pickups*100)+'% of pickups':'—')+statTile('Reports',String(list.length),esc(rg.label))+'</div>'+
-  (list.length?'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Date</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Pickup rate</th><th class="num">Sales</th><th>Submitted</th><th></th></tr></thead><tbody>'+
-    list.map(function(r){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(r.id)+'"><td><b>'+fmtD(r.date)+'</b></td><td class="num">'+srcCell(r)+'</td><td class="num">'+NUM.format(r.calls||0)+'</td><td class="num">'+NUM.format(r.pickups||0)+'</td><td class="num">'+pickRate(r)+'</td><td class="num"><b>'+NUM.format(r.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(r.submittedAt))+(r.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
+  (list.length?'<div class="tablewrap"><table style="min-width:760px"><thead><tr><th>Date</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Pickup rate</th><th class="num dr-sales">Sales</th><th class="dr-sub">Submitted at</th><th></th></tr></thead><tbody>'+
+    list.map(function(r){return '<tr class="rowlink" data-action="report-row" data-id="'+esc(r.id)+'"><td><b>'+fmtD(r.date)+'</b></td><td class="num">'+srcCell(r)+'</td><td class="num">'+NUM.format(r.calls||0)+'</td><td class="num">'+NUM.format(r.pickups||0)+'</td><td class="num">'+pickRate(r)+'</td><td class="num dr-sales"><b>'+NUM.format(r.sales||0)+'</b></td><td class="small dr-sub">'+(r.submittedAt?esc(fmtStamp(r.submittedAt)):'—')+(r.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
       '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(r.id)+'">View</button><button class="btn sm" type="button" data-action="dr-edit" data-date="'+esc(r.date)+'">Edit</button></div></td></tr>';}).join('')+
-    (list.length>1?'<tr class="total"><td>Total</td><td class="num">'+T.sheets+'</td><td class="num">'+NUM.format(T.calls)+'</td><td class="num">'+NUM.format(T.pickups)+'</td><td class="num">'+(T.calls?Math.round(T.pickups/T.calls*100)+'%':'—')+'</td><td class="num">'+NUM.format(T.sales)+'</td><td colspan="2"></td></tr>':'')+
+    (list.length>1?'<tr class="total"><td>Total</td><td class="num">'+T.sheets+'</td><td class="num">'+NUM.format(T.calls)+'</td><td class="num">'+NUM.format(T.pickups)+'</td><td class="num">'+(T.calls?Math.round(T.pickups/T.calls*100)+'%':'—')+'</td><td class="num dr-sales">'+NUM.format(T.sales)+'</td><td colspan="2"></td></tr>':'')+
     '</tbody></table></div>':'<div class="empty">'+(myReports().length?'No reports in this period.':'No reports yet.')+'</div>')+'</section>';
 }
 async function saveDailyReport(f){
@@ -8430,9 +8447,9 @@ function todaySalesPanel(){
     rows=agents.map(function(a){var x=reps.find(function(r){return r.empId===a.id;});
       if(!x)return '<tr class="quiet"><td><b>'+esc(a.name)+'</b></td><td colspan="5"><span class="pill p-delivered">'+(c.from===t?'Not submitted yet':'Not submitted')+'</span></td><td></td></tr>';
       done++;T.calls+=Number(x.calls)||0;T.pickups+=Number(x.pickups)||0;T.sales+=Number(x.sales)||0;T.sheets+=sheetsOf(x);
-      return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+esc(a.name)+'</b></td><td class="num">'+srcCell(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+' <span class="muted small">('+pickRate(x)+')</span></td><td class="num"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small">'+esc(fmtStamp(x.submittedAt))+(x.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
+      return '<tr class="rowlink" data-action="report-row" data-id="'+esc(x.id)+'"><td><b>'+esc(a.name)+'</b></td><td class="num">'+srcCell(x)+'</td><td class="num">'+NUM.format(x.calls||0)+'</td><td class="num">'+NUM.format(x.pickups||0)+' <span class="muted small">('+pickRate(x)+')</span></td><td class="num dr-sales"><b>'+NUM.format(x.sales||0)+'</b></td><td class="small dr-sub">'+(x.submittedAt?esc(fmtStamp(x.submittedAt)):'—')+(x.editedAt?' <span class="muted">(edited)</span>':'')+'</td>'+
         '<td><div class="rowact"><button class="btn sm" type="button" data-action="dr-view" data-id="'+esc(x.id)+'">View</button></div></td></tr>';}).join('');
-    head='<th>Sales agent</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num">Sales</th><th>Submitted</th><th></th>';
+    head='<th>Sales agent</th><th class="num">Sheets / MC age</th><th class="num">Calls</th><th class="num">Pickups</th><th class="num dr-sales">Sales</th><th class="dr-sub">Submitted at</th><th></th>';
   }else{
     rows=agents.map(function(a){
       var mine=reps.filter(function(r){return r.empId===a.id;}),s={calls:0,pickups:0,sales:0,sheets:0};
@@ -13895,7 +13912,7 @@ function pCheckin(){
   var autoBox=mine&&ui.nfCiAuto&&today?'<div class="fz-warn fz-ci-auto"><b>You just checked in. Now set today\'s status for your drivers.</b> '+(left?plural(left,'driver')+' still to do.':'All done for today.')+' <button class="btn sm" type="button" data-action="nf-ci-later">Later</button></div>':'';
   var tr=rows.map(function(r){
     var st=canMark?'<span class="fz-acts">'+NF_ST.map(function(s){return '<button type="button" class="chip fz-chip" data-action="nf-ci-set" data-id="'+esc(r.driver_id)+'" data-st="'+esc(s)+'" aria-pressed="'+(r.status===s)+'">'+esc(s)+'</button>';}).join('')+'<button type="button" class="chip fz-chip" data-action="nf-ci-note" data-id="'+esc(r.driver_id)+'">+ Note</button></span>':(r.status?nfPill(r.status,NF_ST_CLS[r.status]):nfPill('Not reached','p-overdue'));
-    return ['<b>'+esc(r.name||'')+'</b><div class="small muted">'+esc(r.mc||'')+'</div>',esc(r.dispatcher||'—'),st,esc(r.note||'—'),esc(r.at?fmtStamp(r.at):'—')];});
+    return ['<b>'+esc(r.name||'')+'</b><div class="small muted">'+esc(r.mc||'')+'</div>',esc(r.dispatcher||'—'),st,esc(r.note||'—'),(NF.ciPend&&NF.ciPend[r.driver_id]?'<span class="muted small fz-ci-saving">Saving…</span>':esc(r.at?fmtStamp(r.at):'—'))];});
   var byDisp='';
   if(!mine&&!sal){var g={};rows.forEach(function(r){var k=r.dispatcher||'—';g[k]=g[k]||{n:0,d:0};g[k].n++;if(r.status)g[k].d++;});
     byDisp=nfPanel('By dispatcher',nfTable(['Dispatcher','Drivers','Reached','Missed'],Object.keys(g).sort().map(function(k){var m=g[k].n-g[k].d;return [esc(k),g[k].n,g[k].d,m?'<b class="fz-bad">'+m+'</b>':'0'];})));}
@@ -13903,11 +13920,35 @@ function pCheckin(){
     nfStats([['Reached',done,'of '+plural(rows.length,'driver')],['Missed',left,today?'so far today':'that day'],['Got a load',cnt['Got a load'],'drivers'],['Need a load',cnt['Needs a load'],'free trucks to fill']])+
     nfPanel(fmtD(day),nfTable(['Driver','Dispatcher','Status','Note','When'],tr,900,mine?'No drivers are given to you yet.':'No drivers to show.'),dayBtns)+byDisp;
 }
+/* 14f: the chosen status shows at once; the save runs in the background, one call at a time per driver (the newest choice wins);
+   a click on the status that is already set makes no call; if the save fails the row goes back to the saved value with a message. */
+function nfCiRow(day,id){var c=NF.ci[day];return c&&(c.rows||[]).filter(function(x){return x.driver_id===id;})[0];}
+function nfCiPaint(){if(ui.page==='fzcheckin')render();}
 function nfCiSave(id,st,note){
-  var day=nfCiDay(),c=NF.ci[day];if(!c||!c.can_mark)return;
-  nfRpc('zulu_checkin_set',{p_driver:id,p_status:st,p_note:note}).then(function(d){
-    (c.rows||[]).forEach(function(r){if(r.driver_id===id){r.status=d.status;r.note=d.note;r.at=d.at;r.by=session.name||'';}});if(ui.page==='fzcheckin')render();
-  },function(e){toast(nfMsg(e)==='off'?'Not set up on the server yet.':nfMsg(e));});
+  var day=nfCiDay(),c=NF.ci[day];if(!c||!c.can_mark||day!==c.today)return;
+  var r=nfCiRow(day,id);if(!r)return;
+  var P=NF.ciPend||(NF.ciPend={}),q=P[id];
+  if(!q&&(st==null||st===r.status)&&(note==null||note===(r.note||'')))return;
+  if(!q)q=P[id]={day:day,base:{status:r.status,note:r.note,at:r.at,by:r.by},next:null,busy:false};
+  if(st!=null)r.status=st;if(note!=null)r.note=note;
+  q.next={st:st!=null?st:(q.next?q.next.st:null),note:note!=null?note:(q.next?q.next.note:null)};
+  nfCiPaint();
+  if(!q.busy)nfCiSend(id);
+}
+function nfCiSend(id){
+  var P=NF.ciPend||{},q=P[id];if(!q||!q.next)return;
+  var job=q.next;q.next=null;q.busy=true;
+  nfRpc('zulu_checkin_set',{p_driver:id,p_status:job.st,p_note:job.note}).then(function(d){
+    q.busy=false;d=d||{};q.base={status:d.status,note:d.note,at:d.at,by:session&&session.name||''};
+    if(q.next){nfCiSend(id);return;}
+    delete P[id];var r=nfCiRow(q.day,id);if(r){r.status=d.status;r.note=d.note;r.at=d.at;r.by=q.base.by;}
+    nfCiPaint();
+  },function(e){
+    q.busy=false;delete P[id];var r=nfCiRow(q.day,id);
+    if(r){r.status=q.base.status;r.note=q.base.note;r.at=q.base.at;r.by=q.base.by;}
+    nfCiPaint();
+    var m=nfMsg(e);toast(m==='off'?'Not set up on the server yet.':'Not saved'+(r&&r.name?' for '+r.name:'')+': '+m+' The status is back to what it was. Please try again.');
+  });
 }
 
 /* ---------- Leaderboard (Dispatch) ---------- */
@@ -14097,7 +14138,6 @@ pageHtml=function(){
   if(p!=='fzcheckin')ui.nfCiAuto=false;
   if(session&&NF_PAGES[p]&&rolePages().indexOf(p)>-1)return NF_PAGES[p]();
   var h=nfPage0.apply(this,arguments);
-  if(p==='overview'||p==='salesdash')h=nfNewBar()+h;
   return h;
 };
 
@@ -14937,10 +14977,10 @@ function glDeco(){
     var pl=card.querySelector('.plate'),side=document.createElement('aside');
     side.className='g-lside';
     side.innerHTML='<div class="g-lplate"></div><span class="g-leyb"><i></i>Dispatch management platform</span><h1>Dispatch office,<br><em>one clean portal.</em></h1>'+
-      '<p>Loads, drivers, invoices, payroll aur attendance — sab kuch aik jagah.</p>'+
+      '<p>Loads, drivers, invoices, payroll and attendance, all in one place.</p>'+
       '<div class="g-lfeat"><div><u>'+glSvg('truck')+'</u><b>Loads</b><span>and drivers</span></div><div><u>'+glSvg('receipt')+'</u><b>Invoices</b><span>and payments</span></div><div><u>'+glSvg('users')+'</u><b>Team</b><span>payroll · attendance</span></div></div>'+
       '<div class="g-lfoot"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Secure, encrypted sign-in</span><span>© 2026 Haul Mate. All rights reserved.</span></div>';
-    (function(){var e=card.querySelector('#f_email'),q=card.querySelector('#f_pin');if(e&&!e.getAttribute('placeholder'))e.setAttribute('placeholder','Email');if(q&&!q.getAttribute('placeholder'))q.setAttribute('placeholder','Password');})();
+    (function(){var e=card.querySelector('#f_email'),q=card.querySelector('#f_pin');if(e&&!e.getAttribute('placeholder'))e.setAttribute('placeholder','Email');if(q&&!q.getAttribute('placeholder'))q.setAttribute('placeholder','Password');card.querySelectorAll('.pwwrap>input').forEach(function(x){if(x.id==='f_pin'||x.getAttribute('placeholder'))return;var s=x.closest('.field');s=s&&s.querySelector(':scope>span');if(s)x.setAttribute('placeholder',s.textContent.trim());});})();
     if(pl)side.firstChild.appendChild(pl.cloneNode(true));
     l.insertBefore(side,card);l.classList.add('g-login');
     if(!card.querySelector('input,button,select,textarea')){l.classList.add('g-loading');
@@ -14948,9 +14988,9 @@ function glDeco(){
       ld.innerHTML='<span class="g-lbar" aria-hidden="true"><i></i></span><span>Loading your data…</span>';side.appendChild(ld);gWasLogin=1;}
     if(card.getAttribute('data-form')==='login'&&!card.querySelector('.g-lwel')){
       var w=document.createElement('div');w.className='g-lwel';
-      w.innerHTML='<h2>Welcome back <span aria-hidden="true">👋</span></h2><p>Apne portal account se sign in karein</p>';
+      w.innerHTML='<h2>Welcome back <span aria-hidden="true">👋</span></h2><p>Sign in to your portal account</p>';
       var f=card.querySelector('.field');card.insertBefore(w,f||card.children[1]||null);
-      var n=document.createElement('p');n.className='g-lnote';n.innerHTML='<span aria-hidden="true">🔒</span> Admin aur accountant ke liye 2-step code zaroori hai';
+      var n=document.createElement('p');n.className='g-lnote';n.innerHTML='<span aria-hidden="true">🔒</span> Admin and accountant logins need the 2-step code';
       var ps=card.querySelectorAll(':scope > p.muted.small'),last=ps.length?ps[ps.length-1]:null;card.insertBefore(n,last);
     }
   }
