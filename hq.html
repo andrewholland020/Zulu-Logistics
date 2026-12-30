@@ -722,7 +722,8 @@ try{var t0=sessionStorage.getItem('zuluHqTab');if(t0==='settings')t0='paymethod'
 try{var hm=/^#ticket=(\d+)$/.exec(location.hash||'');if(hm){st.hash=hm[1];st.tab='messages';history.replaceState(null,'',location.pathname);}}catch(e){}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function money(n,cur){var v=Number(n)||0,a=Math.abs(v);if(cur==='PKR')return (v<0?'-':'')+'Rs '+a.toLocaleString('en-US',{maximumFractionDigits:0});return (v<0?'-$':'$')+a.toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});}
+/* 13x: every HQ price, fee and payment is in US dollars ($) */
+function money(n,cur){var v=Number(n)||0,a=Math.abs(v);return (v<0?'-$':'$')+a.toLocaleString('en-US',{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});}
 function fmtDT(s){var d=new Date(s);return isNaN(d)?'':d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});}
 function fmtD(s){if(!s)return '';var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));if(!m)return '';return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});}
 function ymLabel(ym){var m=/^(\d{4})-(\d{2})$/.exec(ym||'');return m?new Date(+m[1],+m[2]-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'}):ym;}
@@ -792,6 +793,7 @@ async function load(quiet){
   try{var rr=await Promise.all([sb.rpc('zulu_hq_overview'),sb.rpc('zulu_hq_tickets'),sb.rpc('zulu_hq_payments'),sb.rpc('zulu_hq_users'),sb.rpc('zulu_hq_plans'),st.lg&&quiet?null:lgLoad()]);var r=rr[0];st.busy=false;
     if(rr[4]&&!rr[4].error&&rr[4].data){st.up=rr[4].data;st.upErr='';}else if(rr[4]&&rr[4].error)st.upErr=upErrTxt(rr[4].error);
     maintReload().then(function(){if(st.tab==='userplans'&&$('modal').hidden)viewApp();});
+    delOfficesLoad().then(function(){if(st.tab==='payments'&&$('modal').hidden&&(st.delOffs||[]).length)viewApp();});
     var arr=function(x){return x&&!x.error&&Array.isArray(x.data)?x.data:null;};
     st.tk=arr(rr[1]);st.pays=arr(rr[2]);st.us=arr(rr[3]);
     if(r.error){if(/only for the owner|JWT|session/i.test(errMsg(r.error))){viewLogin('Please sign in again.');return;}st.err=errMsg(r.error);}else{st.err='';st.o=r.data;}
@@ -878,11 +880,11 @@ function payState(o){
   if(p>0)return {c:'warn',t:'Part '+money(p,cu)+' of '+money(o.price,cu)};
   return {c:'bad',t:'Unpaid '+money(o.price,cu)};
 }
-/* totals per currency: {USD:..,PKR:..} → "$296 · Rs 13,500" */
-function addCur(t,cu,n){cu=cu==='PKR'?'PKR':'USD';t[cu]=(t[cu]||0)+(Number(n)||0);return t;}
-function curL(t){var a=[];if(t.USD)a.push(money(t.USD,'USD'));if(t.PKR)a.push(money(t.PKR,'PKR'));return a.length?a:['$0'];}
+/* totals (13x: US dollars only): {USD:..} → "$296" */
+function addCur(t,cu,n){t.USD=(t.USD||0)+(Number(n)||0);return t;}
+function curL(t){return [money(t.USD||0,'USD')];}
 function curH(t){return curL(t).map(esc).join('<br>');}
-function fmtCur(t){var a=[];if(t.USD)a.push(money(t.USD,'USD'));if(t.PKR)a.push(money(t.PKR,'PKR'));return a.length?a.join(' · '):'$0';}
+function fmtCur(t){return money(t.USD||0,'USD');}
 
 /* ---------- projects ---------- */
 function projs(){return (st.o&&st.o.projects)||[];}
@@ -969,7 +971,7 @@ var KS={'Basic':['','users'],'Pro':['purple','userplans'],'Customers':['','custo
 var HI={subs:'payments',overview:'grid',customers:'customers',userplans:'userplans',messages:'messages',payments:'payments',users:'users',projects:'projects',paymethod:'paymethod'};
 /* after each draw: icons on panel titles, initials on names, marks on ways to pay (look only) */
 var PI=[[/^Daily report/,'cal'],[/^Projects|^By project/,'projects'],[/^Website of/,'okc'],[/and their plans/,'userplans'],[/requests/,'spark'],[/Offices and their logins/,'users'],[/Maintenance/,'wrench'],[/Price list/,'tag'],[/Card payments/,'payments'],[/payment details/,'paymethod'],[/notice email/,'mail'],[/All payments/,'list'],[/users$/,'users'],[/^(Offices|Customers)$/,'customers'],[/\d{4}$/,'cal']];
-var WAY={'Zelle':['z','Z'],'Cash App':['c','$'],'JazzCash':['j','J'],'Easypaisa':['e','e'],'Bank transfer':['b','']};
+var WAY={'Bank transfer':['b',''],'Card (Stripe)':['',''] };  /* 13x: the only two ways to pay */
 function deco(){
   document.querySelectorAll('.panel>header').forEach(function(h){var t=h.querySelector('h2');if(!t||h.querySelector('.pic'))return;var x=t.textContent.trim(),k='bars';PI.some(function(p){if(p[0].test(x)){k=p[1];return true;}});h.insertAdjacentHTML('afterbegin','<span class="pic">'+GI[k]+'</span>');});
   document.querySelectorAll('main td[data-l=Office]:first-child,main td[data-l=Customer]:first-child,main td[data-l=Project]:first-child,main td[data-l=Name],#modal td[data-l=Name]').forEach(function(d){var b=d.querySelector('b');if(!b||d.querySelector('.rav')||d.closest('.ulist')&&d.getAttribute('data-l')!=='Name')return;var n=b.textContent,s=0;for(var i=0;i<n.length;i++)s=(s*31+n.charCodeAt(i))%997;
@@ -1131,13 +1133,13 @@ function viewOverview(){
   }
   /* the 7 figures in 5 cards; "vs last month" and "new" are counted from the recorded payments and start dates */
   var ymP=addYm(ymO,-1),was={};(st.pays||[]).forEach(function(p){if(p.month===ymP&&soldL.some(function(x){return x.id===p.office_id;}))addCur(was,p.currency,p.amount);});
-  var cu1=got.USD||was.USD?'USD':'PKR',g1=got[cu1]||0,w1=was[cu1]||0,pc=w1?Math.round((g1-w1)/w1*100):null;
+  var cu1='USD',g1=got[cu1]||0,w1=was[cu1]||0,pc=w1?Math.round((g1-w1)/w1*100):null;
   var newC=liveSold.filter(function(x){return startYm(x)===ymO;}).length,offC=soldL.length-liveSold.length;
   h+='<div class="kpis">'+
       kpi(P&&P.kind==='portal'?'Offices sold':'Customers',String(liveSold.length),'',true,(newC?'<span class="up">↑ '+newC+' new</span> this month<br>':'')+(liveSold.length?basic+' Basic, '+pro+' Pro':'None yet')+(offC?'<br>'+offC+' paused or cancelled':''))+
       kpi('Users',users==null?'—':String(users),'',false,users==null?'No logins yet':'<span class="up">'+esc(online)+' online</span> right now<br>'+(P?(P.kind==='portal'?'logins in all offices':'accounts'):'in all projects'))+
       kpi('Monthly income',curL(mrr),'',false,'<span title="One-time payments are not counted">Yearly counted ÷ 12</span>'+(freeN?'<br>'+freeN+' free':''))+
-      kpi('Collected',curL(got),'',false,(pc==null?esc(ymLabel(o.month)):'<span class="'+(pc<0?'dn':'up')+'">'+(pc<0?'↓ ':'↑ ')+Math.abs(pc)+'%</span> vs last month'+(got.PKR&&got.USD?' ($)':''))+'<br>'+(oweN?'<span class="ow">'+esc(fmtCur(owe).replace(' · ',' + '))+'</span> still to collect ('+oweN+')':'<span class="ok">'+GI.okc+'Everyone has paid</span>'))+
+      kpi('Collected',curL(got),'',false,(pc==null?esc(ymLabel(o.month)):'<span class="'+(pc<0?'dn':'up')+'">'+(pc<0?'↓ ':'↑ ')+Math.abs(pc)+'%</span> vs last month')+'<br>'+(oweN?'<span class="ow">'+esc(fmtCur(owe).replace(' · ',' + '))+'</span> still to collect ('+oweN+')':'<span class="ok">'+GI.okc+'Everyone has paid</span>'))+
       kpi('Health',bad?bad+' need help':warn?warn+' to watch':'All good','',false,bad?'Not working or many problems'+(warn?'<br>'+warn+' to watch':''):warn?'Open problems or not used':'<span class="ok">'+GI.okc+'Everything is working</span>',bad?'red':warn?'orange':'')+
     '</div>'+
     ((!P||isOc(P))?ocQuoteNotice():'')+(newTk(true)&&(!P||P.kind==='portal')?'<div class="notice"><b>'+newTk(true)+(newTk(true)===1?' new message':' new messages')+' from offices.</b><button class="btn sm primary" type="button" data-act="'+(P?'ptab':'tab')+'" data-tab="messages">Open Messages</button></div>':'')+
@@ -1254,20 +1256,19 @@ function viewUserPlans(){
   /* 12u Part 3: maintenance fee per office (paid each time the office asks for a change or a fix) */
   var mt=st.maint;
   var mrows=mt&&!mt.err?mt.list.map(function(x){
-    var shown=x.usd!=null?money(x.usd,'USD'):x.pkr!=null?money(x.pkr,'PKR'):'';
+    var shown=x.usd!=null?money(x.usd,'USD'):'';
     return '<tr><td data-l="Office"><b>'+esc(x.name)+'</b><div class="small2">'+esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status||'')+'</div></td>'+
       '<td data-l="$" class="num">'+(x.usd!=null?esc(money(x.usd,'USD')):'<span class="muted">—</span>')+'</td>'+
-      '<td data-l="Rs" class="num">'+(x.pkr!=null?esc(money(x.pkr,'PKR')):'<span class="muted">—</span>')+'</td>'+
       '<td data-l="Office sees">'+(x.own?'<span class="pill p-grey">our office</span>':shown?'<b>'+esc(shown)+'</b> / request':'<span class="muted">not set</span>')+(x.note?'<div class="small2">'+esc(x.note)+'</div>':'')+'</td>'+
       '<td class="actc">'+(x.own?'':'<button class="btn sm" type="button" data-act="up-maint" data-id="'+x.id+'">Set fee</button>')+'</td></tr>';}).join(''):'';
-  h+='<section class="panel"><header><div><h2>Maintenance fee per office</h2><div class="muted">What an office pays each time it asks you for maintenance (a change or a fix to its portal). Each office has its own fee. Only $ set → $, only Rs → Rs, both set → the office sees the $ amount. The office sees only its own fee, on its own card in Plans &amp; pricing.</div></div></header>'+
+  h+='<section class="panel"><header><div><h2>Maintenance fee per office</h2><div class="muted">What an office pays each time it asks you for maintenance (a change or a fix to its portal). Each office has its own fee, in US dollars ($). The office sees only its own fee, on its own card in Plans &amp; pricing.</div></div></header>'+
     (!mt?'<div class="empty">Loading…</div>':mt.err?'<div class="empty">'+esc(mt.err)+'</div>':
-     mrows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th class="num">$</th><th class="num">Rs</th><th>Office sees</th><th></th></tr></thead><tbody>'+mrows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
-  /* price list: Monthly, Yearly and One time (12x), each Basic / Pro in $ and Rs */
+     mrows?'<div class="tw"><table class="cards"><thead><tr><th>Office</th><th class="num">Fee ($)</th><th>Office sees</th><th></th></tr></thead><tbody>'+mrows+'</tbody></table></div>':'<div class="empty">No offices yet.</div>')+'</section>';
+  /* price list: Monthly, Yearly and One time (12x), each Basic / Pro in $ (13x: US dollars only) */
   var inp=function(t,k){var v=t[k];return '<input name="'+k+'_'+t.tier+'" inputmode="decimal" placeholder="not set" value="'+esc(v==null?'':v)+'" aria-label="'+esc(k)+' '+esc(upRange(t))+'">';};
-  var block=function(title,sub,s){return '<h3 class="upcyc">'+esc(title)+' <span class="muted">'+esc(sub)+'</span></h3><div class="tw"><table><thead><tr><th>Users</th><th>Basic $</th><th>Pro $</th><th>Basic Rs</th><th>Pro Rs</th></tr></thead><tbody>'+
-    (u.tiers||[]).map(function(t){return '<tr><td><b>'+esc(UP_N[t.tier-1])+'</b><div class="small2">'+esc(upRange(t))+'</div></td><td>'+inp(t,'basic'+s+'_usd')+'</td><td>'+inp(t,'pro'+s+'_usd')+'</td><td>'+inp(t,'basic'+s+'_pkr')+'</td><td>'+inp(t,'pro'+s+'_pkr')+'</td></tr>';}).join('')+'</tbody></table></div>';};
-  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">The price of each plan for a Monthly, a Yearly and a One time subscription. An office sees only the prices of its own subscription (you choose it in Edit office). Only Rs set → Rs, only $ set → $, both set → the $ price. Empty = not for sale yet ("Price not set yet").</div></div></header>'+
+  var block=function(title,sub,s){return '<h3 class="upcyc">'+esc(title)+' <span class="muted">'+esc(sub)+'</span></h3><div class="tw"><table><thead><tr><th>Users</th><th>Basic ($)</th><th>Pro ($)</th></tr></thead><tbody>'+
+    (u.tiers||[]).map(function(t){return '<tr><td><b>'+esc(UP_N[t.tier-1])+'</b><div class="small2">'+esc(upRange(t))+'</div></td><td>'+inp(t,'basic'+s+'_usd')+'</td><td>'+inp(t,'pro'+s+'_usd')+'</td></tr>';}).join('')+'</tbody></table></div>';};
+  h+='<section class="panel"><header><div><h2>Price list</h2><div class="muted">The price of each plan for a Monthly, a Yearly and a One time subscription. An office sees only the prices of its own subscription (you choose it in Edit office). All prices are in US dollars ($). Empty = not for sale yet ("Price not set yet").</div></div></header>'+
     '<form data-form="up-prices" class="pad uppl" autocomplete="off">'+
     block('Monthly','paid every month','')+block('Yearly','paid once a year','_year')+block('One time','paid once, then no more payments','_once')+
     '<p class="muted" style="font-size:13px">Enterprise (50+ users): own price per office (Send offer). Changing the list does not change what an office pays now; it counts when an office picks a plan (or when you press Change plan → Use the list price).</p>'+
@@ -1281,8 +1282,8 @@ function upOfficeForm(x){
     '<p class="muted" style="font-size:13px;margin:0">Now: '+esc(upPlanTxt(x))+' · '+esc(x.users)+' logins in use · '+(Number(x.price)>0?esc(priceTxt(x)):'no price')+' · '+esc(CYC_L[cyc(x)])+' subscription</p>'+
     '<label class="field"><span>Users plan</span><select name="tier" id="upTier">'+opt(0,'No limit')+t.map(function(r){return opt(r.tier,UP_N[r.tier-1]+' · '+upRange(r));}).join('')+opt(5,'Custom (more than 50 users)')+'</select></label>'+
     '<div id="upCustom"'+(cur===5?'':' hidden')+'><label class="field"><span>Max logins (more than 50)</span><input name="max" type="number" min="51" max="100000" step="1" value="'+esc(x.custom_max||'')+'"></label>'+
-    '<label class="field"><span>Price '+esc(cycWord(x))+' ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" value="'+esc(x.custom_price==null?'':x.custom_price)+'"></label></div>'+
-    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', '+esc(CYC_L[cyc(x)])+', $ if set, else Rs)</label>'+
+    '<label class="field"><span>Price '+esc(cycWord(x))+' ($)</span><input name="price" type="number" min="0" step="0.01" value="'+esc(x.custom_price==null?'':x.custom_price)+'"></label></div>'+
+    '<label id="upList" style="display:flex;gap:8px;align-items:center;margin:6px 0 14px"'+(cur===5?' hidden':'')+'><input type="checkbox" name="uselist" value="1" checked> Use the price list price ('+(x.plan==='basic'?'Basic':'Pro')+', '+esc(CYC_L[cyc(x)])+', $)</label>'+
     (x.users>0?'<p class="muted" style="font-size:13px">If the new plan allows fewer logins than they have now, nobody is removed; they just cannot add new logins.</p>':'')+
     '<button class="btn primary" type="submit">Save</button></form>');
   var s=$('upTier');if(s)s.addEventListener('change',function(){var c=s.value==='5';$('upCustom').hidden=!c;$('upList').hidden=c||s.value==='0';});
@@ -1292,7 +1293,7 @@ function upOfferForm(q){
   openModal(sheetHead('Offer · '+q.office)+'<form data-form="up-offer" autocomplete="off"><input type="hidden" name="id" value="'+q.id+'">'+
     '<p class="muted" style="font-size:13px;margin:0">They asked for about <b>'+esc(q.users)+'</b> logins.</p>'+
     '<label class="field"><span>Max logins (more than 50)</span><input name="max" type="number" min="51" max="100000" step="1" required value="'+esc(q.offer_max||Math.max(51,Number(q.users)||51))+'"></label>'+
-    '<label class="field"><span>Price a month ('+(q.currency==='PKR'?'Rs':'$')+')</span><input name="price" type="number" min="0" step="0.01" required value="'+esc(q.offer_price==null?'':q.offer_price)+'"></label>'+
+    '<label class="field"><span>Price a month ($)</span><input name="price" type="number" min="0" step="0.01" required value="'+esc(q.offer_price==null?'':q.offer_price)+'"></label>'+
     '<p class="muted" style="font-size:13px">The office gets this custom plan at once and sees it on its Plans &amp; pricing page. Tell them by email or WhatsApp too.</p>'+
     '<button class="btn primary" type="submit">Send offer</button></form>');
 }
@@ -1303,11 +1304,9 @@ async function maintReload(){
 }
 function maintForm(x){
   openModal(sheetHead('Maintenance fee · '+x.name)+'<form data-form="up-maint" autocomplete="off"><input type="hidden" name="id" value="'+x.id+'">'+
-    '<p class="muted" style="font-size:13px;margin:0">Paid by this office each time it asks for maintenance (a change or a fix). Leave both empty for no fee.</p>'+
+    '<p class="muted" style="font-size:13px;margin:0">Paid by this office each time it asks for maintenance (a change or a fix). Leave it empty for no fee.</p>'+
     '<label class="field"><span>Fee in $ (per request)</span><input name="usd" type="number" min="0" max="10000000" step="0.01" placeholder="not set" value="'+esc(x.usd==null?'':x.usd)+'"></label>'+
-    '<label class="field"><span>Fee in Rs (per request)</span><input name="pkr" type="number" min="0" max="10000000" step="1" placeholder="not set" value="'+esc(x.pkr==null?'':x.pkr)+'"></label>'+
     '<label class="field"><span>Note for the office (optional)</span><textarea name="note" maxlength="300" rows="3" placeholder="For example: Includes up to 2 hours of changes">'+esc(x.note||'')+'</textarea></label>'+
-    '<p class="muted" style="font-size:13px">If both are set, the office sees the $ amount.</p>'+
     '<button class="btn primary" type="submit">Save fee</button></form>');
 }
 async function upReload(){var r=await sb.rpc('zulu_hq_plans');if(!r.error){st.up=r.data;st.upErr='';}else st.upErr=upErrTxt(r.error);}
@@ -1320,13 +1319,12 @@ function viewProjects(){
       '<td data-l="Type">'+esc(KIND_L[p.kind]||p.kind)+'</td>'+
       '<td data-l="Website">'+(p.url?esc(String(p.url).replace(/^https:\/\//,'').replace(/\/$/,'')):'<span class="muted">none yet</span>')+'</td>'+
       '<td data-l="Status"><div class="health"><span class="dot d-'+hh.c+'"></span>'+esc(hh.t)+'</div></td>'+
-      '<td data-l="Currency">'+(p.currency==='PKR'?'Rs':'$')+'</td>'+
       '<td data-l="Customers" class="num">'+cs.length+'</td>'+
       '<td class="actc"><div class="acts"><button class="btn sm" type="button" data-act="proj-open" data-p="'+esc(p.id)+'">Open</button><button class="btn sm" type="button" data-act="proj-edit" data-p="'+esc(p.id)+'">Settings</button></div></td></tr>';}).join('');
   return '<div class="head"><div><h1>Manage projects</h1><div class="sub">The products you sell. Each one has its own customers, payments and website check.</div></div>'+
     '<div class="acts"><button class="btn orange" type="button" data-act="proj-new">+ Add project</button></div></div>'+
-    '<section class="panel"><header><div><h2>Projects</h2><div class="muted">Open = its own page · Settings = name, website link, currency, notes</div></div></header>'+
-    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Project</th><th>Type</th><th>Website</th><th>Status</th><th>Currency</th><th class="num">Customers</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No projects yet. Add the first one with "+ Add project".</div>')+'</section>';
+    '<section class="panel"><header><div><h2>Projects</h2><div class="muted">Open = its own page · Settings = name, website link, notes · all prices in US dollars ($)</div></div></header>'+
+    (rows?'<div class="tw"><table class="cards"><thead><tr><th>Project</th><th>Type</th><th>Website</th><th>Status</th><th class="num">Customers</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No projects yet. Add the first one with "+ Add project".</div>')+'</section>';
 }
 
 /* ---------- Payment method section: your payment details (PAY NOW page) + the payment notice email ---------- */
@@ -1338,18 +1336,16 @@ function viewPayMethod(){
   return '<div class="head"><div><h1>Payment method</h1><div class="sub">How customers pay you, and the email they get when a payment is due</div></div></div>'+
     /* 13g: Stripe card payments, chosen per customer */
     '<section class="panel"><header><div><h2>Card payments (Stripe) <span class="pill '+(cardN.length?'p-good':'p-grey')+'">'+cardN.length+' '+(cardN.length===1?'customer':'customers')+'</span></h2><div class="muted">'+
-      'You choose per customer: Customers → Edit → <b>PAY NOW page shows</b> → <b>Card only (Stripe)</b>. Those customers see only "Pay with card"; the payment is recorded here by itself and a paused customer opens again at once. All other customers see the payment details below.'+
+      'You choose per customer: Customers → Edit → <b>PAY NOW page shows</b> → <b>Card (Stripe)</b>. Those customers see only "Pay with card"; the payment is recorded here by itself and a paused customer opens again at once. All other customers pay by bank transfer (details below).'+
       (cardN.length?'<div style="margin-top:6px">On card: '+cardN.map(function(o){return '<b>'+esc(o.name)+'</b> ('+esc(projOf(o.project_id).name)+')';}).join(', ')+'</div>':'')+
       '<div style="margin-top:6px">Before the first customer: the Stripe keys must be in Supabase → Edge Functions → Secrets. Never paste them in a chat or an email.</div></div></div>'+
       '<a class="btn sm" href="hq-pay.html?t=samplecard" target="_blank" rel="noopener">See the card PAY NOW page</a></header></section>'+
-    '<section class="panel"><header><div><h2>Your payment details</h2><div class="muted">Shown on the PAY NOW page (the button in the payment notice email) of customers that are <b>not</b> on card. Leave a way empty and it is not shown.</div></div><button class="btn sm" type="button" data-act="paydet">Edit payment details</button></header>'+
+    '<section class="panel"><header><div><h2>Your payment details</h2><div class="muted">HQ takes only two ways to pay: <b>Bank transfer</b> and <b>Card</b>. Customers that are not on card see your bank details on the PAY NOW page (the button in the payment notice email).</div></div><button class="btn sm" type="button" data-act="paydet">Edit bank details</button></header>'+
     '<div class="tw"><table class="cards"><thead><tr><th>Way to pay</th><th>Details</th></tr></thead><tbody>'+
-      '<tr><td colspan="2" class="muted" style="font-size:12.5px;padding-top:12px">Customers paying in $</td></tr>'+
-      row('Zelle',[c.pay_zelle,c.pay_zelle_name].filter(Boolean).join(' · '))+row('Cash App',c.pay_cashtag?'$'+c.pay_cashtag:'')+row('Other way ($)',c.pay_to_usd)+
-      '<tr><td colspan="2" class="muted" style="font-size:12.5px;padding-top:12px">Customers paying in Rs</td></tr>'+
-      row('JazzCash',[c.pay_jazz_no,c.pay_jazz_name].filter(Boolean).join(' · '))+row('Easypaisa',[c.pay_easy_no,c.pay_easy_name].filter(Boolean).join(' · '))+row('Bank transfer',bank)+row('Other way (Rs)',c.pay_to_pkr)+
+      row('Bank transfer',bank)+
+      '<tr><td data-l="Way to pay"><b>Card (Stripe)</b></td><td data-l="Details">Visa / Mastercard on Stripe\'s page, for the customers set to Card (above)</td></tr>'+
     '</tbody></table></div>'+
-    '<div class="ntopen" style="padding:10px 18px 16px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the $ PAY NOW page</a> <a class="btn sm" href="hq-pay.html?t=samplers" target="_blank" rel="noopener">See the Rs PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample page with your saved details)</span></div></section>'+
+    '<div class="ntopen" style="padding:10px 18px 16px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the bank transfer PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample page with your saved details)</span></div></section>'+
     '<section class="panel"><header><div><h2>Payment notice email</h2><div class="muted">'+(c.notice_on===false?'<b>Off.</b> Late customers are not emailed or paused; you only get an alert.':'On the payment day, a customer that has not paid gets this email; 24 hours later it is paused until you record the payment.')+'</div></div><button class="btn sm" type="button" data-act="notice">Edit email</button></header></section>';
 }
 
@@ -1380,7 +1376,7 @@ function viewPayments(){
   var prow=list.map(function(p){return '<tr class="rowlink" tabindex="0" data-act="office" data-id="'+esc(p.office_id)+'"><td data-l="Paid on">'+esc(fmtD(p.paid_on))+'</td><td data-l="Customer"><b>'+esc(p.office)+'</b></td>'+(showP?'<td data-l="Project">'+esc(projOf(p.project_id).name)+'</td>':'')+'<td data-l="For month">'+esc(ymLabel(p.month))+'</td>'+
     '<td data-l="Amount" class="num"><b>'+esc(money(p.amount,p.currency))+'</b></td><td data-l="Method">'+esc(p.method||'')+'</td><td data-l="Note" style="white-space:normal">'+esc(p.note||'')+'</td>'+
     '<td class="actc"><button class="btn sm danger" type="button" data-act="pay-del" data-id="'+esc(p.id)+'" data-office="'+esc(p.office_id)+'">Delete</button></td></tr>';}).join('');
-  return '<div class="head"><div><h1>Payments</h1><div class="sub">'+(showP?'All projects':esc(projOf(st.proj).name))+' · what each customer paid, and who still has to pay · $ and Rs are counted separately</div></div>'+
+  return '<div class="head"><div><h1>Payments</h1><div class="sub">'+(showP?'All projects':esc(projOf(st.proj).name))+' · what each customer paid, and who still has to pay · all amounts in US dollars ($)</div></div>'+
     '<label class="field" style="margin:0;min-width:200px"><span>Month</span><select id="payMonth">'+mOpts+'</select></label></div>'+
     '<div class="kpis k4">'+kpi('Expected',curL(expected),liveO.length+' paying '+custWord(liveO.length)+' in '+ymLabel(ym)+(freeO.length?' · '+freeO.length+' free':''),true)+
       kpi('Collected',curL(got),forM.length+(forM.length===1?' payment':' payments'))+
@@ -1389,7 +1385,8 @@ function viewPayments(){
     '<section class="panel"><header><div><h2>'+esc(ymLabel(ym))+'</h2><div class="muted">Every active customer from the month they started. Yearly customers show in their renewal month, one-time customers in the month they started. Free ones are shown but not expected to pay.</div></div></header>'+
       (rows?'<div class="tw"><table class="cards"><thead><tr><th>Customer</th>'+(showP?'<th>Project</th>':'')+'<th>Plan</th><th class="num">Price</th><th class="num">Paid</th><th class="num">Still to pay</th><th>Status</th><th>Last payment</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="empty">No paying customers in this month.</div>')+'</section>'+
     '<section class="panel"><header><div><h2>All payments</h2><div class="muted">Newest first</div></div><select id="payOffice" class="btn sm" style="font-weight:500">'+oOpts+'</select></header>'+
-      (prow?'<div class="tw"><table class="cards"><thead><tr><th>Paid on</th><th>Customer</th>'+(showP?'<th>Project</th>':'')+'<th>For month</th><th class="num">Amount</th><th>Method</th><th>Note</th><th></th></tr></thead><tbody>'+prow+'</tbody></table></div>':'<div class="empty">No payments recorded yet.</div>')+'</section>';
+      (prow?'<div class="tw"><table class="cards"><thead><tr><th>Paid on</th><th>Customer</th>'+(showP?'<th>Project</th>':'')+'<th>For month</th><th class="num">Amount</th><th>Method</th><th>Note</th><th></th></tr></thead><tbody>'+prow+'</tbody></table></div>':'<div class="empty">No payments recorded yet.</div>')+'</section>'+
+    (showP?delOfficesPanel():'');
 }
 /* ---------- Users section: online / offline ---------- */
 function countsCard(p){
@@ -1596,28 +1593,31 @@ async function openOffice(id,focus){
   openModal(sheetHead(x.name,lgOf('o',x.id))+
     '<div class="kv">'+kv('Plan',(x.plan==='pro'?'Pro':'Basic')+(Number(x.price)>0?' · '+esc(priceTxt(x)):''))+(sold(x)?kv('Subscription',esc(CYC_L[cyc(x)])+(cyc(x)==='yearly'?'<div class="muted" style="font-size:13px">This year: '+esc(perLabel(x,curYm()))+'</div>':cyc(x)==='onetime'?'<div class="muted" style="font-size:13px">Paid once ('+esc(ymLabel(startYm(x)))+'). No payment notice or pause.</div>':'')):'')+(sold(x)&&x.free?kv('Billing','<span class="pill p-free">'+esc(freeTxt(x))+'</span>'+(x.free_until&&Number(x.price)>0?' · then '+esc(priceTxt(x)):x.free_until?'':' · no end date')+(x.free_note?'<div class="muted" style="font-size:13px">'+esc(x.free_note)+'</div>':'')):'')+(sold(x)?kv('Pays',esc([x.pay_method||'Method not set',x.pay_details].filter(Boolean).join(' · '))+'<div class="muted" style="font-size:13px">'+(cyc(x)==='yearly'?'every year on '+esc(ymLabel('2000-'+String(renewM(x)).padStart(2,'0')).replace(/ \d{4}$/,''))+' '+billDay(x):cyc(x)==='onetime'?'one time, no payment notice':'on the '+ordinal(billDay(x))+' of every month')+(x.contact_email?' · notice goes to '+esc(x.contact_email):' · <b style="color:var(--bad)">no contact email: the payment notice cannot be sent</b>')+'</div>'):'')+kv('Status',esc({active:'Active',trial:'Trial',paused:'Paused',cancelled:'Cancelled'}[x.status]||x.status)+(unpaidPaused(x)?' <span class="pill p-bad">not paid</span><div class="muted" style="font-size:13px">Paused '+esc(fmtDT(x.paused_at))+'. It opens again by itself when you record the payment.</div>':''))+kv('Since',esc(fmtD(x.started)))+
       kv('Portal','<span class="dot d-'+hh.c+'"></span>'+esc(hh.t)+(x.last_check_ms!=null&&x.last_check_ok?' · opens in '+esc(x.last_check_ms)+' ms':''))+
-      kv('This month','<span class="pill p-'+pp.c+'">'+esc(pp.t)+'</span>')+kv('Project',esc(projOf(x.project_id).name))+(sold(x)?kv('PAY NOW page',x.stripe_on?'<span class="pill p-good">Card only (Stripe)</span>':'Other ways to pay (Zelle, Cash App, JazzCash, Easypaisa, Bank)'):'')+kv('Paid in total',esc(money(x.paid_total,x.currency)))+
+      kv('This month','<span class="pill p-'+pp.c+'">'+esc(pp.t)+'</span>')+kv('Project',esc(projOf(x.project_id).name))+(sold(x)?kv('PAY NOW page',x.stripe_on?'<span class="pill p-good">Card (Stripe)</span>':'Bank transfer'):'')+kv('Paid in total',esc(money(x.paid_total,x.currency)))+
       kv('Contact',esc([x.contact_name,x.contact_phone,x.contact_email].filter(Boolean).join(' · ')))+
       kv('Portal link',x.portal_url?'<a href="'+esc(x.portal_url)+'" target="_blank" rel="noopener">'+esc(x.portal_url)+'</a>':'')+kv('Notes',esc(x.notes||''))+'</div>'+
     ((x.notice_ym===curYm()&&x.status==='active'&&!(Number(x.paid_this_month)>=billIn(x,curYm())))||unpaidPaused(x)?'<div class="latebox"><b>'+(unpaidPaused(x)?'Paused for not paying '+esc(ymLabel(x.notice_ym||curYm())):'Payment notice sent '+esc(fmtDT(x.notice_at)))+'</b>'+(unpaidPaused(x)?'':'<div>It will be paused on '+esc(fmtDT(pauseAt(x)))+' if the payment is not recorded by then.</div>')+(x.claim&&x.claim.status==='new'?'<div class="claimln">&#10003; The customer says it is paid'+(x.claim.method?' with <b>'+esc(x.claim.method)+'</b>':'')+(x.claim.conf?' · confirmation <b>'+esc(x.claim.conf)+'</b>':'')+' · '+esc(fmtDT(x.claim.at))+'. Check your account, then record it with + Payment.</div>':'')+'<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" type="button" data-act="more-time" data-id="'+x.id+'">'+(unpaidPaused(x)?'Open again for 1 day':'Give 1 more day')+'</button></div></div>':'')+
-    '<div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" type="button" data-act="office-edit" data-id="'+x.id+'">Edit office</button>'+(projOf(x.project_id).kind==='portal'&&x.id!==1?'<button class="btn sm" type="button" data-act="office-admin" data-id="'+x.id+'">+ Admin login</button>':'')+(sold(x)?'<button class="btn sm orange" type="button" data-act="pay-new" data-id="'+x.id+'">+ Payment</button>':'')+'</div>'+
+    '<div class="acts" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" type="button" data-act="office-edit" data-id="'+x.id+'">Edit office</button>'+(projOf(x.project_id).kind==='portal'&&x.id!==1?'<button class="btn sm" type="button" data-act="office-admin" data-id="'+x.id+'">+ Admin login</button>':'')+(sold(x)?'<button class="btn sm orange" type="button" data-act="pay-new" data-id="'+x.id+'">+ Payment</button>':'')+(sold(x)?'<span style="flex:1"></span><button class="btn sm danger" type="button" data-act="office-del" data-id="'+x.id+'">Delete office</button>':'')+'</div>'+
     '<h3>Users ('+(d.users||[]).length+')</h3>'+(users?'<div class="tw"><table class="cards"><thead><tr><th>Name</th><th>Role</th><th>Email</th><th>Status</th><th>Device</th></tr></thead><tbody>'+users+'</tbody></table></div>':'<div class="empty">No users yet.</div>')+
     '<h3 id="probs">Problems (open, and the last 7 days)</h3>'+(iss?'<p class="muted" style="font-size:13px;margin:-4px 0 10px">Open one to see what it really is and what to do. One problem that happens again is counted on the same line ("7 times").</p>'+iss:'<div class="empty">No problems.</div>')+
     (sold(x)?'<h3>Payments</h3>'+(pays?'<div class="tw"><table class="cards"><thead><tr><th>Month</th><th class="num">Amount</th><th>Paid on</th><th>Method</th><th>Note</th><th></th></tr></thead><tbody>'+pays+'</tbody></table></div>':'<div class="empty">No payments recorded yet.</div>'):''));
   if(focus==='probs'){var h3=$('probs');if(h3)h3.scrollIntoView({block:'start'});}
 }
-var PAY_M={USD:['Card (Stripe)','Zelle','Cash App','Bank transfer','Card','Cash','Other'],PKR:['Card (Stripe)','Bank transfer','JazzCash','Easypaisa','Cash','Other']};
-function payMethods(cur,v){var l=PAY_M[cur==='PKR'?'PKR':'USD'].slice();if(v&&l.indexOf(v)<0)l.unshift(v);return '<option value="">Choose…</option>'+l.map(function(m){return '<option'+(m===v?' selected':'')+'>'+esc(m)+'</option>';}).join('');}
-function ofPriceLbl(c,cur){return (c==='yearly'?'Price per year':c==='onetime'?'One-time price':'Price per month')+' ('+(cur==='PKR'?'Rs':'$')+')';}
+/* 13x: HQ takes only Bank transfer and Card. keepOld: an office that still has an old method saved keeps it until it is changed
+   (only in Edit office; a new payment is always Bank transfer or Card) */
+var PAY_M={USD:['Bank transfer','Card'],PKR:['Bank transfer','Card']};
+function payMethods(cur,v,keepOld){var l=PAY_M.USD.slice(),old=keepOld&&v&&l.indexOf(v)<0&&v!=='Card (Stripe)';if(v==='Card (Stripe)')v='Card';
+  return '<option value="">Choose…</option>'+(old?'<option value="'+esc(v)+'" selected>'+esc(v)+' (old, choose Bank transfer or Card)</option>':'')+l.map(function(m){return '<option'+(m===v?' selected':'')+'>'+esc(m)+'</option>';}).join('');}
+function ofPriceLbl(c,cur){return (c==='yearly'?'Price per year':c==='onetime'?'One-time price':'Price per month')+' ($)';}
 function ofPayHint(c){return c==='onetime'?'One time: the office pays once and never gets a payment notice or pause. Record the payment with + Payment.':c==='yearly'?'Yearly: if that day of the renewal month passes without a payment, the contact email below gets the payment notice the same day; 24 hours later the office is paused until you record the payment.':'If that day passes without a payment, the contact email below gets the payment notice the same day; 24 hours later the office is paused until you record the payment.';}
 function officeForm(x){
   var defP=st.proj!=='all'?st.proj:'portal',dp=projOf(defP);
-  x=x||{project_id:defP,currency:dp.currency||'USD',plan:'basic',price:dp.currency==='PKR'?1500:49,status:'active',started:nyToday()};
+  x=x||{project_id:defP,currency:'USD',plan:'basic',price:49,status:'active',started:nyToday()};
   var opt=function(v,l,cur){return '<option value="'+esc(v)+'"'+(cur===v?' selected':'')+'>'+esc(l)+'</option>';};
   var isP=projOf(x.project_id).kind==='portal';
   openModal(sheetHead(x.id?'Edit customer':'Add customer')+'<form data-form="office" autocomplete="off"><input type="hidden" name="id" value="'+esc(x.id||'')+'">'+lgField('o',x.id,x.name)+
     '<div class="grid2"><label class="field"><span>Project</span><select name="project_id" id="ofProj">'+projs().map(function(p){return opt(p.id,p.name,x.project_id);}).join('')+'</select></label>'+
-    '<label class="field"><span>Currency</span><select name="currency" id="ofCur">'+opt('USD','$ US dollar',x.currency)+opt('PKR','Rs Pakistani rupee',x.currency)+'</select></label></div>'+
+    '<label class="field"><span>Currency</span><input value="$ US dollar" disabled aria-label="Currency: US dollar"><input type="hidden" name="currency" id="ofCur" value="USD"></label></div>'+
     '<label class="field"><span>'+(isP?'Office name':'Customer name (office or person)')+'</span><input name="name" required maxlength="80" value="'+esc(x.name||'')+'"></label>'+
     '<div class="grid2"><label class="field"><span>Plan</span><select name="plan">'+opt('basic','Basic',x.plan)+opt('pro','Pro',x.plan)+'</select></label>'+
     '<label class="field"><span>Subscription</span><select name="billing" id="ofCyc">'+opt('monthly','Monthly (pays every month)',cyc(x))+opt('yearly','Yearly (pays once a year)',cyc(x))+opt('onetime','One time (pays once)',cyc(x))+'</select></label>'+
@@ -1629,13 +1629,13 @@ function officeForm(x){
     '<label class="field"><span>Why free (only you see it)</span><input name="free_note" maxlength="200" placeholder="e.g. friend, first month free" value="'+esc(x.free_note||'')+'"></label></div>'+
     '<p class="freehint">Leave the date empty to keep it free for good. The month of that date is free too; from the next month it pays the price above, and HQ emails you 3 days before. A free office is not counted in "Expected" or "Still to collect" and never gets a "Payment late" alert.</p></div>'+
     '<div class="grid2">'+
-    '<label class="field"><span>How this office pays</span><select name="pay_method" id="ofPayM">'+payMethods(x.currency,x.pay_method)+'</select></label>'+
+    '<label class="field"><span>How this office pays</span><select name="pay_method" id="ofPayM">'+payMethods('USD',x.pay_method,true)+'</select></label>'+
     '<label class="field" id="ofBmF"'+(cyc(x)==='yearly'?'':' hidden')+'><span>Renews every year in</span><select name="bill_month"><option value="">the month it started</option>'+[1,2,3,4,5,6,7,8,9,10,11,12].map(function(m){return '<option value="'+m+'"'+(Number(x.bill_month)===m?' selected':'')+'>'+esc(ymLabel('2000-'+String(m).padStart(2,'0')).replace(/ \d{4}$/,''))+'</option>';}).join('')+'</select></label>'+
     '<label class="field" id="ofBdF"'+(cyc(x)==='onetime'?' hidden':'')+'><span id="ofBdL">'+(cyc(x)==='yearly'?'Pays on day (of that month)':'Pays on day (of every month)')+'</span><input name="bill_day" type="number" min="1" max="28" step="1" placeholder="the day it started" value="'+esc(x.bill_day||'')+'"></label></div>'+
     /* 13g: what this customer's PAY NOW page shows */
-    '<label class="field"><span>PAY NOW page shows</span><select name="stripe_on" id="ofStripe">'+opt('0','Other ways to pay (Zelle, Cash App, JazzCash, Easypaisa, Bank)',x.stripe_on?'1':'0')+opt('1','Card only (Stripe: Visa / Mastercard)',x.stripe_on?'1':'0')+'</select></label>'+
-    '<p class="freehint" style="margin-top:-4px">Card only: this customer pays by card on Stripe\'s page, the payment is recorded here by itself and a paused customer opens again at once. Other ways: Zelle / Cash App ($) or JazzCash / Easypaisa / Bank (Rs), as set in Payment method.</p>'+
-    '<label class="field"><span>Payment details (optional)</span><input name="pay_details" maxlength="200" placeholder="e.g. from Ali\'s Zelle (469) 555-0170" value="'+esc(x.pay_details||'')+'"></label>'+
+    '<label class="field"><span>PAY NOW page shows</span><select name="stripe_on" id="ofStripe">'+opt('0','Bank transfer (your bank details)',x.stripe_on?'1':'0')+opt('1','Card (Stripe: Visa / Mastercard)',x.stripe_on?'1':'0')+'</select></label>'+
+    '<p class="freehint" style="margin-top:-4px">Card: this customer pays by card on Stripe\'s page, the payment is recorded here by itself and a paused customer opens again at once. Bank transfer: the page shows your bank details, as set in Payment method.</p>'+
+    '<label class="field"><span>Payment details (optional)</span><input name="pay_details" maxlength="200" placeholder="e.g. from Ali\'s bank account ending 0170" value="'+esc(x.pay_details||'')+'"></label>'+
     '<p class="freehint" style="margin-top:-4px" id="ofPayHint">'+esc(ofPayHint(cyc(x)))+'</p>'+
     '<div class="grid2">'+
     '<label class="field"><span>Customer since</span><input name="started" type="date" value="'+esc(String(x.started||'').slice(0,10))+'"></label>'+
@@ -1670,17 +1670,17 @@ function projForm(p){
     '<label class="field"><span>Name</span><input name="name" required minlength="2" maxlength="60" placeholder="e.g. Load Board Pro" value="'+esc(p.name||'')+'"></label>'+
     (isNew?'<label class="field"><span>Type</span><select name="kind">'+opt('app','Web app or website','app')+opt('extension','Chrome extension','app')+'</select></label>':'')+
     '<label class="field"><span>Website link (checked every 15 minutes; leave empty if there is none yet)</span><input name="url" placeholder="https://" maxlength="200" value="'+esc(p.url||'')+'"></label>'+
-    '<label class="field"><span>Usual currency for new customers</span><select name="currency">'+opt('USD','$ US dollar',p.currency)+opt('PKR','Rs Pakistani rupee',p.currency)+'</select></label>'+
+    '<input type="hidden" name="currency" value="USD">'+
     '<label class="field"><span>Notes</span><textarea name="notes" rows="2" maxlength="500">'+esc(p.notes||'')+'</textarea></label>'+
-    '<p class="muted" style="font-size:13px">Each customer still has its own $ or Rs (in the customer form).'+(isNew?' After adding, the project shows in the menu on the left; add its customers with "+ Add customer".':'')+'</p>'+
+    '<p class="muted" style="font-size:13px">All prices and payments are in US dollars ($).'+(isNew?' After adding, the project shows in the menu on the left; add its customers with "+ Add customer".':'')+'</p>'+
     '<button class="btn primary" type="submit">'+(isNew?'Add project':'Save')+'</button></form>');
 }
 /* ---------- payment notice email: template, preview, test ---------- */
 var PH=[['name','Contact name'],['office','Office name'],['product','Product'],['month','Month'],['amount','Amount'],['due_date','Due date'],['deadline','Pause time'],['how_to_pay','How to pay'],['pay_method','Their method'],['invoice_no','Invoice no.'],['plan','Plan'],['pay_link','PAY NOW link']];
 function noticeVals(cur){var c=(st.o&&st.o.config)||{},ym=curYm(),d=new Date(Date.now()+86400000);
-  return {name:'Ali',office:'Falcon Dispatch',product:'ZULU Portal',month:ymLabel(ym),amount:cur==='PKR'?'Rs 1,500':'$49.00',due_date:fmtD(nyToday()),
+  return {name:'Ali',office:'Falcon Dispatch',product:'ZULU Portal',month:ymLabel(ym),amount:'$49.00',due_date:fmtD(nyToday()),
     deadline:d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})+' (New York time)',
-    how_to_pay:(cur==='PKR'?c.pay_to_pkr:c.pay_to_usd)||[c.pay_zelle?'Zelle '+c.pay_zelle:'',c.pay_cashtag?'Cash App $'+c.pay_cashtag:''].filter(Boolean).join(' or ')||'Zelle',pay_link:'https://portal.zululogisticshub.com/hq-pay.html?t=…',pay_method:'Zelle',invoice_no:'HQ-2-'+ym.replace('-',''),plan:'Basic'};}
+    how_to_pay:(c.pay_bank_acc||c.pay_bank_iban?'Bank transfer: '+[c.pay_bank_name,c.pay_bank_title,c.pay_bank_acc,c.pay_bank_iban].filter(Boolean).join(', '):'Bank transfer'),pay_link:'https://portal.zululogisticshub.com/hq-pay.html?t=…',pay_method:'Bank transfer',invoice_no:'HQ-2-'+ym.replace('-',''),plan:'Basic'};}
 function fillPh(t,v){return String(t||'').replace(/\{(\w+)\}/g,function(m,k){return k in v?v[k]:m;});}
 function notePrev(){var bx=$('ntPrev');if(!bx)return;var v=noticeVals('USD'),su=fillPh(($('ntSub')||{}).value,v),bo=fillPh(($('ntBody')||{}).value,v);
   var row=function(k,x,bb){return '<tr><td>'+esc(k)+'</td><td>'+(bb?'<b>'+esc(x)+'</b>':esc(x))+'</td></tr>';};
@@ -1701,45 +1701,71 @@ function noticeForm(){var c=(st.o&&st.o.config)||{};
   notePrev();}
 /* the payment details alone (Payment method section; not the "+ Payment" window payForm); saved with the same database function as the notice */
 function payDetForm(){var c=(st.o&&st.o.config)||{};
-  openModal(sheetHead('Your payment details')+'<form data-form="paydet" autocomplete="off">'+
-    '<div class="paysec"><b>PAY NOW page</b> <span class="muted">The email has a PAY NOW button. It opens a page with the invoice and these payment steps, and a "I have sent the payment" button that tells you here.</span></div>'+
-    '<div class="grid2"><label class="field"><span>Zelle email or phone</span><input name="pay_zelle" id="ntZel" maxlength="120" placeholder="e.g. payments@yourcompany.com" value="'+esc(c.pay_zelle||'')+'"></label>'+
-    '<label class="field"><span>Name Zelle shows</span><input name="pay_zelle_name" maxlength="80" placeholder="e.g. ZULU Logistics LLC" value="'+esc(c.pay_zelle_name||'')+'"></label>'+
-    '<label class="field"><span>Cash App $cashtag</span><input name="pay_cashtag" id="ntCash" maxlength="41" placeholder="e.g. $zululogistics" value="'+esc(c.pay_cashtag?'$'+c.pay_cashtag:'')+'"></label>'+
-    '<label class="field"><span>Other way to pay ($, optional)</span><input name="pay_to_usd" id="ntUsd" maxlength="500" placeholder="e.g. bank transfer details" value="'+esc(c.pay_to_usd||'')+'"></label></div>'+
-    '<div class="paysec"><b>Customers paying in Rs</b> <span class="muted">Each one filled in becomes a button on the page: JazzCash and Easypaisa open the app, Bank shows the account details.</span></div>'+
-    '<div class="grid2"><label class="field"><span>JazzCash number</span><input name="pay_jazz_no" maxlength="20" inputmode="tel" placeholder="e.g. 0300-0000000" value="'+esc(c.pay_jazz_no||'')+'"></label>'+
-    '<label class="field"><span>Name JazzCash shows</span><input name="pay_jazz_name" maxlength="80" placeholder="e.g. Muhammad Ali" value="'+esc(c.pay_jazz_name||'')+'"></label>'+
-    '<label class="field"><span>Easypaisa number</span><input name="pay_easy_no" maxlength="20" inputmode="tel" placeholder="e.g. 0345-0000000" value="'+esc(c.pay_easy_no||'')+'"></label>'+
-    '<label class="field"><span>Name Easypaisa shows</span><input name="pay_easy_name" maxlength="80" placeholder="e.g. Muhammad Ali" value="'+esc(c.pay_easy_name||'')+'"></label>'+
-    '<label class="field"><span>Bank name</span><input name="pay_bank_name" maxlength="80" placeholder="e.g. Meezan Bank" value="'+esc(c.pay_bank_name||'')+'"></label>'+
-    '<label class="field"><span>Account title</span><input name="pay_bank_title" maxlength="80" placeholder="e.g. ZULU Logistics" value="'+esc(c.pay_bank_title||'')+'"></label>'+
-    '<label class="field"><span>Account number</span><input name="pay_bank_acc" maxlength="40" placeholder="e.g. 0123 0101 2345 67" value="'+esc(c.pay_bank_acc||'')+'"></label>'+
-    '<label class="field"><span>IBAN</span><input name="pay_bank_iban" maxlength="40" placeholder="e.g. PK36 MEZN 0001 2301 0123 4567" value="'+esc(c.pay_bank_iban||'')+'"></label></div>'+
-    '<label class="field"><span>Other note for Rs (optional, shown as "Other ways to pay")</span><textarea name="pay_to_pkr" id="ntPkr" rows="2" maxlength="500" placeholder="e.g. Raast ID, cash at our Lahore office">'+esc(c.pay_to_pkr||'')+'</textarea></label>'+
-    '<div class="ntopen" style="margin-top:10px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the $ PAY NOW page</a> <a class="btn sm" href="hq-pay.html?t=samplers" target="_blank" rel="noopener">See the Rs PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample, shows what is saved)</span></div>'+
+  openModal(sheetHead('Your bank details')+'<form data-form="paydet" autocomplete="off">'+
+    '<div class="paysec"><b>Bank transfer</b> <span class="muted">The payment email has a PAY NOW button. For customers that are not on card it opens a page with the invoice, these bank details and a "I have sent the payment" button that tells you here.</span></div>'+
+    '<div class="grid2"><label class="field"><span>Bank name</span><input name="pay_bank_name" maxlength="80" placeholder="e.g. Chase Bank" value="'+esc(c.pay_bank_name||'')+'"></label>'+
+    '<label class="field"><span>Account name</span><input name="pay_bank_title" maxlength="80" placeholder="e.g. ZULU Logistics LLC" value="'+esc(c.pay_bank_title||'')+'"></label>'+
+    '<label class="field"><span>Account number</span><input name="pay_bank_acc" maxlength="40" placeholder="e.g. 000123456789" value="'+esc(c.pay_bank_acc||'')+'"></label>'+
+    '<label class="field"><span>Routing number / SWIFT / IBAN</span><input name="pay_bank_iban" maxlength="40" placeholder="e.g. Routing 021000021" value="'+esc(c.pay_bank_iban||'')+'"></label></div>'+
+    '<p class="freehint">Card payments need nothing here: they go through Stripe (Customers → Edit → PAY NOW page shows → Card).</p>'+
+    '<div class="ntopen" style="margin-top:10px"><a class="btn sm" href="hq-pay.html?t=sample" target="_blank" rel="noopener">See the bank transfer PAY NOW page</a> <span class="muted" style="font-size:12.5px">(sample, shows what is saved)</span></div>'+
     '<div class="ntfoot"><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn primary" type="submit">Save</button></div></form>');}
 async function noticeSave(f,test){var d=fd(f),bs=f.querySelectorAll('button');bs.forEach(function(x){x.disabled=true;});
   /* the notice editor and the payment details editor each send their own fields; the rest is kept as saved */
   var c0=(st.o&&st.o.config)||{},isPay=f.getAttribute('data-form')==='paydet',PK=['pay_to_usd','pay_to_pkr','pay_zelle','pay_zelle_name','pay_cashtag','pay_jazz_no','pay_jazz_name','pay_easy_no','pay_easy_name','pay_bank_name','pay_bank_title','pay_bank_acc','pay_bank_iban'];
   var pp={on:isPay?(c0.notice_on===false?'0':'1'):(d.on?'1':'0'),subject:isPay?String(c0.notice_subject||''):d.subject,body:isPay?String(c0.notice_body||''):d.body};
-  PK.forEach(function(k){pp[k]=isPay?String(d[k]||''):String(c0[k]||'');});pp.pay_cashtag=pp.pay_cashtag.replace(/^\$/,'');
+  PK.forEach(function(k){pp[k]=isPay&&(k in d)?String(d[k]||''):String(c0[k]||'');});pp.pay_cashtag=pp.pay_cashtag.replace(/^\$/,'');
   try{var r=await sb.rpc('zulu_hq_notice_set',{p:pp});
     if(r.error){toast('Not saved: '+errMsg(r.error));return;}
-    if(!test){closeModal();toast(isPay?'Payment details saved.':'Payment notice saved.');await load();return;}
+    if(!test){closeModal();toast(isPay?'Bank details saved.':'Payment notice saved.');await load();return;}
     await load(true);var c=(st.o&&st.o.config)||{};
     var t=sb.functions?await sb.functions.invoke('zulu-hq-watch',{body:{test_notice:true}}):{error:{message:'not available'}};
     if(t.error){toast('Saved, but the test email did not go: '+errMsg(t.error));return;}
     toast('Saved. Test email sent to '+((t.data&&t.data.to)||c.alert_to)+'.');
   }catch(err){toast('Something went wrong: '+errMsg(err));}
   finally{bs.forEach(function(x){if(document.body.contains(x))x.disabled=false;});}}
+/* ---------- 13x: delete an office (HQ only). Step 1: the database counts what would be deleted (zulu_hq_office_delete_check);
+   step 2: type the office name + tick the box; the database deletes only if nothing changed since step 1 (key).
+   ZULU (office 1) can never be deleted. The office's HQ payment history is kept (Payments → Deleted offices). ---------- */
+var DEL_L=[['logins','Logins (they can no longer sign in)'],['drivers','Drivers'],['loads','Loads'],['invoices','Driver invoices'],['customers','Customers (brokers)'],['employees','Team members'],
+  ['records','All saved items (loads, drivers, invoices, payroll…)'],['files','Files (documents, chat files)'],['chat','Chat messages'],['attendance','Attendance days'],
+  ['hq_invoices','HQ invoices (PAY NOW links stop working)'],['messages','Messages with HQ']];
+async function officeDelForm(x){
+  if(!sold(x)){toast('ZULU Logistics is your own office. It can never be deleted.');return;}
+  openModal(sheetHead('Delete office · '+x.name)+'<div class="empty">Checking what would be deleted…</div>');
+  var r;try{r=await sb.rpc('zulu_hq_office_delete_check',{p_id:x.id});}catch(e){r={error:e};}
+  if(r.error){var m=errMsg(r.error);openModal(sheetHead('Delete office · '+x.name)+'<div class="err">'+esc(/zulu_hq_office_delete|does not exist|schema cache/i.test(m)?'Office delete is not switched on yet (database update 2026-13x).':m)+'</div>');return;}
+  var c=r.data||{},n=c.counts||{},ln=function(k,l){var v=Number(n[k])||0;return '<tr><td>'+esc(l)+'</td><td class="num"><b>'+v.toLocaleString('en-US')+'</b></td></tr>';};
+  var tabs=n.tables||{},tl=Object.keys(tabs).sort().map(function(t){return '<tr><td><code>'+esc(t)+'</code></td><td class="num">'+Number(tabs[t]).toLocaleString('en-US')+'</td></tr>';}).join('');
+  var h='<div class="latebox"><b>This deletes '+esc(c.name||x.name)+' and everything of it, for good.</b><div>It cannot be undone. No other office is touched: ZULU and every other office keep all their data.</div></div>'+
+    '<h3>What will be deleted</h3><div class="tw"><table class="cards delimp"><tbody>'+DEL_L.map(function(p){return ln(p[0],p[1]);}).join('')+
+    '<tr><td>HQ payments recorded</td><td class="num"><b>'+(Number(n.hq_payments)||0)+'</b> · '+esc(money(n.hq_paid||0,'USD'))+'</td></tr></tbody></table></div>'+
+    '<p class="muted" style="font-size:13px"><b>Kept:</b> the HQ payment history of this office ('+(Number(n.hq_payments)||0)+(Number(n.hq_payments)===1?' payment, ':' payments, ')+esc(money(n.hq_paid||0,'USD'))+'): it stays under Payments → Deleted offices (no longer counted in the Payments totals). The change history (audit log) is kept too. Its files are removed from storage after 31 days.</p>'+
+    (tl?'<details class="prob" style="margin:0 0 12px"><summary>Every table, row by row</summary><div class="tw"><table><tbody>'+tl+'</tbody></table></div></details>':'');
+  if(!c.can_delete){openModal(sheetHead('Delete office · '+x.name)+h+'<div class="err">'+esc(c.reason||'This office cannot be deleted.')+'</div>');return;}
+  openModal(sheetHead('Delete office · '+x.name)+h+'<form data-form="office-del" autocomplete="off"><input type="hidden" name="id" value="'+x.id+'"><input type="hidden" name="key" value="'+esc(c.key||'')+'">'+
+    '<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 12px"><input type="checkbox" name="sure" value="1" id="odSure"> <span>I understand: everything listed above is deleted for good and cannot come back.</span></label>'+
+    '<label class="field"><span>To confirm, type the office name: <b>'+esc(c.name||x.name)+'</b></span><input name="name" id="odName" required maxlength="80" autocomplete="off" spellcheck="false" data-want="'+esc(c.name||x.name)+'"></label>'+
+    '<div class="ntfoot"><span style="flex:1"></span><button class="btn" type="button" data-act="close">Cancel</button><button class="btn danger" type="submit" id="odGo" disabled>Delete office for good</button></div></form>');
+  var nm=$('odName');if(nm)nm.focus();
+}
+function odCheck(){var nm=$('odName'),ck=$('odSure'),go=$('odGo');if(!nm||!go)return;go.disabled=!(ck&&ck.checked&&nm.value.trim().toLowerCase()===String(nm.getAttribute('data-want')||'').trim().toLowerCase());}
+async function delOfficesLoad(){var r;try{r=await sb.rpc('zulu_hq_deleted_offices');}catch(e){r={error:e};}st.delOffs=!r.error&&Array.isArray(r.data)?r.data:[];}
+function delOfficesPanel(){var l=st.delOffs||[];if(!l.length)return '';
+  var rows=l.map(function(d){var ps=(d.payments||[]).map(function(p){return '<tr><td data-l="Paid on">'+esc(fmtD(p.paid_on))+'</td><td data-l="For month">'+esc(ymLabel(p.month))+'</td><td data-l="Amount" class="num">'+esc(money(p.amount,'USD'))+'</td><td data-l="Method">'+esc(p.method||'')+'</td><td data-l="Note" style="white-space:normal">'+esc(p.note||'')+'</td></tr>';}).join('');
+    return '<tr><td data-l="Office"><b>'+esc(d.name)+'</b><div class="small2">'+esc(projOf(d.project_id).name)+'</div></td><td data-l="Deleted">'+esc(fmtDT(d.deleted_at))+(d.by?'<div class="small2">by '+esc(d.by)+'</div>':'')+'</td>'+
+      '<td data-l="Paid in total" class="num"><b>'+esc(money(d.paid_total,'USD'))+'</b></td><td data-l="Payments" class="num">'+(d.payments||[]).length+'</td>'+
+      '<td class="actc">'+((d.payments||[]).length?'<button class="btn sm" type="button" data-act="del-pays" data-id="'+d.id+'">'+(st.delOpen===d.id?'Hide':'Show')+' payments</button>':'')+'</td></tr>'+
+      (st.delOpen===d.id&&ps?'<tr><td colspan="5"><div class="tw"><table class="cards"><thead><tr><th>Paid on</th><th>For month</th><th class="num">Amount</th><th>Method</th><th>Note</th></tr></thead><tbody>'+ps+'</tbody></table></div></td></tr>':'');}).join('');
+  return '<section class="panel"><header><div><h2>Deleted offices</h2><div class="muted">Offices you deleted. Their payment history is kept here; it is not counted in the totals above.</div></div></header>'+
+    '<div class="tw"><table class="cards"><thead><tr><th>Office</th><th>Deleted</th><th class="num">Paid in total</th><th class="num">Payments</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>';}
 function payForm(x,month){
   var ym=/^\d{4}-\d{2}$/.test(month||'')?month:perYm(x,nyToday().slice(0,7));
   openModal(sheetHead('Payment · '+x.name)+'<form data-form="pay" autocomplete="off"><input type="hidden" name="office" value="'+x.id+'">'+
     '<div class="grid2"><label class="field"><span>'+(cyc(x)==='yearly'?'For the year starting':cyc(x)==='onetime'?'For (one time, month it started)':'For month')+'</span><input name="month" type="month" required value="'+ym+'"></label>'+
-    '<label class="field"><span>Amount ('+(x.currency==='PKR'?'Rs':'$')+')</span><input name="amount" type="number" min="0.01" max="10000000" step="0.01" required value="'+esc(Number(x.price)||'')+'"></label>'+
+    '<label class="field"><span>Amount ($)</span><input name="amount" type="number" min="0.01" max="10000000" step="0.01" required value="'+esc(Number(x.price)||'')+'"></label>'+
     '<label class="field"><span>Paid on</span><input name="paid_on" type="date" required value="'+nyToday()+'"></label>'+
-    '<label class="field"><span>Method</span><select name="method">'+payMethods(x.currency,x.pay_method||PAY_M[x.currency==='PKR'?'PKR':'USD'][0]).replace('<option value="">Choose…</option>','')+'</select></label></div>'+
+    '<label class="field"><span>Method</span><select name="method">'+payMethods('USD',PAY_M.USD.indexOf(x.pay_method)>-1?x.pay_method:x.stripe_on?'Card':'Bank transfer').replace('<option value="">Choose…</option>','')+'</select></label></div>'+
     '<label class="field"><span>Note</span><input name="note" maxlength="300"></label>'+
     '<button class="btn primary" type="submit">Save payment</button></form>');
 }
@@ -1801,7 +1827,8 @@ function ocArr(v){return Array.isArray(v)?v:[];}
 function ocV(o){for(var i=1;i<arguments.length;i++){var v=o&&o[arguments[i]];if(v!=null&&v!=='')return v;}return '';}
 function ocNum(v){var n=Number(v);return v===''||v==null||!isFinite(n)?null:n;}
 function ocPlanL(p){var x=String(p||'').toLowerCase();return x==='pro'?'Pro':x==='basic'?'Basic':x==='none'?'No plan':(p?String(p):'—');}
-function ocRs(n,cur){return n==null?'—':money(n,String(cur||'PKR').toUpperCase()==='USD'?'USD':'PKR');}
+/* OneClick's own amounts (its own project, in Rs unless OneClick says USD); not HQ prices, so not changed by 13x */
+function ocRs(n,cur){if(n==null)return '—';var v=Number(n)||0;return String(cur||'PKR').toUpperCase()==='USD'?money(v,'USD'):(v<0?'-':'')+'Rs '+Math.abs(v).toLocaleString('en-US',{maximumFractionDigits:0});}
 function ocDate(s){if(!s)return '';var x=String(s);return /^\d{4}-\d{2}-\d{2}$/.test(x)?fmtD(x):fmtDT(x)||fmtD(x);}
 function ocDay(s){var m=/^(\d{4}-\d{2}-\d{2})/.exec(String(s||''));return m?m[1]:'';}
 /* nested {basic:{5:..}} or flat {basic_5:..}: read and write in the same shape OneClick sent */
@@ -2027,6 +2054,8 @@ document.addEventListener('click',function(e){
   else if(a==='office-new')officeForm(null);
   else if(a==='office-edit')officeForm(off());
   else if(a==='office-admin'){var ox=off();if(ox)adminForm(ox);}
+  else if(a==='office-del'){var odx=off();if(odx)officeDelForm(odx);}
+  else if(a==='del-pays'){var di=Number(b.getAttribute('data-id'));st.delOpen=st.delOpen===di?0:di;viewApp();}
   else if(a==='oa-pw'){var pf=$('oaPw');if(pf){pf.value=newPw();pf.focus();pf.select();}}
   else if(a==='pay-new')payForm(off(),b.getAttribute('data-month'));
   else if(a==='pay-del'){
@@ -2092,7 +2121,7 @@ document.addEventListener('submit',async function(e){
       if(d.fixed&&st.tkF==='open')st.tkF='all';viewApp();var ta2=$('tkBody');if(ta2)ta2.focus();return;
     }
     if(k==='up-prices'){
-      var PCOLS=['basic_usd','pro_usd','basic_pkr','pro_pkr','basic_year_usd','pro_year_usd','basic_year_pkr','pro_year_pkr','basic_once_usd','pro_once_usd','basic_once_pkr','pro_once_pkr'];
+      var PCOLS=['basic_usd','pro_usd','basic_year_usd','pro_year_usd','basic_once_usd','pro_once_usd'];  /* 13x: $ prices only */
       var pl=(st.up&&st.up.tiers||[]).map(function(t){var o={tier:t.tier};PCOLS.forEach(function(c){o[c]=String(d[c+'_'+t.tier]||'').trim().replace(/[$,\s]|Rs/g,'');});return o;});
       var badP=pl.some(function(o){return PCOLS.some(function(c){return o[c]!==''&&!/^[0-9]+(\.[0-9]{1,2})?$/.test(o[c]);});});
       if(badP){toast('Prices must be numbers (or empty).');return;}
@@ -2101,7 +2130,7 @@ document.addEventListener('submit',async function(e){
       await upReload();viewApp();toast('Prices saved.');return;
     }
     if(k==='up-maint'){
-      var mu=String(d.usd||'').trim(),mp=String(d.pkr||'').trim(),nu=mu===''?null:Number(mu),np=mp===''?null:Number(mp);
+      var mu=String(d.usd||'').trim(),nu=mu===''?null:Number(mu),np=null;
       if((nu!=null&&!(nu>=0&&nu<=10000000))||(np!=null&&!(np>=0&&np<=10000000))){toast('Enter an amount from 0 to 10,000,000 (or leave it empty).');return;}
       var rm=await sb.rpc('zulu_hq_office_maint_set',{p_id:Number(d.id),p_usd:nu,p_pkr:np,p_note:String(d.note||'').trim()});
       if(rm.error){toast('Not saved: '+errMsg(rm.error));return;}
@@ -2130,6 +2159,14 @@ document.addEventListener('submit',async function(e){
       closeModal();toast(le2?'Saved, but the logo was not saved: '+le2:d.id?'Project saved.':'Project added.');await load();return;
     }
     if(k==='notice'||k==='paydet'){await noticeSave(f,false);return;}
+    if(k==='office-del'){
+      var dn=String(d.name||'').trim(),did=Number(d.id),dx=(st.o.offices||[]).find(function(q){return q.id===did;});
+      if(!dx||!sold(dx)){toast('ZULU Logistics is your own office. It can never be deleted.');return;}
+      if(!d.sure||dn.toLowerCase()!==String(dx.name).trim().toLowerCase()){toast('Tick the box and type the office name exactly.');return;}
+      var rd=await sb.rpc('zulu_hq_office_delete',{p_id:did,p_name:dn,p_key:String(d.key||'')});
+      if(rd.error){toast('Not deleted: '+errMsg(rd.error));if(/changed since/i.test(errMsg(rd.error)))officeDelForm(dx);return;}
+      closeModal();toast(dx.name+' is deleted. Its payment history is kept under Payments → Deleted offices.');await load();return;
+    }
     if(k==='cfg'){
       var r4=await sb.rpc('zulu_hq_config_set',{p_on:!!d.on,p_to:d.to});
       if(r4.error){toast('Not saved: '+errMsg(r4.error));return;}
@@ -2144,11 +2181,11 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.target.id==='tkBody'){e.preventDefault();var f=e.target.form;if(f&&(String(e.target.value).trim()||CM.has('hq-'+st.tkSel)||CM.recKey()==='hq-'+st.tkSel))f.requestSubmit();}
 });
 document.addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('prob'))st.probOpen=e.target.open;},true);
-document.addEventListener('input',function(e){if(e.target&&/^nt(Sub|Body|Usd|Zel|Cash)$/.test(e.target.id||''))notePrev();});
+document.addEventListener('input',function(e){if(e.target&&/^nt(Sub|Body|Usd|Zel|Cash)$/.test(e.target.id||''))notePrev();if(e.target&&e.target.id==='odName')odCheck();});
 document.addEventListener('change',function(e){
-  if(e.target.id==='ofProj'){var pj=projOf(e.target.value),cu=$('ofCur');if(cu)cu.value=pj.currency||'USD';var pm1=$('ofPayM');if(pm1&&cu)pm1.innerHTML=payMethods(cu.value,PAY_M[cu.value==='PKR'?'PKR':'USD'].indexOf(pm1.value)>-1?pm1.value:'');var uf=$('ofUrlF');if(uf)uf.hidden=pj.kind!=='portal';var pl=$('ofPriceL');if(pl&&cu)pl.textContent=ofPriceLbl(($('ofCyc')||{}).value,cu.value);return;}
+  if(e.target.id==='ofProj'){var pj=projOf(e.target.value),cu=$('ofCur');var uf=$('ofUrlF');if(uf)uf.hidden=pj.kind!=='portal';var pl=$('ofPriceL');if(pl&&cu)pl.textContent=ofPriceLbl(($('ofCyc')||{}).value,cu.value);return;}
   if(e.target.id==='ofFree'){var fb=$('ofFreeBox');if(fb)fb.hidden=e.target.value!=='1';return;}
-  if(e.target.id==='ofCur'){var pm2=$('ofPayM');if(pm2)pm2.innerHTML=payMethods(e.target.value,PAY_M[e.target.value==='PKR'?'PKR':'USD'].indexOf(pm2.value)>-1?pm2.value:'');var pl2=$('ofPriceL');if(pl2)pl2.textContent=ofPriceLbl(($('ofCyc')||{}).value,e.target.value);return;}
+  if(e.target.id==='odSure'){odCheck();return;}
   if(e.target.id==='ofCyc'){var cv=e.target.value,cu3=$('ofCur'),pl3=$('ofPriceL');if(pl3)pl3.textContent=ofPriceLbl(cv,cu3?cu3.value:'USD');var bmf=$('ofBmF');if(bmf)bmf.hidden=cv!=='yearly';var bdf=$('ofBdF');if(bdf)bdf.hidden=cv==='onetime';var bdl=$('ofBdL');if(bdl)bdl.textContent=cv==='yearly'?'Pays on day (of that month)':'Pays on day (of every month)';var ph=$('ofPayHint');if(ph)ph.textContent=ofPayHint(cv);return;}
   if(e.target.name==='fixed'&&e.target.closest('form[data-form=tk-answer]')){st.fixChk[st.tkSel]=e.target.checked;return;}
   if(e.target.id==='payMonth'){st.payM=e.target.value;viewApp();}
