@@ -1546,7 +1546,7 @@ function explainIssue(i){
     return {src:'load',what:'The <b>'+pg+'</b> page could not load its data for '+who+'. The message above is the reason.',fix:'Ask '+who+' to reload the page (Ctrl+Shift+R). If it keeps happening, or happens to everyone, click <b>Copy details</b> and send them to Claude.'};
   }
   if(i.kind==='email_failed')return {src:'mail',what:'An email from the portal (for example an invoice) did not send when '+who+' tried.',fix:'Check that the email address is right and send it again. If every email fails, the Zoho mailbox may need attention: click <b>Copy details</b> and send them to Claude.'};
-  if(/portal\.zululogisticshub\.com|zulu-portal\.pages\.dev|index\.html/i.test(d))return {src:'bug',what:'A bug in the portal\'s own code on the <b>'+pg+'</b> page. '+who+' may have seen part of that page not work.',fix:'Click <b>Copy details</b> and send them to Claude to fix the portal. When the fix is live, click <b>Mark as fixed</b>.'};
+  if(/portal\.zululogisticshub\.com|haulmate\.prohaulservices\.com|zulu-portal\.pages\.dev|index\.html/i.test(d))return {src:'bug',what:'A bug in the portal\'s own code on the <b>'+pg+'</b> page. '+who+' may have seen part of that page not work.',fix:'Click <b>Copy details</b> and send them to Claude to fix the portal. When the fix is live, click <b>Mark as fixed</b>.'};
   return {src:'unknown',what:'An error happened on the <b>'+pg+'</b> page for '+who+'. The technical details do not show where it came from; often it is a browser add-on or an old copy of the portal.',fix:'Ask '+who+' to press <b>Ctrl+Shift+R</b> to load the newest portal. If it comes back, click <b>Copy details</b> and send them to Claude.'};
 }
 function probCard(i,x,expand){
