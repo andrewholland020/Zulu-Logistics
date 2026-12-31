@@ -1785,7 +1785,7 @@ function ocTabs(P,list){if(!isOc(P))return list;var w=st.oc?ocWaiting().length:0
   var nq=ocQuotesNew();
   return [['overview','Overview',''],['ocq','Quote requests',nq?'<span class="cnt bad">'+nq+'</span>':''],['ocpay','Payments waiting',w?'<span class="cnt bad">'+w+'</span>':''],['occust','Customers',''],['users','Users',on.has?'<span class="cnt good">'+on.online+' online</span>':''],['ocset','Settings',''],['oclog','Last changes','']];}
 /* panel icons and figure colours for the OneClick pages */
-PI.unshift([/^Quote requests/,'mail'],[/^Done requests/,'check'],[/^Payments waiting/,'payments'],[/^Needs your attention/,'spark'],[/^Trial and limits/,'clock'],[/^Prices$/,'tag'],[/^Payment details$/,'paymethod'],[/^Card links/,'payments'],[/^Last changes/,'list'],[/^OneClick customers/,'customers']);
+PI.unshift([/^Quote requests/,'mail'],[/^Done requests/,'check'],[/^Payments waiting/,'payments'],[/^Needs your attention/,'spark'],[/^Trial and limits/,'clock'],[/^Gmail sign-in/,'mail'],[/^Prices$/,'tag'],[/^Payment details$/,'paymethod'],[/^Card links/,'payments'],[/^Last changes/,'list'],[/^OneClick customers/,'customers']);
 Object.assign(KS,{'New requests':['red','mail'],'Seats asked':['purple','users'],'Done':['green','check'],'Oldest new':['orange','clock'],'Payments waiting':['orange','payments'],'Amount to check':['teal','coin'],'Less than it should be':['red','off'],'Oldest waiting':['slate','clock'],
   'Paying now':['green','okc'],'On trial':['orange','clock'],'Seats sold':['purple','users'],'Ends in 7 days':['red','cal'],'Team members':['teal','users'],'Seats paid':['purple','users'],
   'Free trial':['orange','clock'],'Basic drivers':['','truck'],'Prices set':['teal','tag'],'Card links':['purple','payments'],
@@ -1836,6 +1836,8 @@ function ocRs(n,cur){if(n==null)return '—';var v=Number(n)||0;return String(cu
 function ocSum(L){var t={},o=[];L.forEach(function(p){var a=ocNum(ocV(p,'amount'));if(a==null)return;var c=ocPCur(p);if(!(c in t)){t[c]=0;o.push(c);}t[c]+=a;});
   if(!o.length)return ocRs(0);o.sort(function(a,b){return a==='USD'?-1:b==='USD'?1:0;});return o.map(function(c){return ocRs(Math.round(t[c]*100)/100,c);}).join(' · ');}
 function ocMethL(m){var x=String(m||'').trim(),k=x.toLowerCase().replace(/[\s_-]/g,'');return ({bank:'Bank transfer',banktransfer:'Bank transfer',card:'Card',stripe:'Card',jazzcash:'JazzCash',easypaisa:'EasyPaisa'})[k]||x;}
+/* 14i: Google OAuth client id (not a secret): empty, or ends with .apps.googleusercontent.com */
+function ocGcidOk(v){return v===''||(v.length<=200&&/^[A-Za-z0-9][A-Za-z0-9._-]*\.apps\.googleusercontent\.com$/.test(v));}
 function ocHasSb(p){return !!p&&Object.prototype.hasOwnProperty.call(p,'should_be');}
 function ocDate(s){if(!s)return '';var x=String(s);return /^\d{4}-\d{2}-\d{2}$/.test(x)?fmtD(x):fmtDT(x)||fmtD(x);}
 function ocDay(s){var m=/^(\d{4}-\d{2}-\d{2})/.exec(String(s||''));return m?m[1]:'';}
@@ -1961,6 +1963,9 @@ function ocSetHtml(){
       '<label class="field"><span>Bank transfer details (one text, as customers see it)</span><textarea name="payment_info" rows="5" maxlength="1000" aria-describedby="ocPiNote" placeholder="Bank: name&#10;Account title&#10;Account number / IBAN">'+esc(pi)+'</textarea></label>'+
       '<p class="muted" id="ocPiNote" style="font-size:13px;margin:6px 0 0">Sirf bank transfer ki details likhein. Card payments go through the card links below.</p>':
       '<label class="field"><span>JazzCash, EasyPaisa and bank details (one text, as customers see it)</span><textarea name="payment_info" rows="5" maxlength="1000" placeholder="JazzCash: 03xx xxxxxxx (name)&#10;EasyPaisa: 03xx xxxxxxx (name)&#10;Bank: name, account title, IBAN">'+esc(pi)+'</textarea></label>')+'</div></section>'+
+    '<section class="panel"><header><div><h2>Gmail sign-in</h2><div class="muted">For the OneClick Chrome extension</div></div></header><div class="ocpad">'+
+      '<label class="field"><span>Google Client ID (Gmail sign-in)</span><input name="google_client_id" maxlength="200" autocomplete="off" spellcheck="false" aria-describedby="ocGcNote" placeholder="123456789-abc.apps.googleusercontent.com" value="'+esc(S.google_client_id||'')+'"></label>'+
+      '<p class="muted" id="ocGcNote" style="font-size:13px;margin:6px 0 0">Google Cloud → project ZULU Email → APIs &amp; Services → Credentials → ZULU Extension se copy karein. Users kabhi nahi likhte; extension sign-in ke baad khud le leti hai.</p></div></section>'+
     '<section class="panel"><header><div><h2>Card links</h2><div class="muted">One payment link for each plan and seat pack. Only https:// links.</div></div></header><div class="ocpad">'+linkT+'</div></section>'+
     '<div class="ocsave"><span class="muted">Changes go to OneClick when you press Save.</span><button class="btn primary" type="submit">Save settings</button></div></form>';
 }
@@ -1994,8 +1999,9 @@ async function ocSubmit(f,k,d){
     OC_PLANS.forEach(function(pl){OC_PACKS.forEach(function(n){var v=String(d['price_'+pl+'_'+n]||'').trim();var nv=Number(v);if(v!==''&&!(isFinite(nv)&&nv>=0&&nv<=10000000))bad2=ocPlanL(pl)+' '+n+' seats';ocPut(sp,pl,n,v===''?null:cu2==='USD'?Math.round(nv*100)/100:Math.round(nv));
       var l=String(d['link_'+pl+'_'+n]||'').trim();if(l&&!/^https:\/\/[^\s]+$/i.test(l))bad=ocPlanL(pl)+' '+n+' seats';ocPut(cl,pl,n,l);});});
     if(bad2){toast('Price '+bad2+' must be 0 or more.');return;}
+    var gcid=String(d.google_client_id||'').trim();if(!ocGcidOk(gcid)){toast('Google Client ID must be empty or end with .apps.googleusercontent.com');var gi=f.querySelector('[name=google_client_id]');if(gi)gi.focus();return;}
     if(bad){toast('Card link '+bad+' must start with https://');return;}
-    await ocCall({action:'settings',currency:cu2,trial_days:Number(d.trial_days),basic_max_drivers:Number(d.basic_max_drivers),seat_prices:sp,quote_info:String(d.quote_info||'').trim(),payment_info:String(d.payment_info||'').trim(),card_links:cl});
+    await ocCall({action:'settings',currency:cu2,trial_days:Number(d.trial_days),basic_max_drivers:Number(d.basic_max_drivers),seat_prices:sp,quote_info:String(d.quote_info||'').trim(),payment_info:String(d.payment_info||'').trim(),google_client_id:gcid,card_links:cl});
     f.removeAttribute('data-oc-dirty');toast('Settings saved.');ocLoad(true);return;
   }
 }
